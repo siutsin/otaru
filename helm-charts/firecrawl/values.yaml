@@ -55,7 +55,7 @@ playwright:
 valkey:
   image:
     repository: dhi.io/valkey
-    tag: 9.2.1@sha256:e4161272fdd7d911172b0569c527e94453cbaa614d4ab4f432bc60e8b9743995
+    tag: 9.2.1@sha256:591c4733d2b0d79922327cdfdbe6769922ce9ac5d89cc5b768835824a90a1968
   port: 6379
   resources:
     # 2026-10-09: first deploy, no 30d series. Unmeasured. Request equals limit.
