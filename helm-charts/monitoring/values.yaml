@@ -1158,7 +1158,7 @@ loki:
 fluent-bit:
   image:
     repository: dhi.io/fluent-bit
-    tag: 5.2.1@sha256:c1987e1eee25fbc448dd75b3d796c4fac148383020161cb9bf6ee53967f49b47
+    tag: 5.2.1@sha256:8d3d2fd073981d14f28c7469bc17f606807f30f525b8e60bd7958777dca16382
   podLabels:
     # fluent-bit runs host log collection on every node; keep host-facing log shipping outside ambient mesh interception.
     istio.io/dataplane-mode: none
