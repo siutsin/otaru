@@ -100,7 +100,7 @@ envoy-gateway:
     # .Values.global.images.envoyGateway.image (or deployment.envoyGateway.image).
     images:
       envoyGateway:
-        image: dhi.io/envoy-gateway:1.10.0@sha256:fa4b2fc860bdb5f7b74e98ebf0523e21e6754faed77dc08760fbb72195f1ed99
+        image: dhi.io/envoy-gateway:1.10.0@sha256:f0b3ac5f194e8a6248313fc5391351511c1160c114d2c67e60130c8bdb838f3f
   podDisruptionBudget:
     minAvailable: 1
   # 2026-10-06: the certgen pre-install/pre-upgrade hook Job ships with no
