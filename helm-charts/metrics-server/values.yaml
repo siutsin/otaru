@@ -1,7 +1,7 @@
 metrics-server:
   image:
     repository: dhi.io/metrics-server
-    tag: 0.9.1@sha256:d597c590708970668989fcf0027b16999b19e7637417307661b7407a03af2a4a
+    tag: 0.9.1@sha256:c539a5fb908abde4ee00b27e72ae700b156a19a38a31f402864739bc79d770e4
   podLabels:
     # metrics-server is scraped directly by the Kubernetes API aggregation path; keep its Pod IP outside ambient interception.
     istio.io/dataplane-mode: none
