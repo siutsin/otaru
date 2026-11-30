@@ -85,7 +85,6 @@ spec:
         - daemonsets
         - deployments
         - jobs
-        - statefulsets
         - cronjobs
   matchConstraints:
     resourceRules:
