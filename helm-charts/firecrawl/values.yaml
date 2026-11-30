@@ -88,7 +88,7 @@ rabbitmq:
 nuq:
   image:
     repository: ghcr.io/cloudnative-pg/postgresql
-    tag: 19.0-system-trixie@sha256:04aba475dfd2ee7ad4a8ad22e77a3b5597cba7f48437ba014e9730e87d00ae4b
+    tag: 19.0-system-trixie@sha256:1af62b4632729943943c9cbb1735ad9616b590c34e31c7cbf40a93078f2c2abd
   resources:
     # 2026-10-09: first deploy, no 30d series. Unmeasured. Request equals limit.
     # KRR 2026-11-08: 30d p50 ~76.8Mi, spike ~133.7Mi. Request 128Mi -> 86Mi
