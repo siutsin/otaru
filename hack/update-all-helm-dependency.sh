@@ -121,6 +121,8 @@ should_retry_helm_error() {
     local helm_output="$1"
     local normalized_output
 
+    # GitHub release downloads redirect to a signed URL. Under load the URL can
+    # expire before the fetch ends ("618 jwt:expired"), and a retry gets a new one.
     normalized_output=$(printf '%s' "$helm_output" | tr '[:upper:]' '[:lower:]')
 
     case "$normalized_output" in
@@ -139,7 +141,8 @@ should_retry_helm_error() {
         *"response status code 500"*|\
         *"response status code 502"*|\
         *"response status code 503"*|\
-        *"response status code 504"*)
+        *"response status code 504"*|\
+        *"jwt:expired"*)
             return 0
             ;;
         *)
