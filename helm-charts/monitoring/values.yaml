@@ -866,7 +866,7 @@ k8s-ephemeral-storage-metrics:
     enable: false
   image:
     repository: ghcr.io/jmcgrath207/k8s-ephemeral-storage-metrics
-    tag: 1.21.5@sha256:e7603881a347abe83e15a7d198e51f013badb9e5b9ce50e335162fcd9379e62f
+    tag: 1.22.0@sha256:533d625802e81599d4adea12a03791cb2c97ad74ba89ecee5745b159777c3ea3
     imagePullPolicy: IfNotPresent
   resources:
     # KRR 2026-09-29: correct the 2026-09-28 downsize — it read the
