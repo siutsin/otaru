@@ -19,7 +19,7 @@ dependencies:
   version: 7.7.0
   repository: https://grafana.github.io/helm-charts
 - name: fluent-bit
-  version: 0.58.3
+  version: 0.59.0
   repository: https://fluent.github.io/helm-charts
 - name: grafana
   version: 10.5.15
