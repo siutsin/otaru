@@ -25,6 +25,6 @@ dependencies:
   version: 3.2.1
 - name: k8s-ephemeral-storage-metrics
   repository: https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart
-  version: 1.21.4
-digest: sha256:452213690f274ad65c02e3333106f7b1f74c51e4fdaa50fcd3375fde1ebc15c8
-generated: "2026-11-28T15:54:10.780882708Z"
+  version: 1.21.5
+digest: sha256:8ecaf33618a3e448dfe0e9a2f3c277581e473521cfaa03c6be0005b2b420fc13
+generated: "2026-12-01T10:36:56.149016109Z"
