@@ -131,7 +131,7 @@ grafana:
     # Same recurring garbage-collection failure mode as the main teslamate
     # image (see deployment.image comment). Digest bumps: 2026-08-13,
     # 2026-09-06 (digest fe24cb24 gone).
-    tag: main@sha256:128cde8eb334243a67d2d9e417b790cb721a11bfc459626cb03cea9d79104ba9
+    tag: main@sha256:bc00189f466bead46847dbb8370560974d429811af79953c29480c674d473a3e
   database:
     secretName: *databaseAppSecretName
   envValueFrom:
