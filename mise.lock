@@ -968,9 +968,9 @@ backend = "npm:markdownlint-cli2"
 specifiers = ["0.24.2"]
 
 [[tools."pipx:ansible-core"]]
-version = "2.22.0"
+version = "2.22.1"
 backend = "pipx:ansible-core"
-specifiers = ["2.22.0"]
+specifiers = ["2.22.1"]
 
 [tools."pipx:ansible-core".options]
 uvx_args = "--python 3.14"
