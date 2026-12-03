@@ -1,6 +1,6 @@
 dependencies:
 - name: base
   repository: https://istio-release.storage.googleapis.com/charts
-  version: 1.30.8
-digest: sha256:3828e454a97ded39ba39597af84dd2e80f2cd6bc7b6ad0289804ec865734d66c
-generated: "2026-11-07T15:40:52.014131892Z"
+  version: 1.30.9
+digest: sha256:ec47f8a4cc84753787dccc6cebaa484cfafad4b7c66cc7a7bf2817f2d1950159
+generated: "2026-12-03T11:39:16.591593645Z"
