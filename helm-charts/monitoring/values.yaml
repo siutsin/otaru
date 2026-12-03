@@ -179,7 +179,7 @@ prometheus:
     enabled: true
     image:
       repository: dhi.io/alertmanager
-      tag: 0.35.1@sha256:6a0b106681de33a4bf15916259d5fa9eb44a143a74c6bb1a0d9b81600f4f76a0
+      tag: 0.35.1@sha256:7c02b8a5ad87e1f6a291abf6e4bb77518dc384523df8cf0a6c17536a950417d5
     # 2026-07-25: no PDB existed, found during a repo-wide audit after
     # the same gap caused real outages for umami, home-assistant, and
     # prometheus-server the same day (see documentation/gotcha.md).
