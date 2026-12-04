@@ -18,7 +18,7 @@ authentication:
 api:
   image:
     repository: ghcr.io/firecrawl/firecrawl
-    tag: 2.11.895@sha256:aba6ec50d568fb7f2960990fad4d881ce7b7093a7076df545675b0ac9e99c785
+    tag: 2.11.897@sha256:660bad0dfc7b2a9cfb28453a7e059da6932f68cf6e8251f09a0f63d6efe6d763
   port: 3002
   resources:
     # 2026-10-09: first deploy, no 30d series. Unmeasured. One NuQ worker
