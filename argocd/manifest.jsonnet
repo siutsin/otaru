@@ -8,7 +8,6 @@ local application = [
   { wave: '10', name: 'blocky', namespace: 'blocky' },
   { wave: '10', name: 'browserless', namespace: 'browserless' },
   { wave: '10', name: 'changedetection-volume', namespace: 'changedetection' },
-  { wave: '10', name: 'firecrawl', namespace: 'firecrawl' },
   { wave: '10', name: 'generic-device-plugin', namespace: 'generic-device-plugin' },
   { wave: '10', name: 'home-assistant-volume', namespace: 'home-assistant', helm: HelmOverrides.homeAssistantVolume },
   { wave: '10', name: 'hydra', namespace: 'hydra' },
