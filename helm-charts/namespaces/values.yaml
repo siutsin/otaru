@@ -18,7 +18,6 @@ namespaces:
   - name: descheduler
   - name: external-secrets
   - name: falco
-  - name: firecrawl
   - name: generic-device-plugin
   - name: home-assistant
   - name: httpbin

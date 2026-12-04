@@ -32,7 +32,6 @@ spec:
                   - blocky
                   - browserless
                   - changedetection
-                  - firecrawl
                   - gateway
                   - home-assistant
                   - httpbin
