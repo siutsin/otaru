@@ -165,6 +165,25 @@ the base UniFi unit and exported to the firewall unit. Add the reservation
 before adding a client to an IP-targeted policy; keep its MAC only in the
 private `tfconfig` document.
 
+## Rebuilding the rex droplet
+
+The droplet joins Tailscale on first boot with a single-use key. The key and
+the droplet are replaced together, so any change that rebuilds the droplet
+(name, region, image, SSH keys or the cloud-init file) also mints a new key.
+Editing the trigger list in the module rebuilds the droplet too.
+
+To rebuild by hand, run `terragrunt apply -replace=terraform_data.rebuild` in
+`infrastructure/cloud/digitalocean/droplet`. Never use `-replace` or `taint` on
+the droplet or the key directly: the new droplet would reuse a spent key and
+never join the tailnet. Use the same command to recover from a failed create,
+a partial apply or a droplet deleted outside OpenTofu.
+
+Destroying or replacing the droplet also deletes its Tailscale machine, so the
+new one keeps the name `rex`. Destroy the unit before deleting its config, or
+the cleanup does not run. After a rebuild, update the `rex` entry in the
+`tfconfig` device map with the new node ID and re-import its device resources
+in the Tailscale unit.
+
 ## CI drift planning
 
 Scheduled remote plans remain disabled for now. Reconsider them only when each
