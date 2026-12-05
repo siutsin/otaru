@@ -11,6 +11,7 @@ locals {
   b2_version         = local.version_vars.b2_version
   cloudflare_version = local.version_vars.cloudflare_version
   github_version     = local.version_vars.github_version
+  tailscale_version  = local.version_vars.tailscale_version
   unifi_version      = local.version_vars.unifi_version
 
   # Scope required_providers to the unit path so each stack only pulls what it uses.
@@ -20,8 +21,9 @@ locals {
   needs_b2         = startswith(local.unit_path, "cloud/b2/")
   needs_cloudflare = startswith(local.unit_path, "cloud/cloudflare/")
   # GitHub IP ranges data source is only used by Access.
-  needs_github = startswith(local.unit_path, "cloud/cloudflare/access")
-  needs_unifi  = startswith(local.unit_path, "local/")
+  needs_github    = startswith(local.unit_path, "cloud/cloudflare/access")
+  needs_tailscale = local.unit_path == "cloud/tailscale"
+  needs_unifi     = startswith(local.unit_path, "local/")
 
   # Only read tfconfig for units that need it, so a missing/invalid file does
   # not block plans for stacks that have nothing to do with UniFi.
@@ -56,6 +58,13 @@ locals {
     }
     EOT
     : "",
+    local.needs_tailscale ? <<-EOT
+    tailscale = {
+      source  = "tailscale/tailscale"
+      version = "${local.tailscale_version}"
+    }
+    EOT
+    : "",
     local.needs_unifi ? <<-EOT
     unifi = {
       source  = "ubiquiti-community/unifi"
@@ -85,6 +94,9 @@ EOT
     local.needs_cloudflare ? "provider \"cloudflare\" {}" : "",
     # Credentials: GITHUB_TOKEN
     local.needs_github ? "provider \"github\" {}" : "",
+    # Credentials: TAILSCALE_OAUTH_CLIENT_ID, TAILSCALE_OAUTH_CLIENT_SECRET
+    # (TAILSCALE_TAILNET optional; defaults to the credential's own tailnet)
+    local.needs_tailscale ? "provider \"tailscale\" {}" : "",
     # Credentials: UNIFI_USERNAME, UNIFI_PASSWORD. The controller URL is not a
     # credential -- it comes from tfconfig (unifi.controller.api_url) below, not env.
     local.needs_unifi ? <<-EOT

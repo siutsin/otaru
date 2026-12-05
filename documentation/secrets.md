@@ -44,6 +44,9 @@ export B2_APPLICATION_KEY_ID=...
 export CLOUDFLARE_API_TOKEN=...
 export CLOUDFLARE_TUNNEL_SECRET=...
 
+export TAILSCALE_OAUTH_CLIENT_ID=...
+export TAILSCALE_OAUTH_CLIENT_SECRET=...
+
 # Controller URL is not an env var -- it comes from tfconfig
 # (unifi.controller.api_url), interpolated into the generated provider block
 # in infrastructure/root.hcl.
@@ -101,6 +104,17 @@ else (module structure, non-identifying defaults) in HCL:
       }
     }
   },
+  "tailscale": {
+    "devices": {
+      "device-key": {
+        "id": "nodeidCNTRL",
+        "tags": ["tag:example"],
+        "key_expiry_disabled": true,
+        "routes": [],
+        "authorized": true
+      }
+    }
+  },
   "unifi": {
     "controller": {
       "api_url": "https://unifi.example.com"
@@ -126,13 +140,14 @@ OpenTofu/Terragrunt providers take credentials from the environment
 (see `infrastructure/root.hcl`); UniFi's controller URL is the one non-secret
 exception, sourced from `tfconfig` instead:
 
-| Provider   | Environment variables                              |
-|------------|----------------------------------------------------|
-| AWS        | standard AWS SDK chain (`AWS_PROFILE`, keys, etc.) |
-| B2         | `B2_APPLICATION_KEY`, `B2_APPLICATION_KEY_ID`      |
-| Cloudflare | `CLOUDFLARE_API_TOKEN`                             |
-| GitHub     | `GITHUB_TOKEN`                                     |
-| UniFi      | `UNIFI_USERNAME`, `UNIFI_PASSWORD`                 |
+| Provider   | Environment variables                                        |
+|------------|--------------------------------------------------------------|
+| AWS        | standard AWS SDK chain (`AWS_PROFILE`, keys, etc.)           |
+| B2         | `B2_APPLICATION_KEY`, `B2_APPLICATION_KEY_ID`                |
+| Cloudflare | `CLOUDFLARE_API_TOKEN`                                       |
+| Tailscale  | `TAILSCALE_OAUTH_CLIENT_ID`, `TAILSCALE_OAUTH_CLIENT_SECRET` |
+| GitHub     | `GITHUB_TOKEN`                                               |
+| UniFi      | `UNIFI_USERNAME`, `UNIFI_PASSWORD`                           |
 
 Run `gh auth login` before Terraform targets or Helm OCI chart updates that
 need GitHub. Export `GITHUB_TOKEN` as above so the GitHub provider does not
