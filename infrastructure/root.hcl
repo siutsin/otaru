@@ -23,8 +23,9 @@ locals {
   needs_cloudflare   = startswith(local.unit_path, "cloud/cloudflare/")
   needs_digitalocean = startswith(local.unit_path, "cloud/digitalocean/")
   # GitHub IP ranges data source is only used by Access.
-  needs_github    = startswith(local.unit_path, "cloud/cloudflare/access")
-  needs_tailscale = local.unit_path == "cloud/tailscale"
+  needs_github = startswith(local.unit_path, "cloud/cloudflare/access")
+  # The droplet unit also mints its own Tailscale auth key.
+  needs_tailscale = contains(["cloud/tailscale", "cloud/digitalocean/droplet"], local.unit_path)
   needs_unifi     = startswith(local.unit_path, "local/")
 
   # Only read tfconfig for units that need it, so a missing/invalid file does
