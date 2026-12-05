@@ -64,6 +64,11 @@
       "dst": ["autogroup:internet"],
       "ip":  ["*"],
     },
+    {
+      "src": ["autogroup:member", "tag:muse"],
+      "dst": ["tag:rex"],
+      "ip":  ["tcp:22"],
+    },
   ],
 
   "ssh": [
@@ -71,6 +76,19 @@
       "action": "check",
       "src":    ["autogroup:member"],
       "dst":    ["autogroup:self"],
+      "users":  ["autogroup:nonroot", "root"],
+    },
+    {
+      "action": "check",
+      "src":    ["autogroup:member"],
+      "dst":    ["tag:rex"],
+      "users":  ["autogroup:nonroot", "root"],
+    },
+    // A tagged machine cannot answer a re-authentication check.
+    {
+      "action": "accept",
+      "src":    ["tag:muse"],
+      "dst":    ["tag:rex"],
       "users":  ["autogroup:nonroot", "root"],
     },
   ],
