@@ -250,7 +250,6 @@ with Diagram(
                     )
                     inference = icon_node("llama.cpp\ninference", "llama-cpp")
                     searxng = icon_node("SearXNG", "searxng")
-                    firecrawl = icon_node("Firecrawl", "firecrawl")
                     kubernetes_mcp = icon_node("Kubernetes\nMCP", "kubernetes")
                     unifi_mcp = icon_node("UniFi\nMCP", "unifi")
 
@@ -419,7 +418,6 @@ with Diagram(
     # AI
     (ai_anchor >> edge("OpenAI-compatible\nAPI", style="invis") >> inference)
     ai_anchor >> edge("Web search", style="invis") >> searxng
-    ai_anchor >> edge("Page extract", style="invis") >> firecrawl
     ai_agent >> edge("Internal API\nvia gateway", colour=COLOUR_AI) >> envoy_gateway
     envoy_gateway >> edge("/v1 route", colour=COLOUR_AI) >> inference
     envoy_gateway >> edge("Dashboard route", style="invis") >> ai_anchor
