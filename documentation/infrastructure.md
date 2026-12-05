@@ -180,9 +180,8 @@ a partial apply or a droplet deleted outside OpenTofu.
 
 Destroying or replacing the droplet also deletes its Tailscale machine, so the
 new one keeps the name `rex`. Destroy the unit before deleting its config, or
-the cleanup does not run. After a rebuild, update the `rex` entry in the
-`tfconfig` device map with the new node ID and re-import its device resources
-in the Tailscale unit.
+the cleanup does not run. A rebuild needs no follow-up: the auth key sets the
+tag and authorisation, and `rex` is not in the Tailscale device map.
 
 ## CI drift planning
 

@@ -100,8 +100,8 @@ serves a DoH endpoint over the internal HTTPS ingress path. Plain DNS on
 ## Tailscale access
 
 The `gateway-vip` connector is the tailnet exit node. It advertises the server
-VLAN subnet route `192.168.10.0/24`. Approve the route in the Tailscale admin
-console. OpenTofu manages the tailnet policy file, DNS, and device tags, key
+VLAN subnet route `192.168.10.0/24`. The policy approves the route and the exit
+node automatically. OpenTofu manages the tailnet policy file, DNS, and device tags, key
 expiry and authorisation from `infrastructure/cloud/tailscale`. The policy file
 is `policy.hujson` in that directory. Edit it there, not in the admin console,
 and review the plan before applying. The device list (node IDs and hostnames)
