@@ -8,18 +8,20 @@ locals {
   aws_remote_backend_region = local.backend_vars.aws_remote_backend_region
   aws_region                = try(local.region_vars.aws_region, "")
 
-  b2_version         = local.version_vars.b2_version
-  cloudflare_version = local.version_vars.cloudflare_version
-  github_version     = local.version_vars.github_version
-  tailscale_version  = local.version_vars.tailscale_version
-  unifi_version      = local.version_vars.unifi_version
+  b2_version           = local.version_vars.b2_version
+  cloudflare_version   = local.version_vars.cloudflare_version
+  digitalocean_version = local.version_vars.digitalocean_version
+  github_version       = local.version_vars.github_version
+  tailscale_version    = local.version_vars.tailscale_version
+  unifi_version        = local.version_vars.unifi_version
 
   # Scope required_providers to the unit path so each stack only pulls what it uses.
   unit_path = path_relative_to_include()
 
-  needs_aws        = startswith(local.unit_path, "cloud/aws/")
-  needs_b2         = startswith(local.unit_path, "cloud/b2/")
-  needs_cloudflare = startswith(local.unit_path, "cloud/cloudflare/")
+  needs_aws          = startswith(local.unit_path, "cloud/aws/")
+  needs_b2           = startswith(local.unit_path, "cloud/b2/")
+  needs_cloudflare   = startswith(local.unit_path, "cloud/cloudflare/")
+  needs_digitalocean = startswith(local.unit_path, "cloud/digitalocean/")
   # GitHub IP ranges data source is only used by Access.
   needs_github    = startswith(local.unit_path, "cloud/cloudflare/access")
   needs_tailscale = local.unit_path == "cloud/tailscale"
@@ -48,6 +50,13 @@ locals {
     cloudflare = {
       source  = "cloudflare/cloudflare"
       version = "${local.cloudflare_version}"
+    }
+    EOT
+    : "",
+    local.needs_digitalocean ? <<-EOT
+    digitalocean = {
+      source  = "digitalocean/digitalocean"
+      version = "${local.digitalocean_version}"
     }
     EOT
     : "",
@@ -92,6 +101,8 @@ EOT
     local.needs_b2 ? "provider \"b2\" {}" : "",
     # Credentials: CLOUDFLARE_API_TOKEN
     local.needs_cloudflare ? "provider \"cloudflare\" {}" : "",
+    # Credentials: DIGITALOCEAN_TOKEN
+    local.needs_digitalocean ? "provider \"digitalocean\" {}" : "",
     # Credentials: GITHUB_TOKEN
     local.needs_github ? "provider \"github\" {}" : "",
     # Credentials: TAILSCALE_OAUTH_CLIENT_ID, TAILSCALE_OAUTH_CLIENT_SECRET
