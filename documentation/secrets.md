@@ -155,6 +155,13 @@ exception, sourced from `tfconfig` instead:
 | GitHub       | `GITHUB_TOKEN`                                               |
 | UniFi        | `UNIFI_USERNAME`, `UNIFI_PASSWORD`                           |
 
+The Tailscale OAuth client needs these scopes: Policy File, DNS, Auth Keys and
+the Devices scopes. Devices Core must have write access, because destroying or
+replacing the `rex` droplet deletes its Tailscale machine through the API
+(`delete-tailnet-device.sh` in the droplet module). That script needs `curl`
+and `jq` on the machine that runs OpenTofu. Without the scope the cleanup
+reports an error and the rebuild continues, leaving a stale machine behind.
+
 Run `gh auth login` before Terraform targets or Helm OCI chart updates that
 need GitHub. Export `GITHUB_TOKEN` as above so the GitHub provider does not
 need `gh` invoked from Terragrunt.

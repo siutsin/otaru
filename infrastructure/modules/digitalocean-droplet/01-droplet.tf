@@ -1,5 +1,17 @@
-# Single-use key, valid for an hour: the droplet uses it once on first boot.
-# "never" keeps an expired key from changing user_data and replacing the droplet.
+# The single-use key is spent after first boot, so it is replaced with the droplet.
+# Add any new argument that forces a new droplet to this list. Editing it rebuilds.
+# Manual rebuild: -replace=terraform_data.rebuild
+resource "terraform_data" "rebuild" {
+  triggers_replace = [
+    var.name,
+    var.region,
+    var.image,
+    join(",", sort(var.ssh_key_fingerprints)),
+    filesha256("${path.module}/cloud-init.yaml.tftpl"),
+  ]
+}
+
+# "never": an expired key must not change user_data and replace the droplet.
 resource "tailscale_tailnet_key" "this" {
   description         = var.name
   reusable            = false
@@ -8,6 +20,10 @@ resource "tailscale_tailnet_key" "this" {
   expiry              = 3600
   recreate_if_invalid = "never"
   tags                = var.tailscale_tags
+
+  lifecycle {
+    replace_triggered_by = [terraform_data.rebuild]
+  }
 }
 
 resource "digitalocean_droplet" "this" {
@@ -24,8 +40,29 @@ resource "digitalocean_droplet" "this" {
   }))
 }
 
-# No inbound rules: all inbound traffic is dropped, so the droplet is reachable
-# only over Tailscale (its outbound connection and DERP relays need no inbound).
+# On destroy, delete the droplet's Tailscale machine so its name is reusable.
+# Needs the Devices Core write scope. A failure does not block the rebuild.
+resource "terraform_data" "tailnet_cleanup" {
+  triggers_replace = [digitalocean_droplet.this.id]
+
+  input = {
+    hostname = var.name
+    tags     = join(",", var.tailscale_tags)
+  }
+
+  provisioner "local-exec" {
+    when       = destroy
+    on_failure = continue
+    command    = "bash ${path.module}/delete-tailnet-device.sh"
+
+    environment = {
+      TS_HOSTNAME = self.input.hostname
+      TS_TAGS     = self.input.tags
+    }
+  }
+}
+
+# No inbound rules: reachable only over Tailscale, which connects outbound.
 resource "digitalocean_firewall" "this" {
   name        = "${var.name}-tailscale-only"
   droplet_ids = [digitalocean_droplet.this.id]
