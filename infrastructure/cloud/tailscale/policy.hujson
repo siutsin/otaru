@@ -7,7 +7,7 @@
     "tag:rex":          [],
   },
 
-  // Auto-approve the Connector route and exit node. No manual clicks remain.
+  // Auto-approve the connector route and exit node.
   "autoApprovers": {
     "routes":   {"192.168.10.0/24": ["tag:k8s"]},
     "exitNode": ["tag:k8s"],
