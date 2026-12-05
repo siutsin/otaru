@@ -79,7 +79,7 @@ graph_attr = {
 }
 
 node_attr = {
-    "fontsize": "16",
+    "fontsize": "13",
 }
 
 edge_attr = {
