@@ -1,0 +1,77 @@
+{
+  "tagOwners": {
+    "tag:k8s-operator": [],
+    "tag:k8s":          ["tag:k8s-operator"],
+    "tag:muse":         [],
+    "tag:tv":           [],
+    "tag:rex":          [],
+  },
+
+  // Auto-approve the Connector route and exit node. No manual clicks remain.
+  "autoApprovers": {
+    "routes":   {"192.168.10.0/24": ["tag:k8s"]},
+    "exitNode": ["tag:k8s"],
+  },
+
+  "grants": [
+    {
+      "src": ["tag:muse"],
+      "dst": ["192.168.10.51/32"],
+      "ip":  ["tcp:53", "udp:53", "tcp:443"],
+    },
+    {
+      "src": ["tag:muse"],
+
+      "dst": [
+        "192.168.10.60/32",
+        "192.168.10.61/32",
+        "192.168.10.62/32",
+        "192.168.10.63/32",
+        "192.168.10.70/32",
+        "192.168.10.80/32",
+      ],
+
+      "ip": ["tcp:22"],
+    },
+    {
+      "src": ["tag:muse"],
+      "dst": ["tag:tv"],
+      "ip":  ["tcp:5555"],
+    },
+    {
+      "src": ["autogroup:member"],
+      "dst": ["192.168.10.0/24"],
+      "ip":  ["tcp:443", "tcp:22", "tcp:1024"],
+    },
+    {
+      "src": ["autogroup:member"],
+      "dst": ["192.168.10.41/32"],
+      "ip":  ["tcp:80", "tcp:443", "udp:1-65535"],
+    },
+    {
+      "src": ["autogroup:member"],
+      "dst": ["192.168.10.51/32"],
+
+      "ip": [
+        "tcp:53",
+        "udp:53",
+        "tcp:2022",
+        "udp:5683",
+      ],
+    },
+    {
+      "src": ["autogroup:member"],
+      "dst": ["autogroup:internet"],
+      "ip":  ["*"],
+    },
+  ],
+
+  "ssh": [
+    {
+      "action": "check",
+      "src":    ["autogroup:member"],
+      "dst":    ["autogroup:self"],
+      "users":  ["autogroup:nonroot", "root"],
+    },
+  ],
+}

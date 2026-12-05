@@ -1,6 +1,6 @@
 # Infrastructure Operations
 
-The external AWS, Backblaze B2, Cloudflare, and UniFi resources under
+The external AWS, Backblaze B2, Cloudflare, Tailscale, and UniFi resources under
 `infrastructure/` are managed with OpenTofu 1.12.4 and Terragrunt 1.1.1. This
 runbook defines the routine plan cadence and the approval boundary for applies.
 
@@ -23,7 +23,7 @@ runbook defines the routine plan cadence and the approval boundary for applies.
 
 | Trigger                      | Action                                                                             |
 |------------------------------|------------------------------------------------------------------------------------|
-| Monthly                      | Run the non-UniFi plan across all 11 cloud units.                                  |
+| Monthly                      | Run the non-UniFi plan across all 12 cloud units.                                  |
 | Infrastructure pull request  | Plan every affected unit before merge.                                             |
 | Provider or module upgrade   | Plan affected units before merge and again after any approved apply.               |
 | Suspected out-of-band change | Plan the affected unit and record whether Git or the live service is ground truth. |
@@ -41,7 +41,7 @@ make plan-infrastructure
 ```
 
 The Make target uses Terragrunt's negative filter `!./local/**`, which selects
-the 11 AWS, B2, and Cloudflare units while excluding both UniFi units. OpenTofu
+the 12 AWS, B2, Cloudflare, and Tailscale units while excluding both UniFi units. OpenTofu
 returns exit code `0` when every plan is clean, `2` when drift is present, and
 `1` when planning fails. A drift exit is a review signal, not permission to
 apply.

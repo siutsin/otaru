@@ -101,8 +101,11 @@ serves a DoH endpoint over the internal HTTPS ingress path. Plain DNS on
 
 The `gateway-vip` connector is the tailnet exit node. It advertises the server
 VLAN subnet route `192.168.10.0/24`. Approve the route in the Tailscale admin
-console. The tailnet policy file lives there too. This repository does not
-store that file.
+console. OpenTofu manages the tailnet policy file, DNS, and device tags, key
+expiry and authorisation from `infrastructure/cloud/tailscale`. The policy file
+is `policy.hujson` in that directory. Edit it there, not in the admin console,
+and review the plan before applying. The device list (node IDs and hostnames)
+comes from the private `tfconfig`. See [Secrets](secrets.md).
 
 Keep the allow-all grant commented out. `autogroup:internet` covers public
 addresses. Each advertised address needs its own grant.
