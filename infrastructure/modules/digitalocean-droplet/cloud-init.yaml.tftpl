@@ -1,0 +1,4 @@
+#cloud-config
+runcmd:
+  - curl -fsSL https://tailscale.com/install.sh | sh
+  - tailscale up --auth-key=${auth_key} --ssh --hostname=${hostname}
