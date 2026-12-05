@@ -1,6 +1,6 @@
 dependencies:
 - name: tailscale-operator
   repository: https://pkgs.tailscale.com/helmcharts
-  version: 1.106.3
-digest: sha256:43b1d12f6715b5bd24a7309b369f08f00b883fd6de697d319efbdb65db4b56b4
-generated: "2026-12-04T17:50:29.012054921Z"
+  version: 1.106.4
+digest: sha256:ebdf9835cdd2904031e906ef7f55a272f0d1a79b96c28f89fefa9d99463c1a3c
+generated: "2026-12-05T10:39:03.218162012Z"
