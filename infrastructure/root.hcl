@@ -1,10 +1,12 @@
 locals {
-  region_vars  = read_terragrunt_config(find_in_parent_folders("region.hcl")).locals
+  # region.hcl is optional: only units whose provider needs a region have one.
+  region_vars  = try(read_terragrunt_config(find_in_parent_folders("region.hcl")).locals, {})
+  backend_vars = read_terragrunt_config("${get_parent_terragrunt_dir()}/backend.hcl").locals
   version_vars = read_terragrunt_config(find_in_parent_folders("version.hcl")).locals
 
   aws_version               = local.version_vars.aws_version
-  aws_remote_backend_region = local.region_vars.aws_remote_backend_region
-  aws_region                = local.region_vars.aws_region
+  aws_remote_backend_region = local.backend_vars.aws_remote_backend_region
+  aws_region                = try(local.region_vars.aws_region, "")
 
   b2_version         = local.version_vars.b2_version
   cloudflare_version = local.version_vars.cloudflare_version
