@@ -57,7 +57,7 @@ tailscale-operator:
   operatorConfig:
     image:
       repository: tailscale/k8s-operator
-      tag: v1.106.3@sha256:b51174bd3fd1bb5076e6d9134257bde440e991de114a4b7022475374b44404b8
+      tag: v1.106.4@sha256:0851bb0029d3bdf9f94ce94f7f407ab12a5392630effb39a7158d1b63dfcf78a
       pullPolicy: IfNotPresent
     resources:
       # 2026-09-23: right-sized on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)). No CPU limit. Operator creates Connector TUN proxies at runtime.
