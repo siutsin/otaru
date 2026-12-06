@@ -67,7 +67,7 @@
     {
       "src": ["autogroup:member", "tag:muse"],
       "dst": ["tag:rex"],
-      "ip":  ["tcp:22"],
+      "ip":  ["tcp:22", "tcp:443"],
     },
   ],
 

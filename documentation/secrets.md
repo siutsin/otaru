@@ -157,7 +157,7 @@ exception, sourced from `tfconfig` instead:
 
 The Tailscale OAuth client needs these scopes: Policy File, DNS, Auth Keys and
 the Devices scopes. Devices Core must have write access, because destroying or
-replacing the `rex` droplet deletes its Tailscale machine through the API
+replacing the `rex-host` droplet deletes its Tailscale machine through the API
 (`delete-tailnet-device.sh` in the droplet module). That script needs `curl`
 and `jq` on the machine that runs OpenTofu. Without the scope the cleanup
 reports an error and the rebuild continues, leaving a stale machine behind.

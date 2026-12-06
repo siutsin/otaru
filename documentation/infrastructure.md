@@ -179,13 +179,16 @@ never join the tailnet. Use the same command to recover from a failed create,
 a partial apply or a droplet deleted outside OpenTofu.
 
 Destroying or replacing the droplet also deletes its Tailscale machine, so the
-new one keeps the name `rex`. Destroy the unit before deleting its config, or
+new one keeps the name `rex-host`. Destroy the unit before deleting its config, or
 the cleanup does not run. A rebuild needs no follow-up: the auth key sets the
-tag and authorisation, and `rex` is not in the Tailscale device map.
+tag and authorisation, and `rex-host` is not in the Tailscale device map.
 
 The droplet is disposable. Cloud-init upgrades Ubuntu, installs Rex and
 Tailscale from their apt repositories and starts a Rex server for the `dev`
-user. Connect with `tailscale ssh dev@rex`. To upgrade, rebuild. The two apt
+user. Connect with `tailscale ssh dev@rex-host`. The Rex server joins the
+tailnet as its own node, `rex`, with the same `tag:rex`. Tailnet members reach it
+over HTTPS, which needs tailnet HTTPS certificates enabled in the admin console.
+To upgrade, rebuild. The two apt
 signing keys are pasted into `cloud-init.yaml.tftpl`. Replace one when its
 vendor rotates it.
 

@@ -11,7 +11,7 @@ locals {
 }
 
 inputs = {
-  name                 = "rex"
+  name                 = "rex-host"
   ssh_key_fingerprints = local.tfconfig.digitalocean.ssh_key_fingerprints
   tailscale_tags       = ["tag:rex"]
 }
