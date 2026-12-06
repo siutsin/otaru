@@ -183,6 +183,12 @@ new one keeps the name `rex`. Destroy the unit before deleting its config, or
 the cleanup does not run. A rebuild needs no follow-up: the auth key sets the
 tag and authorisation, and `rex` is not in the Tailscale device map.
 
+The droplet is disposable. Cloud-init upgrades Ubuntu, installs Rex and
+Tailscale from their apt repositories and starts a Rex server for the `dev`
+user. Connect with `tailscale ssh dev@rex`. To upgrade, rebuild. The two apt
+signing keys are pasted into `cloud-init.yaml.tftpl`. Replace one when its
+vendor rotates it.
+
 ## CI drift planning
 
 Scheduled remote plans remain disabled for now. Reconsider them only when each

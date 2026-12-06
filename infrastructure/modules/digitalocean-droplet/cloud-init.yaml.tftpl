@@ -1,4 +1,154 @@
 #cloud-config
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+users:
+  - name: dev
+    groups: sudo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+apt:
+  sources:
+    rex:
+      source: deb [signed-by=$KEY_FILE] https://pkgs.superlogical.com/rex/apt stable main
+      key: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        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
+        VUeE4C3ZShKRUEQE/gJVUkLz8sOf8w==
+        =4F8V
+        -----END PGP PUBLIC KEY BLOCK-----
+    tailscale:
+      source: deb [signed-by=$KEY_FILE] https://pkgs.tailscale.com/stable/ubuntu $RELEASE main
+      key: |
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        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
+        =AIVM
+        -----END PGP PUBLIC KEY BLOCK-----
+packages:
+  - rex
+  - tailscale
+write_files:
+  # Ubuntu ships an unrelated Perl package named rex. Prefer the Rex repository.
+  - path: /etc/apt/preferences.d/rex
+    content: |
+      Package: rex
+      Pin: origin pkgs.superlogical.com
+      Pin-Priority: 1001
+
+      Package: rex
+      Pin: release *
+      Pin-Priority: -1
+  # Keeps the user's systemd manager, and so its Rex server, running at boot.
+  - path: /var/lib/systemd/linger/dev
+    content: ""
 runcmd:
-  - curl -fsSL https://tailscale.com/install.sh | sh
-  - tailscale up --auth-key=${auth_key} --ssh --hostname=${hostname}
+  - tailscale up --auth-key=${auth_key} --ssh --accept-routes --accept-dns=false --hostname=${hostname}
+  - systemctl --global enable rex.socket
+  - systemctl restart user@1000.service
