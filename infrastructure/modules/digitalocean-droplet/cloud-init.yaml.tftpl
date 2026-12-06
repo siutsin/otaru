@@ -135,6 +135,20 @@ packages:
   - rex
   - tailscale
 write_files:
+  # Serve the Rex API on the tailnet as its own node.
+  - path: /etc/systemd/user/rex.service.d/tailscale.conf
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=/usr/bin/rex server run --log-format text --tailscale \
+        --tailscale-hostname ${node_hostname} \
+        --tailscale-auth-key-file /etc/rex/tailscale-auth-key \
+        --tailscale-allow-tailnet-members
+  - path: /etc/rex/tailscale-auth-key
+    permissions: "0640"
+    owner: root:dev
+    defer: true
+    content: ${node_auth_key}
   # Ubuntu ships an unrelated Perl package named rex. Prefer the Rex repository.
   - path: /etc/apt/preferences.d/rex
     content: |
@@ -150,5 +164,5 @@ write_files:
     content: ""
 runcmd:
   - tailscale up --auth-key=${auth_key} --ssh --accept-routes --accept-dns=false --hostname=${hostname}
-  - systemctl --global enable rex.socket
+  - systemctl --global enable rex.socket rex.service
   - systemctl restart user@1000.service
