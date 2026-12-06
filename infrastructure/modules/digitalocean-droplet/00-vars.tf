@@ -17,7 +17,7 @@ variable "size" {
 variable "image" {
   description = "Droplet image slug"
   type        = string
-  default     = "ubuntu-24-04-x64"
+  default     = "ubuntu-26-04-x64"
 }
 
 variable "ssh_key_fingerprints" {
