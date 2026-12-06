@@ -30,10 +30,12 @@ namespaces) instead.
 ## Triage
 
 - CNPG healthy → continue.
-- **Accepted noise:** the `retention-policy` warning on the
-  teslamate/umami CNPG clusters is a known upstream bug (accepted
-  2026-09-26) — do not re-investigate or escalate it. Re-open only if
-  backups start failing.
+- **Accepted noise:** operator `Backup... not found` after a
+  successful prune is the upstream bug cloudnative-pg#10851. Re-open if
+  backups fail.
+- **Real retention failure:** a `RetentionPolicyFailed` Warning event
+  on a Cluster is an instance-manager failure. Judge each on its own,
+  not as #10851.
 - Replica lag or instance down → journal and
   **escalate** (no CNPG mutations) — unless the user explicitly approves
   a live fix (see `references/escalation.md`'s interim-fix exception).
