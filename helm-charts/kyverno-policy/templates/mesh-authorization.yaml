@@ -34,6 +34,10 @@ spec:
         resources:
           - services
   matchConditions:
+    # Let a deletion finish: the companion object may already be gone.
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
     - name: has-selector
       expression: object.spec.?selector.orValue({}).size() > 0
     - name: has-tcp-port

@@ -1824,3 +1824,20 @@ Kubelet then finishes the teardown by itself: it logs `UnmountDevice succeeded` 
 [longhorn-12225]: https://github.com/longhorn/longhorn/issues/12225
 [longhorn-6645]: https://github.com/longhorn/longhorn/issues/6645
 [longhorn-settings]: https://longhorn.io/docs/1.12.1/references/settings/
+
+---
+
+## Kyverno Companion Policies Can Block App Removal
+
+**Problem:** A removed app stays half deleted. The Deployments, Services,
+HTTPRoute and ExternalSecret keep the `foregroundDeletion` finalizer, and the
+volumes stay bound. The k3s journal shows `garbagecollector.go` errors with
+`denied the request`.
+
+**Why it happens:** The garbage collector sends an `UPDATE` to remove the
+finalizer. A policy that requires a companion object, such as a
+PodDisruptionBudget, denies it because Argo CD already deleted the companion.
+
+**Fix:** Give each such policy the `not-finalising-deletion` match condition.
+It skips an object only when the object is being deleted and its `spec` does
+not change.
