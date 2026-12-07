@@ -5,7 +5,7 @@ package_reboot_if_required: true
 users:
   - name: dev
     groups: sudo
-    shell: /bin/bash
+    shell: /usr/bin/zsh
     sudo: ALL=(ALL) NOPASSWD:ALL
 apt:
   sources:
@@ -134,7 +134,18 @@ apt:
 packages:
   - rex
   - tailscale
+  - zsh
+  - zsh-autosuggestions
+  - zsh-syntax-highlighting
+  - zoxide
+  - direnv
+  - neovim
 write_files:
+  # An empty zshrc stops the first-run setup prompt.
+  - path: /home/dev/.zshrc
+    owner: dev:dev
+    defer: true
+    content: ""
   # Serve the Rex API on the tailnet as its own node.
   - path: /etc/systemd/user/rex.service.d/tailscale.conf
     content: |
@@ -163,6 +174,12 @@ write_files:
   - path: /var/lib/systemd/linger/dev
     content: ""
 runcmd:
+  # chezmoi is not in apt, so install a pinned release and check its digest.
+  - curl -fsSLo /tmp/chezmoi.deb https://github.com/twpayne/chezmoi/releases/download/v2.74.2/chezmoi_2.74.2_linux_amd64.deb
+  - echo "0493cbc4872a6dfdf4418b5a9b7d72fd8d863459740f64625374e5fce6d5081f  /tmp/chezmoi.deb" | sha256sum -c -
+  - apt-get install -y /tmp/chezmoi.deb
   - tailscale up --auth-key=${auth_key} --ssh --accept-routes --accept-dns=false --hostname=${hostname}
   - systemctl --global enable rex.socket rex.service
   - systemctl restart user@1000.service
+  # Connecting to the socket starts the server, then the first session gets a fixed name.
+  - runuser -u dev -- env XDG_RUNTIME_DIR=/run/user/1000 rex --autostart=false new do-lon1

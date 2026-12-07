@@ -77,6 +77,21 @@ resource "terraform_data" "tailnet_cleanup" {
   }
 }
 
+# Apply the dotfiles once the droplet is up. The token comes from the caller's
+# environment, as does the repository name, so neither enters user data, the
+# state or this public repository.
+resource "terraform_data" "dotfiles" {
+  triggers_replace = [digitalocean_droplet.this.id]
+
+  provisioner "local-exec" {
+    command = "bash ${path.module}/push-dotfiles.sh"
+
+    environment = {
+      TS_HOSTNAME = var.name
+    }
+  }
+}
+
 # No inbound rules: reachable only over Tailscale, which connects outbound.
 resource "digitalocean_firewall" "this" {
   name        = "${var.name}-tailscale-only"
