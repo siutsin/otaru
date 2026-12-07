@@ -37,8 +37,7 @@ deployment:
     TMPDIR: /models
 
 # In-cluster callers allowed to reach the server, besides the gateway.
-clientPrincipals:
-  - cluster.local/ns/changedetection/sa/changedetection
+clientPrincipals: []
 
 monitoring:
   namespace: monitoring

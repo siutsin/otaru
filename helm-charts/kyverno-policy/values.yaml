@@ -12,8 +12,6 @@ clusterSecretStorePolicy:
     blocky:
       - blocky
       - heartbeats
-    changedetection:
-      - changedetection
     cloudflare-tunnel:
       - cloudflare-tunnel-credentials
     external-secrets:
