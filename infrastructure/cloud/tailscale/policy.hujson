@@ -69,6 +69,12 @@
       "dst": ["tag:devserver"],
       "ip":  ["tcp:22", "tcp:443"],
     },
+    // Rex on one device reaches Rex on the user's other devices.
+    {
+      "src": ["autogroup:member"],
+      "dst": ["autogroup:self"],
+      "ip":  ["tcp:443"],
+    },
   ],
 
   "ssh": [
