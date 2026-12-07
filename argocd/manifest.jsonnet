@@ -7,7 +7,6 @@ local revision = 'HEAD';
 local application = [
   { wave: '10', name: 'blocky', namespace: 'blocky' },
   { wave: '10', name: 'browserless', namespace: 'browserless' },
-  { wave: '10', name: 'changedetection-volume', namespace: 'changedetection' },
   { wave: '10', name: 'generic-device-plugin', namespace: 'generic-device-plugin' },
   { wave: '10', name: 'home-assistant-volume', namespace: 'home-assistant', helm: HelmOverrides.homeAssistantVolume },
   { wave: '10', name: 'hydra', namespace: 'hydra' },
@@ -18,7 +17,6 @@ local application = [
   { wave: '10', name: 'umami', namespace: 'umami' },
   { wave: '10', name: 'unifi-mcp', namespace: 'unifi-mcp' },
   { wave: '10', name: 'zot', namespace: 'zot', ignoreDiff: IgnoreDiff.zotStatefulsetSsaDefaults },
-  { wave: '11', name: 'changedetection', namespace: 'changedetection' },
   { wave: '11', name: 'home-assistant', namespace: 'home-assistant' },
   { wave: '11', name: 'inference', namespace: 'inference' },
   { wave: '30', name: 'jung2bot', namespace: 'jung2bot', path: 'helm-charts/jung2bot', helm: HelmOverrides.jung2bot },

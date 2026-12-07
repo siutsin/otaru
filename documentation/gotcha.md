@@ -813,33 +813,6 @@ four Raspberry Pi nodes. `helm-charts/metallb-vip` and
 
 ---
 
-## changedetection `latest` image tag resets the watch list
-
-**Problem:** The changedetection deployment lost its entire watch list and
-came back with only the fresh-install defaults.
-
-**Why it happens:** The image was pinned as
-`ghcr.io/dgtlmoon/changedetection.io:latest@sha256:...`. The `latest` label is
-mutable, so a Renovate digest bump or a fresh pull can land a newer
-changedetection release on restart. Newer releases run datastore migrations
-(the datastore moved to a per-watch `{uuid}/watch.json` layout with settings
-in `changedetection.json`). A migration that does not carry the old watches
-over leaves the app looking freshly installed.
-
-A separate observed wipe path is a filesystem reformat at the CSI/crypto
-attach layer on `changedetection-vol` (encrypted, single-replica). That also
-reseeds defaults and is not recoverable from app-level migrations.
-
-**Recovery limits:** The Longhorn `backup` recurring job for
-`changedetection-vol` runs weekly (`0 4 * * 0`) with `retain: 4`. A bad state
-overwrites the last good copy after four weeks.
-
-**Fix:** Pin the image to a concrete version tag instead of `latest` in
-`helm-charts/changedetection/values.yaml`. Renovate then proposes controlled version bumps that can be reviewed
-before they apply.
-
----
-
 ## `kor` unused-resource scanner has a high false-positive rate
 
 **Problem:** `kor all` flags dozens of ConfigMaps, Secrets,

@@ -213,13 +213,6 @@ SKILL.md). Remote passes use the MCP equivalents.
 
 ## Known data-durability gotchas
 
-- **changedetection watch list wipe:** pinning
-  `ghcr.io/dgtlmoon/changedetection.io:latest@sha256:...` allows mutable
-  `latest` + migrations (or a volume reformat) to reseed defaults. Longhorn
-  backup for `changedetection-vol` has been weekly with `retain: 1`, so a
-  bad state can overwrite the only restore point within a week. Prefer
-  concrete version tags; escalate restore; treat watch data as
-  low-durability until retention is deepened. See `documentation/gotcha.md`.
 - **`latest` / floating tags on stateful apps:** when diagnosing sudden
   empty config or default data after a restart, check for floating tags
   and thin backup retention before assuming app logic alone failed.

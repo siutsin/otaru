@@ -31,7 +31,6 @@ spec:
                   - argocd
                   - blocky
                   - browserless
-                  - changedetection
                   - gateway
                   - home-assistant
                   - httpbin

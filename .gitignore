@@ -9,7 +9,6 @@ node_modules/
 
 # blocky
 helm-charts/blocky/**/config.yml
-helm-charts/changedetection/config.yaml
 
 # playground
 playground/init_master.yaml

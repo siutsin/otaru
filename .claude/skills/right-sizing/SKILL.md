@@ -173,7 +173,7 @@ After merge (prefer Kubernetes MCP; fall back to `kubectl`):
 Open a follow-up PR immediately if rollout breaks a workload:
 
 - **OOM after downsize** — bump memory above the failing limit; comment exit code
-  and workload (for example changedetection OOMKill exit 137 at 256Mi → 1Gi).
+  and workload.
 - **Init/exec format error on nuc-00** — arm64-only images on amd64; pin
   `nodeSelector: kubernetes.io/arch: arm64` when charts use arm64-only digests.
 
@@ -189,8 +189,7 @@ of workload.
 VPA's memory algorithm targets the 95th percentile of **daily peak** usage
 over an 8-day window, not typical/steady-state usage. That is the right
 behaviour for a workload with roughly constant usage, but for a workload that
-spikes briefly then idles (blocky's ~4h denylist refresh, changedetection's
-hourly page-render), it recommends a request near the peak — undoing the
+spikes briefly then idles (blocky's ~4h denylist refresh), it recommends a request near the peak — undoing the
 manual "steady-state request, higher limit" overcommit tuning already applied
 to those charts. **Never add a `VerticalPodAutoscaler` for a guarded workload**
 (the `guarded-workloads.yaml` list) unless it is scoped to
