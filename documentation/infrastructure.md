@@ -187,9 +187,9 @@ tag and authorisation, and `devserver-do-lon1` is not in the Tailscale device ma
 The droplet is disposable. Cloud-init upgrades Ubuntu, installs Rex and
 Tailscale from their apt repositories and starts a Rex server for the `dev`
 user. Connect with `tailscale ssh dev@devserver-do-lon1`. The Rex server joins
-the tailnet as its own node, `rex`, with the same `tag:devserver`. Tailnet
-members reach it over HTTPS, which needs tailnet HTTPS certificates enabled in
-the admin console.
+the tailnet as its own node, `devserver-do-lon1-rex`, with the same
+`tag:devserver`. Tailnet members reach it over HTTPS, which needs tailnet HTTPS
+certificates enabled in the admin console.
 
 After the droplet joins, OpenTofu applies a dotfiles repo with chezmoi. It reads
 `DIGITALOCEAN_DOTFILES_REPO` and `DIGITALOCEAN_GITHUB_TOKEN` from the

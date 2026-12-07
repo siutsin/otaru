@@ -1,7 +1,7 @@
 locals {
   nodes = {
     host = var.name
-    node = var.server_hostname
+    node = "${var.name}-rex"
   }
 }
 
@@ -11,7 +11,6 @@ locals {
 resource "terraform_data" "rebuild" {
   triggers_replace = [
     var.name,
-    var.server_hostname,
     var.region,
     var.image,
     join(",", sort(var.ssh_key_fingerprints)),
@@ -49,7 +48,7 @@ resource "digitalocean_droplet" "this" {
     auth_key      = tailscale_tailnet_key.this["host"].key
     hostname      = var.name
     node_auth_key = tailscale_tailnet_key.this["node"].key
-    node_hostname = var.server_hostname
+    node_hostname = local.nodes.node
   }))
 }
 

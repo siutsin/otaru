@@ -3,12 +3,6 @@ variable "name" {
   type        = string
 }
 
-variable "server_hostname" {
-  description = "Tailnet name of the Rex server node."
-  type        = string
-  default     = "rex"
-}
-
 variable "region" {
   description = "DigitalOcean region slug"
   type        = string
