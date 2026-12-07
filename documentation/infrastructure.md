@@ -165,7 +165,7 @@ the base UniFi unit and exported to the firewall unit. Add the reservation
 before adding a client to an IP-targeted policy; keep its MAC only in the
 private `tfconfig` document.
 
-## Rebuilding the rex droplet
+## Rebuilding the droplet
 
 The droplet joins Tailscale on first boot with a single-use key. The key and
 the droplet are replaced together, so any change that rebuilds the droplet
@@ -176,7 +176,8 @@ To rebuild by hand, run `terragrunt apply -replace=terraform_data.rebuild` in
 `infrastructure/cloud/digitalocean/droplet`. Never use `-replace` or `taint` on
 the droplet or the key directly: the new droplet would reuse a spent key and
 never join the tailnet. Use the same command to recover from a failed create,
-a partial apply or a droplet deleted outside OpenTofu.
+a partial apply or a droplet deleted outside OpenTofu. If only the dotfiles step
+failed, a plain `terragrunt apply` reruns just that step.
 
 Destroying or replacing the droplet also deletes its Tailscale machine, so the
 new one keeps the name `devserver-do-lon1`. Destroy the unit before deleting its config, or
@@ -185,16 +186,20 @@ tag and authorisation, and `devserver-do-lon1` is not in the Tailscale device ma
 
 The droplet is disposable. Cloud-init upgrades Ubuntu, installs Rex and
 Tailscale from their apt repositories and starts a Rex server for the `dev`
-user. Connect with `tailscale ssh dev@devserver-do-lon1`. The Rex server joins the
-tailnet as its own node, `rex`, with the same `tag:devserver`. Tailnet members reach it
-over HTTPS, which needs tailnet HTTPS certificates enabled in the admin console.
+user. Connect with `tailscale ssh dev@devserver-do-lon1`. The Rex server joins
+the tailnet as its own node, `rex`, with the same `tag:devserver`. Tailnet
+members reach it over HTTPS, which needs tailnet HTTPS certificates enabled in
+the admin console.
+
 After the droplet joins, OpenTofu applies a dotfiles repo with chezmoi. It reads
 `DIGITALOCEAN_DOTFILES_REPO` and `DIGITALOCEAN_GITHUB_TOKEN` from the
-environment and sends the token over Tailscale SSH, so neither is in user data
-or the state. Tailscale
-SSH may ask you to approve a check URL. To upgrade, rebuild. The two apt
-signing keys are pasted into `cloud-init.yaml.tftpl`. Replace one when its
-vendor rotates it.
+environment and sends the token over Tailscale SSH for the clone only, so
+neither is in user data or the state. Use a fine-grained token with read-only
+Contents access to that one repository. Tailscale SSH may ask you to approve a
+check URL.
+
+To upgrade, rebuild. The two apt signing keys are pasted into
+`cloud-init.yaml.tftpl`. Replace one when its vendor rotates it.
 
 ## CI drift planning
 
