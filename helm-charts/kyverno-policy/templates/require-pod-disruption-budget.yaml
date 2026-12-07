@@ -30,6 +30,11 @@ spec:
         resources:
           - deployments
           - statefulsets
+  matchConditions:
+    # Let a deletion finish: the companion object may already be gone.
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
     - name: workloadLabels
       expression: object.spec.template.metadata.?labels.orValue({})
