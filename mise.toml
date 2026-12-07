@@ -1,6 +1,5 @@
 [settings]
 lockfile_platforms = ["linux-x64", "macos-arm64"]
-aqua.registries = ["aqua-registry.yaml"]
 
 [tool_config]
 locked = true

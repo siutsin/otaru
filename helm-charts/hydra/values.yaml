@@ -28,7 +28,6 @@ systemSecret:
 
 database:
   secretName: hydra-20260726-0001
-  caSecretName: hydra-20260726-0001-ca
 
 # 2026-10-24: daily restore verification for the CNPG backups, mirroring
 # teslamate-verify-pitr. The job restores the newest completed base backup

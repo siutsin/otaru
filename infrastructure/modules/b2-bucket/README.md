@@ -63,14 +63,6 @@ Each bucket in the `buckets` map can have the following optional settings:
   - `days_from_hiding_to_deleting`: Days from hiding to deleting (default: 1)
   - `days_from_uploading_to_hiding`: Days from uploading to hiding (default: 0)
 
-## Outputs
-
-| Name         | Description                                  |
-|--------------|----------------------------------------------|
-| buckets      | Map of created B2 buckets with their details |
-| bucket_ids   | Map of bucket names to their IDs             |
-| bucket_names | List of created bucket names                 |
-
 ## Import a B2 bucket
 
 ```shell

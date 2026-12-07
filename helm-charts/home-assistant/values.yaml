@@ -6,8 +6,6 @@ namespace: home-assistant
 vpa:
   enabled: true
 
-ip: 192.168.10.51
-
 deployment:
   affinity:
     podAntiAffinity:

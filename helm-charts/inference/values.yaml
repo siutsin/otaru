@@ -36,9 +36,6 @@ deployment:
     HF_HOME: /models
     TMPDIR: /models
 
-# In-cluster callers allowed to reach the server, besides the gateway.
-clientPrincipals: []
-
 monitoring:
   namespace: monitoring
   prometheusServiceAccount: monitoring-prometheus-server
