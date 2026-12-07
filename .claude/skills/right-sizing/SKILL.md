@@ -212,7 +212,7 @@ and `k8s-cleaner` are the initial trial (`helm-charts/reloader/values.yaml`,
     from real Prometheus usage (not a guess), `controlledResources` scoped to
     what is safe for that workload's usage shape.
 3. Use `updateMode: InPlaceOrRecreate` from the start. This cluster's k3s
-    v1.36.2 supports in-place pod resize (GA since Kubernetes 1.35) and
+    version supports in-place pod resize (GA since Kubernetes 1.35) and
     VPA 1.7+ needs no feature-gate flag for this mode, so most resizes
     apply live with no pod restart and the updater keeps re-applying as
     the recommendation moves.

@@ -72,7 +72,11 @@ Temporary `PERMISSIVE` carveouts remain for known non-mesh callers:
 - `gateway/gateway`
 - `cert-manager/cert-manager-webhook`
 - `external-secrets/external-secrets-webhook`
+- `kyverno/kyverno-admission-controller`
+- `kyverno/kyverno-cleanup-controller`
 - `default/amazon-eks-pod-identity-webhook`
+- `metallb-system/metallb-webhook`
+- `cnpg-system/cloudnative-pg-webhook`
 
 Not protected by Istio mTLS:
 

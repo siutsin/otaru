@@ -34,10 +34,8 @@ dependency "unifi" {
   config_path = "../unifi"
 
   mock_outputs = {
-    clients                = { for client_key in local.media_receiver_client_keys : client_key => local.mock_outputs.client }
-    firewall_group_vlans   = { for vlan in local.vlans : vlan => local.mock_outputs.firewall_group }
-    firewall_group_rfc1918 = local.mock_outputs.firewall_group
-    networks               = { for vlan in local.vlans : vlan => local.mock_outputs.firewall_group }
+    clients  = { for client_key in local.media_receiver_client_keys : client_key => local.mock_outputs.client }
+    networks = { for vlan in local.vlans : vlan => local.mock_outputs.firewall_group }
   }
   mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }

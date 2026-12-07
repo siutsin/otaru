@@ -64,9 +64,9 @@ model) — never one process per call.
 
 Grant a workload-scoped bypass from a `ClusterPolicy` with a `PolicyException`
 (`kyverno.io/v2`), not a bespoke exclude-list values key on the policy
-template. `helm-charts/kyverno-policy/templates/policy-exceptions.yaml` holds
-platform-wide exceptions; a single workload gets its own
-`<workload>-exception.yaml`. Requires `features.policyExceptions.enabled` and
+template. Exceptions live in
+`helm-charts/kyverno-policy/templates/`, in one `<policy>-exception.yaml`
+file per policy. Requires `features.policyExceptions.enabled` and
 `.namespace: kyverno` on the `kyverno` chart (restricts who can grant an
 exception to the trusted `kyverno` namespace) — confirm this is still live on
 `kyverno-admission-controller` (`--enablePolicyException=true

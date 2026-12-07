@@ -96,7 +96,7 @@ local scheduling = [
 local security = [
   { wave: '02', name: 'cert-manager', namespace: 'cert-manager' },
   { wave: '03', name: 'kyverno', namespace: 'kyverno', ignoreDiff: IgnoreDiff.entries.security.kyverno },
-  { wave: '04', name: 'kyverno-policy', namespace: 'kyverno', ignoreDiff: IgnoreDiff.entries.security['kyverno-policy'] },
+  { wave: '04', name: 'kyverno-policy', namespace: 'kyverno' },
   { wave: '10', name: 'falco', namespace: 'falco' },
   { wave: '10', name: 'oidc-provider', namespace: 'default' },
   { wave: '10', name: 'trivy-operator', namespace: 'trivy-operator', helm: HelmOverrides.trivyOperator },

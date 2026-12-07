@@ -17,7 +17,6 @@ terraform {
 
 inputs = {
   account_id = local.account_id
-  zone       = local.zone
   zone_id    = local.zone_id
   name       = local.subdomain
   domain     = "${local.subdomain}.${local.zone}"

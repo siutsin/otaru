@@ -36,7 +36,6 @@ spec:
                   - httpbin
                   - hydra
                   - inference
-                  - istio-system
                   - jellyfin
                   - jung2bot
                   - jung2bot-dev

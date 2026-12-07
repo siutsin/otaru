@@ -27,12 +27,6 @@ local crdConversionCABundle(name) = [{
   jsonPointers: ['/spec/conversion/webhook/clientConfig/caBundle'],
 }];
 
-// Kyverno defaults these on the live ClusterPolicy at admission time.
-local kyvernoClusterPolicyApiCallDefaults(policyNames) = [
-  { group: 'kyverno.io', kind: 'ClusterPolicy', name: policyName, jqPathExpressions: ['.spec.rules[].context[]?.apiCall?.method', '.spec.rules[].skipBackgroundRequests'] }
-  for policyName in policyNames
-];
-
 // Fields the API defaults on the live Kyverno policy CRDs.
 // Re-check this list against rendered Kyverno CRDs when bumping the kyverno chart.
 local kyvernoDefaultedCrdFields(crdNames) = [
@@ -157,7 +151,6 @@ local cnpgClusterOperatorDefaults = [{ group: 'postgresql.cnpg.io', kind: 'Clust
         'policyexceptions.policies.kyverno.io',
         'validatingpolicies.policies.kyverno.io',
       ]),
-      'kyverno-policy': kyvernoClusterPolicyApiCallDefaults(['require-pod-disruption-budget']),
     },
     connectivity: {
       // The API and the controller default these on the live EnvoyProxy;

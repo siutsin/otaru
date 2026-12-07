@@ -1,8 +1,8 @@
 # Infrastructure Operations
 
 The external AWS, Backblaze B2, Cloudflare, Tailscale, and UniFi resources under
-`infrastructure/` are managed with OpenTofu 1.12.4 and Terragrunt 1.1.1. This
-runbook defines the routine plan cadence and the approval boundary for applies.
+`infrastructure/` are managed with OpenTofu and Terragrunt, pinned in `mise.toml`.
+This runbook defines the routine plan cadence and the approval boundary for applies.
 
 ## Ownership and boundaries
 
