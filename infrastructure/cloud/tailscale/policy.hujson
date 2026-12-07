@@ -4,7 +4,7 @@
     "tag:k8s":          ["tag:k8s-operator"],
     "tag:muse":         [],
     "tag:tv":           [],
-    "tag:rex":          [],
+    "tag:devserver":    [],
   },
 
   // Auto-approve the connector route and exit node.
@@ -15,12 +15,12 @@
 
   "grants": [
     {
-      "src": ["tag:muse", "tag:rex"],
+      "src": ["tag:muse", "tag:devserver"],
       "dst": ["192.168.10.50/32", "192.168.10.51/32"],
       "ip":  ["tcp:53", "udp:53", "tcp:443"],
     },
     {
-      "src": ["tag:muse", "tag:rex"],
+      "src": ["tag:muse", "tag:devserver"],
 
       "dst": [
         "192.168.10.60/32",
@@ -66,7 +66,7 @@
     },
     {
       "src": ["autogroup:member", "tag:muse"],
-      "dst": ["tag:rex"],
+      "dst": ["tag:devserver"],
       "ip":  ["tcp:22", "tcp:443"],
     },
   ],
@@ -81,14 +81,14 @@
     {
       "action": "check",
       "src":    ["autogroup:member"],
-      "dst":    ["tag:rex"],
+      "dst":    ["tag:devserver"],
       "users":  ["autogroup:nonroot", "root"],
     },
     // A tagged machine cannot answer a re-authentication check.
     {
       "action": "accept",
       "src":    ["tag:muse"],
-      "dst":    ["tag:rex"],
+      "dst":    ["tag:devserver"],
       "users":  ["autogroup:nonroot", "root"],
     },
   ],
