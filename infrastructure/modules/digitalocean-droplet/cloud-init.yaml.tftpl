@@ -177,5 +177,3 @@ runcmd:
   - tailscale up --auth-key=${auth_key} --ssh --accept-routes --accept-dns=false --hostname=${hostname}
   - systemctl --global enable rex.socket rex.service
   - systemctl restart user@1000.service
-  # Connecting to the socket starts the server, then the first session gets a fixed name.
-  - runuser -u dev -- env XDG_RUNTIME_DIR=/run/user/1000 rex --autostart=false new do-lon1
