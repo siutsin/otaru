@@ -759,7 +759,7 @@ yace:
   image:
     registry: quay.io
     repository: prometheuscommunity/yet-another-cloudwatch-exporter
-    tag: v0.68.0@sha256:651b4041d9c3289f7766fac755127fe610ed7857c6dec687dc66015b7ac987be
+    tag: v0.69.0@sha256:1b942d8b5bacf5a585511206901c1febb9843c7f191aa77662be7688551bdaed
   serviceAccount:
     name: monitoring-yace
     annotations:
