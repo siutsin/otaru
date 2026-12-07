@@ -28,6 +28,11 @@ spec:
     {{- $sidecarResources = $clusterConfig.objectStore.instanceSidecarResources }}
     {{- end }}
     resources: {{ toYaml $sidecarResources | nindent 6 }}
+    env:
+      # botocore crashes on a 5xx reply that carries a checksum header, which
+      # aborts retention. Remove once botocore fixes it upstream.
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
   retentionPolicy: {{ $.Values.defaults.objectStore.retentionPolicy | quote }}
 {{- end }}
 {{- end }}
