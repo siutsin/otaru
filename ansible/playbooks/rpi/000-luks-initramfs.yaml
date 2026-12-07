@@ -1,4 +1,6 @@
 ---
+# Run by hand to change unlock settings on a running node. Not part of setup.yaml.
+# Keep the dropbear options in step with hack/luks-node-init.sh.
 - hosts: luks_root_nodes
   become: true
 
