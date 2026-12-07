@@ -44,10 +44,6 @@ export B2_APPLICATION_KEY_ID=...
 export CLOUDFLARE_API_TOKEN=...
 export CLOUDFLARE_TUNNEL_SECRET=...
 
-export DIGITALOCEAN_TOKEN=...
-export DIGITALOCEAN_DOTFILES_REPO=...
-export DIGITALOCEAN_GITHUB_TOKEN=...
-
 export TAILSCALE_OAUTH_CLIENT_ID=...
 export TAILSCALE_OAUTH_CLIENT_SECRET=...
 
@@ -108,9 +104,6 @@ else (module structure, non-identifying defaults) in HCL:
       }
     }
   },
-  "digitalocean": {
-    "ssh_key_fingerprints": ["aa:bb:cc:..."]
-  },
   "tailscale": {
     "devices": {
       "device-key": {
@@ -152,17 +145,9 @@ exception, sourced from `tfconfig` instead:
 | AWS          | standard AWS SDK chain (`AWS_PROFILE`, keys, etc.)           |
 | B2           | `B2_APPLICATION_KEY`, `B2_APPLICATION_KEY_ID`                |
 | Cloudflare   | `CLOUDFLARE_API_TOKEN`                                       |
-| DigitalOcean | `DIGITALOCEAN_TOKEN`                                         |
 | Tailscale    | `TAILSCALE_OAUTH_CLIENT_ID`, `TAILSCALE_OAUTH_CLIENT_SECRET` |
 | GitHub       | `GITHUB_TOKEN`                                               |
 | UniFi        | `UNIFI_USERNAME`, `UNIFI_PASSWORD`                           |
-
-The Tailscale OAuth client needs these scopes: Policy File, DNS, Auth Keys and
-the Devices scopes. Devices Core must have write access, because destroying or
-replacing the `devserver-do-lon1` droplet deletes its Tailscale machine through the API
-(`delete-tailnet-device.sh` in the droplet module). That script needs `curl`
-and `jq` on the machine that runs OpenTofu. Without the scope the cleanup
-reports an error and the rebuild continues, leaving a stale machine behind.
 
 Run `gh auth login` before Terraform targets or Helm OCI chart updates that
 need GitHub. Export `GITHUB_TOKEN` as above so the GitHub provider does not

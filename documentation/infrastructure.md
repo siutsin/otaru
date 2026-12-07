@@ -1,6 +1,6 @@
 # Infrastructure Operations
 
-The external AWS, Backblaze B2, Cloudflare, DigitalOcean, Tailscale, and UniFi resources under
+The external AWS, Backblaze B2, Cloudflare, Tailscale, and UniFi resources under
 `infrastructure/` are managed with OpenTofu 1.12.4 and Terragrunt 1.1.1. This
 runbook defines the routine plan cadence and the approval boundary for applies.
 
@@ -41,7 +41,7 @@ make plan-infrastructure
 ```
 
 The Make target uses Terragrunt's negative filter `!./local/**`, which selects
-the 13 AWS, B2, Cloudflare, DigitalOcean, and Tailscale units while excluding both UniFi units. OpenTofu
+the 12 AWS, B2, Cloudflare, and Tailscale units while excluding both UniFi units. OpenTofu
 returns exit code `0` when every plan is clean, `2` when drift is present, and
 `1` when planning fails. A drift exit is a review signal, not permission to
 apply.
@@ -164,42 +164,6 @@ Policies for selected clients therefore use fixed IP reservations managed by
 the base UniFi unit and exported to the firewall unit. Add the reservation
 before adding a client to an IP-targeted policy; keep its MAC only in the
 private `tfconfig` document.
-
-## Rebuilding the droplet
-
-The droplet joins Tailscale on first boot with a single-use key. The key and
-the droplet are replaced together, so any change that rebuilds the droplet
-(name, region, image, SSH keys or the cloud-init file) also mints a new key.
-Editing the trigger list in the module rebuilds the droplet too.
-
-To rebuild by hand, run `terragrunt apply -replace=terraform_data.rebuild` in
-`infrastructure/cloud/digitalocean/droplet`. Never use `-replace` or `taint` on
-the droplet or the key directly: the new droplet would reuse a spent key and
-never join the tailnet. Use the same command to recover from a failed create,
-a partial apply or a droplet deleted outside OpenTofu. If only the dotfiles step
-failed, a plain `terragrunt apply` reruns just that step.
-
-Destroying or replacing the droplet also deletes its Tailscale machine, so the
-new one keeps the name `devserver-do-lon1`. Destroy the unit before deleting its config, or
-the cleanup does not run. A rebuild needs no follow-up: the auth key sets the
-tag and authorisation, and `devserver-do-lon1` is not in the Tailscale device map.
-
-The droplet is disposable. Cloud-init upgrades Ubuntu, installs Rex and
-Tailscale from their apt repositories and starts a Rex server for the `dev`
-user. Connect with `tailscale ssh dev@devserver-do-lon1`. The Rex server joins
-the tailnet as its own node, `devserver-do-lon1-rex`, with the same
-`tag:devserver`. Tailnet members reach it over HTTPS, which needs tailnet HTTPS
-certificates enabled in the admin console.
-
-After the droplet joins, OpenTofu applies a dotfiles repo with chezmoi. It reads
-`DIGITALOCEAN_DOTFILES_REPO` and `DIGITALOCEAN_GITHUB_TOKEN` from the
-environment and sends the token over Tailscale SSH for the clone only, so
-neither is in user data or the state. Use a fine-grained token with read-only
-Contents access to that one repository. Tailscale SSH may ask you to approve a
-check URL.
-
-To upgrade, rebuild. The two apt signing keys are pasted into
-`cloud-init.yaml.tftpl`. Replace one when its vendor rotates it.
 
 ## CI drift planning
 
