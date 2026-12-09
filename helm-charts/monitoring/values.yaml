@@ -236,7 +236,7 @@ prometheus:
       # registry.k8s.io, so both must be set.
       registry: dhi.io
       repository: kube-state-metrics
-      tag: 2.20.0@sha256:2991175d5ffde2d0a1ab950ffba30da6d6149198003db36df220a278095c69ef
+      tag: 2.20.0@sha256:973c6d2846f9528ae04f6141771027d31c3329565850cdc50c79171471a59d91
     metricLabelsAllowlist:
       - persistentvolumeclaims=[storage-alerts]
     # 2026-07-25: no PDB existed, found during a repo-wide audit after
