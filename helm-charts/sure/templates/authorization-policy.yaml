@@ -4,7 +4,6 @@ metadata:
   name: {{ .Values.name }}
   namespace: {{ .Values.namespace }}
 spec:
-  action: ALLOW
   targetRefs:
     - group: ""
       kind: Service
@@ -25,7 +24,6 @@ metadata:
   name: {{ .Values.name }}-redis
   namespace: {{ .Values.namespace }}
 spec:
-  action: ALLOW
   targetRefs:
     - group: ""
       kind: Service
@@ -47,7 +45,6 @@ metadata:
   name: {{ printf "sure-20261209-0001-%s" $suffix }}
   namespace: {{ $.Values.namespace }}
 spec:
-  action: ALLOW
   targetRefs:
     - group: ""
       kind: Service

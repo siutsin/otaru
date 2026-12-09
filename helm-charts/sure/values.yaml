@@ -6,7 +6,6 @@ namespace: sure
 redis:
   # Digest-pinned; the wrapper owns this Deployment outright.
   image: docker.io/redis:7.2@sha256:8ee762cfc4d740ebe5f1371b108487a129cf5fd68b40156d183fc17f0ae512dc
-  imagePullPolicy: IfNotPresent
   # New workload, no 30d series; Redis holds only queue and cache entries.
   resources:
     requests:
@@ -99,14 +98,14 @@ sure:
       limits:
         memory: 1Gi
         ephemeral-storage: 1Gi
-    extraVolumes:
+    extraVolumes: &sureVolumes
       - name: sure-storage
         persistentVolumeClaim:
           claimName: sure-storage-pvc
       - name: database-ca
         secret:
           secretName: sure-20261209-0001-ca
-    extraVolumeMounts:
+    extraVolumeMounts: &sureMounts
       - name: sure-storage
         mountPath: /rails/storage
       - name: database-ca
@@ -132,16 +131,5 @@ sure:
                 app.kubernetes.io/name: sure
                 app.kubernetes.io/component: web
             topologyKey: kubernetes.io/hostname
-    extraVolumes:
-      - name: sure-storage
-        persistentVolumeClaim:
-          claimName: sure-storage-pvc
-      - name: database-ca
-        secret:
-          secretName: sure-20261209-0001-ca
-    extraVolumeMounts:
-      - name: sure-storage
-        mountPath: /rails/storage
-      - name: database-ca
-        mountPath: /etc/secrets/ca
-        readOnly: true
+    extraVolumes: *sureVolumes
+    extraVolumeMounts: *sureMounts

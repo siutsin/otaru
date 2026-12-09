@@ -21,4 +21,3 @@ spec:
           kind: Service
           name: {{ .Values.name }}
           port: 80
-          weight: 1

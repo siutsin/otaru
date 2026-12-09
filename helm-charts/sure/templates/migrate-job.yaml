@@ -29,7 +29,6 @@ spec:
       containers:
         - name: migrate
           image: {{ printf "%s:%s" .Values.sure.image.repository .Values.sure.image.tag }}
-          imagePullPolicy: {{ .Values.sure.image.pullPolicy | default "IfNotPresent" }}
           command: ["bash", "-lc"]
           args:
             - |
@@ -40,26 +39,17 @@ spec:
           env:
             - name: RAILS_ENV
               value: production
-            - name: SECRET_KEY_BASE
+            {{- range $key := list
+              "SECRET_KEY_BASE"
+              "ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY"
+              "ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY"
+              "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT" }}
+            - name: {{ $key }}
               valueFrom:
                 secretKeyRef:
                   name: sure-app
-                  key: SECRET_KEY_BASE
-            - name: ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: sure-app
-                  key: ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY
-            - name: ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: sure-app
-                  key: ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY
-            - name: ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
-              valueFrom:
-                secretKeyRef:
-                  name: sure-app
-                  key: ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
+                  key: {{ $key }}
+            {{- end }}
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
