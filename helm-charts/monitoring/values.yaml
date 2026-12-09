@@ -260,7 +260,7 @@ prometheus:
     image:
       registry: dhi.io
       repository: node-exporter
-      tag: 1.13.1@sha256:d30936ad8bd84187c8fee51ac4662950da76b0301146da1821e967d9b5404ab3
+      tag: 1.13.1@sha256:3df1973934ea7e92df6a5daa4dc28cbbaed793e51b7a645e7403a5975124da85
     resources:
       requests:
         cpu: 50m
