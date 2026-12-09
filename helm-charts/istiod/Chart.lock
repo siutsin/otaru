@@ -1,6 +1,6 @@
 dependencies:
 - name: istiod
-  repository: https://istio-release.storage.googleapis.com/charts
+  repository: https://blob.istio.io/istio-release/charts
   version: 1.30.9
-digest: sha256:21698be832f43c9b65c6f541c6c71e9419b1fc8713c3bcd345f5623b1f5bf73b
-generated: "2026-12-03T11:38:56.037671936Z"
+digest: sha256:6592e8c99742cc90c0f4a1711e3eea0bee0620c80d49cb731ca4f7dc04156842
+generated: "2026-12-09T11:16:47.826646934Z"
