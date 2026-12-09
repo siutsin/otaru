@@ -33,7 +33,6 @@ spec:
           - v1
         operations:
           - CREATE
-          - UPDATE
         resources:
           - pods
   matchConditions:
