@@ -1,0 +1,82 @@
+{{- if .Values.seccompMutatingPolicies.enabled }}
+# Phase 0 of the cluster security plan (2026-12-09): explicit seccompProfile
+# Unconfined for the three workloads the kubelet seccomp default would
+# break. Longhorn csi-plugin and instance-manager get it at pod level;
+# falco gets it on the main container only, the falcoctl-artifact-follow
+# sidecar and falcoctl-artifact-install init container are left alone.
+# failurePolicy Fail: the mutation is load-bearing, so a missed mutation
+# blocks admission instead of silently breaking Longhorn mounts or Falco.
+# Match labels are pinned from the live pods (2026-12-09).
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: longhorn-falco-seccomp-unconfined
+spec:
+  failurePolicy: Fail
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  matchConditions:
+    - name: breaker-pod
+      expression: >-
+        (object.metadata.namespace == 'longhorn-system' &&
+        (object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-csi-plugin' ||
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager')) ||
+        (object.metadata.namespace == 'falco' &&
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco')
+    - name: seccomp-not-already-set
+      expression: >-
+        object.metadata.namespace == 'falco' ?
+        (object.spec.?securityContext.?seccompProfile.?type.orValue('') == '' &&
+        !object.spec.containers.exists(c, c.name == 'falco' && c.?securityContext.?seccompProfile.?type.orValue('') != '')) :
+        object.spec.?securityContext.?seccompProfile.?type.orValue('') == ''
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          object.metadata.namespace == 'falco' ?
+          Object{
+            spec: Object.spec{
+              containers: [
+                Object.spec.containers{
+                  name: "falco",
+                  securityContext: Object.spec.containers.securityContext{
+                    seccompProfile: Object.spec.containers.securityContext.seccompProfile{
+                      type: "Unconfined"
+                    }
+                  }
+                }
+              ]
+            }
+          } :
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "Unconfined"
+                }
+              }
+            }
+          }
+{{- end }}
