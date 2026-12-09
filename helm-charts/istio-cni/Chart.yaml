@@ -7,5 +7,5 @@ icon: https://raw.githubusercontent.com/helm/helm/main/assets/images/helm.svg
 dependencies:
   - name: cni
     version: 1.30.x
-    repository: https://istio-release.storage.googleapis.com/charts
+    repository: https://blob.istio.io/istio-release/charts
     alias: istio-cni
