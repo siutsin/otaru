@@ -11,7 +11,7 @@ vpa:
 app:
   image:
     repository: dhi.io/httpbin
-    tag: 0.2.3@sha256:ac253675086904f721867bfad9969f4c7efb1ac8f96aac539e82c6051524e5bc
+    tag: 0.2.3@sha256:9b597cb5d944eb1f7b066cee0ae88274f748499a93444e254816ecf3013de5be
   autoscaling:
     min: 2
     max: 2
