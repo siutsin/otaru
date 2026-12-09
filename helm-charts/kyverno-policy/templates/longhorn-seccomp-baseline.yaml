@@ -1,0 +1,62 @@
+{{- if .Values.seccompMutatingPolicies.enabled }}
+# Phase 0 of the cluster security plan (2026-12-09): seccompProfile
+# RuntimeDefault for the Longhorn manager-created pods no estate chart can
+# set: the four CSI sidecars, driver-deployer, global-manager, longhorn-ui,
+# and the weekly backup CronJob pods. failurePolicy Ignore: a missed
+# injection is not load-bearing, the pod runs Unconfined until its next
+# rollout and the kubelet default covers it later. Match labels are pinned
+# from the live pods and the backup CronJob spec (2026-12-09).
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: longhorn-seccomp-baseline
+spec:
+  failurePolicy: Ignore
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+        resources:
+          - pods
+  matchConditions:
+    - name: manager-created-pod
+      expression: >-
+        object.metadata.namespace == 'longhorn-system' &&
+        (object.metadata.?labels.orValue({})[?'app'].orValue('') in
+        ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter',
+        'longhorn-driver-deployer', 'longhorn-global-manager', 'longhorn-ui'] ||
+        object.metadata.?labels.orValue({})[?'recurring-job.longhorn.io'].orValue('') == 'backup')
+    - name: seccomp-not-already-set
+      expression: >-
+        object.spec.?securityContext.?seccompProfile.?type.orValue('') == ''
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "RuntimeDefault"
+                }
+              }
+            }
+          }
+{{- end }}

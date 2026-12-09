@@ -106,6 +106,12 @@ requireImageTagPolicy:
 requireContainerHardeningPolicy:
   enabled: true
 
+# 2026-12-09: Phase 0 of the cluster security plan. Two MutatingPolicies
+# that write seccomp profiles onto Longhorn manager-created pods and the
+# workloads the kubelet seccomp default would break. One flag for the pair.
+seccompMutatingPolicies:
+  enabled: true
+
 # 2026-07-25: audit-only policy added after the missing-PDB
 # eviction-storm pattern caused real outages for umami, home-assistant,
 # and prometheus-server on the same day (see documentation/gotcha.md).
