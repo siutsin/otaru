@@ -7,7 +7,7 @@ dependencies:
   version: 12.1.0
 - name: prometheus-yet-another-cloudwatch-exporter
   repository: https://prometheus-community.github.io/helm-charts
-  version: 0.50.0
+  version: 0.52.0
 - name: loki
   repository: https://grafana.github.io/helm-charts
   version: 7.7.0
@@ -26,5 +26,5 @@ dependencies:
 - name: k8s-ephemeral-storage-metrics
   repository: https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart
   version: 1.22.1
-digest: sha256:334183b0e3ea3763a174cf9c6e2b9a7170a17e31fcf0d9244acd73314aea04f5
-generated: "2026-12-07T03:33:14.746752951Z"
+digest: sha256:af89ddc05edcb48d1487d4c57cf1db6d77e7076e02838dd07e2599041d31f53c
+generated: "2026-12-09T11:36:32.984757107Z"
