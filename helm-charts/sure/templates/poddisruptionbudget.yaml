@@ -1,0 +1,14 @@
+{{- range $component := list "web" "worker" "redis" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ printf "sure-%s" $component }}
+  namespace: {{ $.Values.namespace }}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sure
+      app.kubernetes.io/component: {{ $component }}
+{{- end }}

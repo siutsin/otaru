@@ -1,0 +1,8 @@
+longhorn-volume-lib:
+  namespace: sure
+  volumes:
+    sure-storage:
+      size: "2Gi"
+      sizeBytes: "2147483648"
+      fromBackup: ~
+      numberOfReplicas: 2

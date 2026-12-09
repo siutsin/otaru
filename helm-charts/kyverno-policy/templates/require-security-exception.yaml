@@ -4,6 +4,13 @@
 #
 # These pre-existing routes are explicitly grandfathered until each gains its
 # own Envoy Gateway SecurityPolicy. New routes cannot use an annotation bypass.
+#
+# 2026-12-09: sure-internal is the one deliberate exception to that rule.
+# Hydra offers no browser grants by design, so no human JWT exists for this
+# route. Compensating controls: internal-only hostname (no public DNS),
+# Sure's own login with a strong password plus TOTP, and the mesh
+# AuthorizationPolicy admitting only the gateway ServiceAccount. Merges only
+# after Simon explicitly accepts it.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -28,6 +35,7 @@ spec:
         (object.metadata.namespace == 'jung2bot-dev' && object.metadata.name == 'jung2bot-public') ||
         (object.metadata.namespace == 'longhorn-system' && object.metadata.name == 'longhorn-internal') ||
         (object.metadata.namespace == 'monitoring' && object.metadata.name in ['monitoring-grafana-internal', 'monitoring-loki-internal', 'monitoring-prometheus-internal']) ||
+        (object.metadata.namespace == 'sure' && object.metadata.name == 'sure-internal') ||
         (object.metadata.namespace == 'teslamate' && object.metadata.name in ['teslamate-grafana-internal', 'teslamate-internal']) ||
         (object.metadata.namespace == 'umami' && object.metadata.name in ['umami-collect', 'umami-internal']) ||
         (object.metadata.namespace == 'zot' && object.metadata.name == 'zot-internal')

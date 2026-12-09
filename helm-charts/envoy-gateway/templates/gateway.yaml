@@ -43,6 +43,7 @@ spec:
                   - longhorn-system
                   - monitoring
                   - searxng
+                  - sure
                   - teslamate
                   - umami
                   - unifi-mcp

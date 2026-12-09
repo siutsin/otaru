@@ -50,6 +50,9 @@ clusterSecretStorePolicy:
       - b2-secret-cloudnative-pg
       - heartbeats
       - teslamate
+    sure:
+      - sure
+      - b2-secret-cloudnative-pg
     trivy-operator:
       - Docker
     unifi-mcp:
@@ -85,6 +88,11 @@ barmanObjectStorePolicy:
       credentialSecrets:
         - b2-backup-credentials
     playground:
+      objectStores:
+        - b2-backup
+      credentialSecrets:
+        - b2-backup-credentials
+    sure:
       objectStores:
         - b2-backup
       credentialSecrets:

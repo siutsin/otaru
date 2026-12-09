@@ -1,0 +1,10 @@
+apiVersion: v2
+name: sure-volume
+description: Longhorn volume for Sure Finance uploads
+type: application
+version: 0.1.0
+icon: https://raw.githubusercontent.com/helm/helm/main/assets/images/helm.svg
+dependencies:
+- name: longhorn-volume-lib
+  version: ">=1.0.0,<2.0.0"
+  repository: file://../longhorn-volume-lib

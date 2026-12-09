@@ -1,0 +1,6 @@
+dependencies:
+- name: sure
+  repository: https://we-promise.github.io/sure
+  version: 2026.11.30
+digest: sha256:382a1c0c2b19adec229954ad237b54745dae6f6a3e47bd67c8dc54ea01db107c
+generated: "2026-12-09T16:46:17.321595625Z"

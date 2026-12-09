@@ -43,6 +43,7 @@ namespaces:
   - name: playground
   - name: reloader
   - name: searxng
+  - name: sure
   # Connector and TUN pods build network paths with netfilter in the pod network namespace instead of using the network.
   - name: tailscale
     ambient: false

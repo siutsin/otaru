@@ -1,0 +1,10 @@
+apiVersion: v2
+name: sure
+description: Sure Finance self-hosted personal finance app
+type: application
+version: 0.1.0
+icon: https://raw.githubusercontent.com/helm/helm/main/assets/images/helm.svg
+dependencies:
+- name: sure
+  version: 2026.11.30
+  repository: https://we-promise.github.io/sure
