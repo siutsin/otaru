@@ -4,7 +4,7 @@ dependencies:
   version: 31.0.2
 - name: prometheus-blackbox-exporter
   repository: https://prometheus-community.github.io/helm-charts
-  version: 12.1.0
+  version: 12.1.1
 - name: prometheus-yet-another-cloudwatch-exporter
   repository: https://prometheus-community.github.io/helm-charts
   version: 0.52.0
@@ -26,5 +26,5 @@ dependencies:
 - name: k8s-ephemeral-storage-metrics
   repository: https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart
   version: 1.22.1
-digest: sha256:af89ddc05edcb48d1487d4c57cf1db6d77e7076e02838dd07e2599041d31f53c
-generated: "2026-12-09T11:36:32.984757107Z"
+digest: sha256:2a93716f5241229b0474e582fce009b74f7961f4120d7588c1117e943607d771
+generated: "2026-12-09T17:15:05.032896651Z"
