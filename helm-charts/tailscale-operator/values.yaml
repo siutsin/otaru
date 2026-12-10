@@ -73,11 +73,20 @@ tailscale-operator:
         memory: 93Mi
         ephemeral-storage: 64Mi
     securityContext:
-      # Satisfies require-container-hardening (audit). Drops all capabilities and forbids privilege escalation.
+      # tsnet needs a writable home dir, so HOME=/tmp (see extraEnv).
+      # Read-only root stays off: the chart has no volume hook for a writable dir.
       allowPrivilegeEscalation: false
       capabilities:
         drop:
           - ALL
+      runAsNonRoot: true
+      runAsUser: 65532
+      seccompProfile:
+        type: RuntimeDefault
+    extraEnv:
+      # tsnet resolves its state dir from HOME; UID 65532 has no home without this.
+      - name: HOME
+        value: /tmp
   proxyConfig:
     image:
       repository: tailscale/tailscale
