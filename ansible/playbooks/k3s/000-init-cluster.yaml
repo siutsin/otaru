@@ -43,6 +43,22 @@
       include_tasks: audit-prerequisites.yaml
       when: "'master' in group_names and inventory_hostname == groups['master'][0]"
 
+    - name: Set the kubelet seccomp default in the k3s config file
+      # A fresh install must get the same default the flip playbook sets,
+      # or a rebuild drops it. The install command passes no kubelet-arg,
+      # so nothing on the command line replaces this list.
+      blockinfile:
+        path: /etc/rancher/k3s/config.yaml
+        create: true
+        marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
+        block: |
+          kubelet-arg:
+          - "seccomp-default=true"
+        owner: root
+        group: root
+        mode: '0644'
+      when: "'master' in group_names and inventory_hostname == groups['master'][0]"
+
     - name: Install k3s on the first master node
       # Enable anonymous authentication
       # https://stackoverflow.com/questions/74603633/k3s-allow-unauthenticated-access-to-oidc-endpoints

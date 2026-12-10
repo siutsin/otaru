@@ -1,0 +1,188 @@
+---
+# Flip the kubelet seccomp default on, one node at a time.
+# Writes kubelet-arg seccomp-default=true into /etc/rancher/k3s/config.yaml
+# and restarts the k3s service, so the kubelet applies RuntimeDefault to
+# every pod that sets no seccomp profile. Turning the flag off later reverts
+# behaviour, because the kubelet default writes nothing into pod specs.
+# Batch plan, smallest first: start with --limit raspberrypi-02.local, soak
+# and watch its workloads (Argo CD, Falco, Longhorn) before the next node.
+# Then the other two masters, then the workers. Masters run first, serial 1,
+# reverse inventory order so raspberrypi-02 restarts first and
+# raspberrypi-00 last and etcd keeps quorum. Workers restart k3s-agent
+# instead of k3s, in inventory order; flip ai-00 last, by hand, because it
+# is the least stable node. Only the service restarts, never the node, so no
+# LUKS unlock is involved. A node restarts only when its config changed.
+# Merging this playbook flips nothing: the flip runs by hand, at Simon's
+# timing, after the earlier phases land.
+- hosts: master
+  become: true
+  gather_facts: false
+  serial: 1
+  order: reverse_inventory
+
+  tasks:
+    - name: Check etcd health and control-plane readiness before the restart
+      shell: |
+        set -e
+        [ "$(k3s kubectl get --raw=/readyz/etcd)" = "ok" ]
+        [ "$(k3s kubectl get nodes -l node-role.kubernetes.io/control-plane=true --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }')" = "3" ]
+      changed_when: false
+
+    - name: Set the kubelet seccomp default in the k3s config file
+      blockinfile:
+        path: /etc/rancher/k3s/config.yaml
+        create: true
+        marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
+        block: |
+          kubelet-arg:
+          - "seccomp-default=true"
+        owner: root
+        group: root
+        mode: '0644'
+      register: seccomp_config
+
+    - name: Restart k3s so the kubelet reads the new default
+      systemd:
+        name: k3s
+        state: restarted
+      when: seccomp_config.changed
+
+    - name: Check k3s is active
+      command: systemctl is-active k3s
+      register: k3s_active
+      changed_when: false
+      failed_when: k3s_active.stdout != 'active'
+
+    - name: Check the kubelet started with the seccomp default
+      # k3s logs the full kubelet command line at start.
+      shell: |
+        journalctl -u k3s --no-pager | grep 'Running kubelet' | tail -1 | grep -q 'seccomp-default=true'
+      changed_when: false
+      when: seccomp_config.changed
+
+    - name: Check all nodes are Ready
+      shell: k3s kubectl get nodes --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }'
+      register: nodes_ready
+      changed_when: false
+      failed_when: nodes_ready.stdout != '6'
+
+    - name: Check etcd health
+      command: k3s kubectl get --raw=/readyz/etcd
+      register: etcd_ready
+      changed_when: false
+      failed_when: etcd_ready.stdout != 'ok'
+
+    - name: Wait until Argo CD shows every Application Synced and Healthy
+      # The external-secrets app reproducibly fails to sync the
+      # clustersecretstores/secretstores CRDs ("metadata.annotations:
+      # Too long"). That failure alone does not block the rollout
+      # while both CRDs stay Established.
+      shell: |
+        set -e
+        apps=$(k3s kubectl get applications -n argocd \
+          -o 'jsonpath={range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}')
+        bad=$(printf '%s\n' "$apps" | grep -v '^external-secrets ' | grep -v ' Synced Healthy$' || true)
+        [ -z "$bad" ]
+        es=$(printf '%s\n' "$apps" | grep '^external-secrets ' || true)
+        [ -n "$es" ]
+        if ! printf '%s\n' "$es" | grep -q ' Synced Healthy$'; then
+          [ "$(printf '%s\n' "$es" | awk '{print $2}')" = "OutOfSync" ]
+          established=$(k3s kubectl get crd \
+            clustersecretstores.external-secrets.io secretstores.external-secrets.io \
+            -o 'jsonpath={range .items[*]}{.status.conditions[?(@.type=="Established")].status}{"\n"}{end}' \
+            | grep -c '^True$')
+          [ "$established" = "2" ]
+        fi
+      register: argo_check
+      until: argo_check.rc == 0
+      retries: 30
+      delay: 20
+      changed_when: false
+
+- hosts: worker
+  become: true
+  gather_facts: false
+  serial: 1
+
+  tasks:
+    - name: Check etcd health and control-plane readiness before the restart
+      shell: |
+        set -e
+        [ "$(k3s kubectl get --raw=/readyz/etcd)" = "ok" ]
+        [ "$(k3s kubectl get nodes -l node-role.kubernetes.io/control-plane=true --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }')" = "3" ]
+      changed_when: false
+      delegate_to: "{{ groups['master'][0] }}"
+
+    - name: Set the kubelet seccomp default in the k3s config file
+      blockinfile:
+        path: /etc/rancher/k3s/config.yaml
+        create: true
+        marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
+        block: |
+          kubelet-arg:
+          - "seccomp-default=true"
+        owner: root
+        group: root
+        mode: '0644'
+      register: seccomp_config
+
+    - name: Restart k3s-agent so the kubelet reads the new default
+      systemd:
+        name: k3s-agent
+        state: restarted
+      when: seccomp_config.changed
+
+    - name: Check k3s-agent is active
+      command: systemctl is-active k3s-agent
+      register: k3s_agent_active
+      changed_when: false
+      failed_when: k3s_agent_active.stdout != 'active'
+
+    - name: Check the kubelet started with the seccomp default
+      # k3s logs the full kubelet command line at start.
+      shell: |
+        journalctl -u k3s-agent --no-pager | grep 'Running kubelet' | tail -1 | grep -q 'seccomp-default=true'
+      changed_when: false
+      when: seccomp_config.changed
+
+    - name: Check all nodes are Ready
+      shell: k3s kubectl get nodes --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }'
+      register: nodes_ready
+      changed_when: false
+      failed_when: nodes_ready.stdout != '6'
+      delegate_to: "{{ groups['master'][0] }}"
+
+    - name: Check etcd health
+      command: k3s kubectl get --raw=/readyz/etcd
+      register: etcd_ready
+      changed_when: false
+      failed_when: etcd_ready.stdout != 'ok'
+      delegate_to: "{{ groups['master'][0] }}"
+
+    - name: Wait until Argo CD shows every Application Synced and Healthy
+      # The external-secrets app reproducibly fails to sync the
+      # clustersecretstores/secretstores CRDs ("metadata.annotations:
+      # Too long"). That failure alone does not block the rollout
+      # while both CRDs stay Established.
+      shell: |
+        set -e
+        apps=$(k3s kubectl get applications -n argocd \
+          -o 'jsonpath={range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}')
+        bad=$(printf '%s\n' "$apps" | grep -v '^external-secrets ' | grep -v ' Synced Healthy$' || true)
+        [ -z "$bad" ]
+        es=$(printf '%s\n' "$apps" | grep '^external-secrets ' || true)
+        [ -n "$es" ]
+        if ! printf '%s\n' "$es" | grep -q ' Synced Healthy$'; then
+          [ "$(printf '%s\n' "$es" | awk '{print $2}')" = "OutOfSync" ]
+          established=$(k3s kubectl get crd \
+            clustersecretstores.external-secrets.io secretstores.external-secrets.io \
+            -o 'jsonpath={range .items[*]}{.status.conditions[?(@.type=="Established")].status}{"\n"}{end}' \
+            | grep -c '^True$')
+          [ "$established" = "2" ]
+        fi
+      register: argo_check
+      until: argo_check.rc == 0
+      retries: 30
+      delay: 20
+      changed_when: false
+      delegate_to: "{{ groups['master'][0] }}"
