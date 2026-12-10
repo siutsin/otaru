@@ -1093,6 +1093,11 @@ loki:
       limits:
         memory: 128Mi
         ephemeral-storage: 64Mi
+    rules:
+      # Rule files must land under the ruler store's fake tenant dir (auth
+      # is off, so the tenant is always fake). The default /rules is the
+      # mapper staging dir, not the store, so files there never load.
+      folder: /loki-rules/fake
   memberlist:
     service:
       publishNotReadyAddresses: true
@@ -1128,6 +1133,19 @@ loki:
       volume_enabled: true
     rulerConfig:
       enable_api: true
+      # Alertmanager for ruler alerts; no estate value sets this today, so
+      # ruler alerts otherwise go nowhere. Default route is the telegram
+      # receiver.
+      alertmanager_url: http://monitoring-alertmanager.monitoring.svc.cluster.local:9093
+      # Mapper staging must not share the rule store dir: the mapper deletes
+      # stale files under rule_path on sync. /tmp is a writable emptyDir.
+      rule_path: /tmp/rules
+      storage:
+        # Local store dir, shared with the sidecar volume via the folder
+        # above. The default leaves this empty, so the store falls back to
+        # the filesystem rules dir, which the sidecar never writes.
+        local:
+          directory: /loki-rules
     storage:
       type: filesystem
 
