@@ -1,0 +1,242 @@
+# Per-field PolicyExceptions against require-run-as-non-root (cluster
+# security review plan, section 9). Each workload below runs as root for
+# a genuine reason, so it is excepted from the runAsNonRoot check.
+# Proposed 2026-12-10, pending acceptance of the standing exceptions in
+# plan section 9. All exceptions live in the kyverno namespace: the chart
+# sets features.policyExceptions.namespace to kyverno, so only exceptions
+# in that namespace are honoured. Match labels are pinned from the live
+# pods and controllers, 2026-12-10.
+#
+# The s6-overlay init runs as root and the image has no usable non-root
+# UID. Root stands unless the init is replaced, which is out of scope.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: home-assistant-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: home-assistant-namespace
+      expression: object.metadata.namespace == 'home-assistant'
+    - name: home-assistant-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'home-assistant'
+---
+# Runs apk add at job start, which needs root. Pre-baking aws-cli and
+# curl into the image would remove this exception. The CronJob template
+# carries no labels and its pods carry only the job-name label, so this
+# matches on the workload name, which covers the CronJob, its Jobs and
+# its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: teslamate-backup-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: teslamate-namespace
+      expression: object.metadata.namespace == 'teslamate'
+    - name: backup-name
+      expression: object.metadata.name.startsWith('teslamate-backup')
+---
+# Needs root for the postgres entrypoint setuid and the cross-container
+# pkill that lets the pod exit. The CronJob object carries no labels, so
+# this matches on the workload name, which covers the CronJob, its Jobs
+# and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: teslamate-verify-pg-dump-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: teslamate-namespace
+      expression: object.metadata.namespace == 'teslamate'
+    - name: verify-name
+      expression: object.metadata.name.startsWith('teslamate-verify-pg-dump')
+---
+# Proven 2026-10-13: non-root 65532 could not read root-owned container
+# logs and ingestion stopped silently. Root stands.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: fluent-bit-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: monitoring-namespace
+      expression: object.metadata.namespace == 'monitoring'
+    - name: fluent-bit-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'fluent-bit'
+---
+# Needs root for host device access.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: generic-device-plugin-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: generic-device-plugin-namespace
+      expression: object.metadata.namespace == 'generic-device-plugin'
+    - name: generic-device-plugin-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'generic-device-plugin'
+---
+# The eBPF driver needs root to load programs and read host state. The
+# exception matches the pod, so the falcoctl sidecar and init container
+# are excepted from the run-as-non-root check too; they still get
+# runAsNonRoot by chart change, the policy just does not enforce it.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: falco-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: falco-namespace
+      expression: object.metadata.namespace == 'falco'
+    - name: falco-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'
+---
+# Enters pod network namespaces as root.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: ztunnel-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: istio-namespace
+      expression: object.metadata.namespace == 'istio-system'
+    - name: ztunnel-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'ztunnel'
+---
+# Installs CNI plugins and configures pod networking as root.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: istio-cni-node-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: kube-system-namespace
+      expression: object.metadata.namespace == 'kube-system'
+    - name: istio-cni-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'istio-cni'
+---
+# Subnet router and exit node. Needs root to configure nftables and
+# interfaces. Matches the operator-managed gateway pods only, the same
+# labels as the existing gateway hardening exception.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: ts-gateway-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: tailscale-namespace
+      expression: object.metadata.namespace == 'tailscale'
+    - name: gateway-labels
+      expression: >-
+        object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource'].orValue('') == 'gateway-vip' &&
+        object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource-type'].orValue('') == 'connector'
+---
+# Shells out to host utilities and manages devices as root.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-manager-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-manager-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-manager'
+---
+# Privileged CSI plugin running as root.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-csi-plugin-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-plugin-name
+      expression: object.metadata.name.startsWith('longhorn-csi-plugin')
+---
+# Privileged engine image running as root.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: engine-image-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: engine-image-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'engine-image'
+---
+# Engine and replica processes run as root. Instance-managers are bare
+# pods created by longhorn-manager, so this matches on the pod label.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: instance-manager-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: instance-manager-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'
