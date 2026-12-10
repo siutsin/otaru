@@ -30,6 +30,8 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+                # Trial: read-only root. One curl call; writes nothing.
+                readOnlyRootFilesystem: true
               command: [ "sh", "-c" ]
               args:
                 # Zeroes seconds so onOffFromWork sees a clean minute mark.
@@ -78,6 +80,8 @@ spec:
                 capabilities:
                   drop:
                     - ALL
+                # Trial: read-only root. One curl call; writes nothing.
+                readOnlyRootFilesystem: true
               command: [ "curl" ]
               args:
                 - "-v"

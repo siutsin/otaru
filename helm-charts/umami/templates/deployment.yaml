@@ -36,6 +36,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Trial: read-only root. No writable path declared; /tmp gets
+            # its own emptyDir.
+            readOnlyRootFilesystem: true
           env:
             - name: TZ
               value: {{ .Values.env.TZ | quote }}
@@ -64,10 +67,14 @@ spec:
             - name: ca
               mountPath: /etc/secrets/ca
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: ca
           secret:
             secretName: {{ .Values.database.caSecretName }}
+        - name: tmp
+          emptyDir: {}
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:

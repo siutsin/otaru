@@ -73,6 +73,9 @@ falco:
           limits:
             memory: 64Mi
             ephemeral-storage: 64Mi
+        # Trial: read-only root. Installs artifacts to the shared emptyDir.
+        securityContext:
+          readOnlyRootFilesystem: true
       follow:
         resources:
           # 2026-10-13: 30d spike ~60.0Mi vs 64Mi limit (93.8% — OOM risk); limit -> 73Mi (ceil(spike*1.2)).
@@ -84,6 +87,9 @@ falco:
           limits:
             memory: 73Mi
             ephemeral-storage: 64Mi
+        # Trial: read-only root. Downloads updates to the shared emptyDir.
+        securityContext:
+          readOnlyRootFilesystem: true
   # Nine enabled rules (one baseline, eight tripwires) plus the seven
   # Phase 1 baseline rules. Upstream incubating defaults are a firehose;
   # disable "*" keeps the rest off.

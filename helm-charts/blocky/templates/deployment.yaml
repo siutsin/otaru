@@ -53,6 +53,8 @@ spec:
               # "operation not permitted" (verified locally).
               add:
                 - NET_BIND_SERVICE
+            # Trial: read-only root. /tmp gets its own emptyDir.
+            readOnlyRootFilesystem: true
           image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
           ports:
             - name: dns-tcp
@@ -79,8 +81,12 @@ spec:
             - name: {{ .Values.name }}-config
               mountPath: /app/config.yml
               subPath: config.yml
+            - name: tmp
+              mountPath: /tmp
           resources: {{ toYaml .Values.deployment.resources | nindent 12 }}
       volumes:
         - name: {{ .Values.name }}-config
           secret:
             secretName: {{ .Values.name }}-config
+        - name: tmp
+          emptyDir: {}

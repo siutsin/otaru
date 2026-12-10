@@ -43,6 +43,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Trial: read-only root. Stateless; no writable path in evidence.
+            readOnlyRootFilesystem: true
           ports:
             - containerPort: 3000
             - name: metrics

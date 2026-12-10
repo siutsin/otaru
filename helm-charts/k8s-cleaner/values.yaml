@@ -33,6 +33,9 @@ kyvernoHookJobs:
 
 k8s-cleaner:
   controller:
+    # Trial: read-only root. No volumeMounts and no local state in evidence.
+    securityContext:
+      readOnlyRootFilesystem: true
     resources:
       requests:
         cpu: 50m

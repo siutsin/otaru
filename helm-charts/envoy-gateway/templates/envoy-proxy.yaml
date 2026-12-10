@@ -26,6 +26,9 @@ spec:
         # configurable directly); a StrategicMerge patch on the rendered
         # Deployment is the documented way to reach it.
         # https://gateway.envoyproxy.io/docs/tasks/operations/customize-envoyproxy/
+        # The same patch carries the read-only-root trial: ROFS true on both
+        # containers, with an emptyDir /tmp for envoy (shutdown-manager
+        # already mounts one).
         patch:
           type: StrategicMerge
           value:
@@ -33,9 +36,20 @@ spec:
               template:
                 spec:
                   containers:
+                    - name: envoy
+                      securityContext:
+                        readOnlyRootFilesystem: true
+                      volumeMounts:
+                        - name: envoy-tmp
+                          mountPath: /tmp
                     - name: shutdown-manager
+                      securityContext:
+                        readOnlyRootFilesystem: true
                       resources:
 {{ toYaml .Values.envoyProxy.shutdownManagerResources | indent 24 }}
+                  volumes:
+                    - name: envoy-tmp
+                      emptyDir: {}
       envoyService:
         name: {{ .Values.service.name }}
       # 2026-07-26: repo-wide PDB audit -- protects the 2-replica data-plane

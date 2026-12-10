@@ -56,6 +56,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Trial: read-only root. Controller-runtime manager holds no
+            # local state; leader election uses Lease objects, not disk.
+            readOnlyRootFilesystem: true
       securityContext:
         runAsNonRoot: true
         seccompProfile:

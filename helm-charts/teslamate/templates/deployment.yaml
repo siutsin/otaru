@@ -39,6 +39,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Trial: read-only root. No writable path declared; /tmp gets
+            # its own emptyDir.
+            readOnlyRootFilesystem: true
           env: {{ toYaml .Values.deployment.env | nindent 12 }}
           envFrom: {{ toYaml .Values.deployment.envFrom | nindent 12 }}
           ports:
@@ -70,3 +73,9 @@ spec:
             limits:
               memory: 320Mi
               ephemeral-storage: 100Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

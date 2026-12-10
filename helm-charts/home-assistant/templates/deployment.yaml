@@ -69,6 +69,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Trial: read-only root. /config stays writable on its PVC; /tmp
+            # and /run get emptyDirs (s6-overlay needs writable /run/s6).
+            readOnlyRootFilesystem: true
           env:
             # https://www.home-assistant.io/installation/linux#optimizations
             - name: DISABLE_JEMALLOC
@@ -100,6 +103,10 @@ spec:
             - mountPath: /config/configuration.yaml
               name: configuration
               subPath: configuration.yaml
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /run
+              name: run
           resources:
             # 2026-10-29: after a restart the pod was OOMKilled (exit 137) four times in a
             # row on ai-00. Startup needs ~385Mi (python3 anon ~314Mi + file ~70Mi), above
@@ -121,3 +128,7 @@ spec:
         - name: configuration
           configMap:
             name: configuration
+        - name: tmp
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
