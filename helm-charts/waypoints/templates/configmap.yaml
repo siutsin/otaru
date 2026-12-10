@@ -9,6 +9,9 @@ data:
       replicas: {{ .Values.waypoint.deployment.replicas }}
       template:
         spec:
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: istio-proxy
               resources:
