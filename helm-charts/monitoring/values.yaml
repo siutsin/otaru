@@ -292,6 +292,9 @@ prometheus:
       capabilities:
         drop:
           - ALL
+    securityContext:
+      seccompProfile:
+        type: RuntimeDefault
   serverFiles:
     recording_rules.yml:
       groups:
@@ -1025,6 +1028,9 @@ loki:
       limits:
         memory: 32Mi
         ephemeral-storage: 64Mi
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
   singleBinary:
     replicas: 1
     podLabels:
@@ -1064,6 +1070,9 @@ loki:
         memory: 32Mi
         ephemeral-storage: 64Mi
   memcached:
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
     image:
       # 2026-10-23: chart default 1.6.39-alpine scans 2 crit / 9 high; 1.6.45-alpine scans clean. Drop when the chart default passes 1.6.45-alpine.
       tag: 1.6.45-alpine@sha256:6d687bc26426d092694743054fc674fc54d3c161fefa1ad20b54192f8580a8c1
@@ -1097,6 +1106,11 @@ loki:
     service:
       publishNotReadyAddresses: true
   loki:
+    # The chart renders this block onto every Loki pod, so it covers the
+    # single-binary StatefulSet and the canary DaemonSet.
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
     # Chart 7.3.0 defaults this tag to 3.6.11 while its appVersion is 3.6.12;
     # pin 3.6.12 here until the chart default catches up.
     image:
@@ -1156,6 +1170,9 @@ loki:
     replicas: 0
 
 fluent-bit:
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
   image:
     repository: dhi.io/fluent-bit
     tag: 5.2.1@sha256:c98ab3bfcc1804a6141ee9647bf0b262f4b777ab89d77999c42cb79332f59877
@@ -1261,6 +1278,10 @@ fluent-bit:
         }
 
 alloy:
+  global:
+    podSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
   image:
     repository: grafana/alloy
     # The digest goes in its own field, not in the tag: the chart builds
@@ -1455,6 +1476,8 @@ tempo:
   # the volume root already has the right group.
   securityContext:
     fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
   persistence:
     enabled: true
     storageClassName: longhorn-crypto-global

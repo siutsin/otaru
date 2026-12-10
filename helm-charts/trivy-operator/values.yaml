@@ -2,6 +2,9 @@
 # Scanners on: vuln and config audit (upstream defaults). The rest stay
 # off: no secrets, SBOM, RBAC, infra, or compliance jobs.
 trivy-operator:
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
   operator:
     exposedSecretScannerEnabled: false
     sbomGenerationEnabled: false
@@ -76,6 +79,9 @@ trivy-operator:
         capabilities:
           drop:
             - ALL
+      podSecurityContext:
+        seccompProfile:
+          type: RuntimeDefault
   resources:
     # 2026-10-09: OOMKilled at 256Mi on first sync (exit 137). Raise to
     # 512Mi. Resize after metrics.
