@@ -80,15 +80,14 @@ adds.
 | kube-system     | Deployment coredns                                                                | coredns             | `NET_BIND_SERVICE`                                                | UID 65534 needs it to bind port 53. No `PolicyException` needed: satisfies drop `ALL`.                                                                                      | standing                                                                     |
 | blocky          | Deployment blocky                                                                 | blocky              | `NET_BIND_SERVICE`                                                | The binary has the file capability to bind DNS port 53 as uid 100; dropping it breaks exec with operation not permitted. No `PolicyException` needed: satisfies drop `ALL`. | standing                                                                     |
 | httpbin         | Deployment httpbin                                                                | httpbin             | `NET_BIND_SERVICE`                                                | Kept per the chart comment (binary file capability plus the add). No `PolicyException` needed: satisfies drop `ALL`.                                                        | standing                                                                     |
-| tailscale       | StatefulSet ts-gateway-vip-45sbf (container injected by `exit-guard-policy.yaml`) | exit-guard          | `NET_ADMIN`                                                       | Runs the iptables guard loop that keeps exit-node traffic from leaking when the tunnel is down.                                                                             | standing                                                                     |
+| tailscale       | StatefulSet ts-gateway-vip-45sbf (container injected by `exit-guard-policy.yaml`) | exit-guard          | `NET_ADMIN`                                                       | Every 15 seconds writes iptables and ip6tables rules that drop forwarded traffic to private and link-local ranges, so exit-node clients cannot reach the LAN.               | standing                                                                     |
 
 ## Privileged flag
 
 Privileged containers run Unconfined regardless of the seccomp profile
-setting, so the kubelet seccomp default changes nothing for them. The plan
-counts six privileged containers among the controller workloads; the
-instance-manager pods below are manager-created, outside that count, and
-privileged as well.
+setting, so the kubelet seccomp default changes nothing for them. Six
+privileged containers sit among the controller workloads. The instance-manager
+pods below are manager-created, outside that count, and privileged as well.
 
 | Namespace       | Workload                                 | Containers                                 | Reason                                                                                                                                | Status   |
 | --------------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -118,12 +117,12 @@ file with its count, so the full set is reviewed in one place.
 
 Temporary entries among the per-field exceptions:
 
-| Exception                                  | Remove when                                                              |
-| ------------------------------------------ | ------------------------------------------------------------------------ |
-| `teslamate-backup-run-as-non-root`         | aws-cli and curl are baked into the backup image.                        |
-| `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image.                        |
-| `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill. |
-| `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start.                     |
+| Exception                                  | Remove when                                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `teslamate-backup-run-as-non-root`         | aws-cli and curl are baked into the backup image.                                              |
+| `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image and the dump goes to a writable volume.       |
+| `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill.                       |
+| `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start or restores into the container filesystem. |
 
 Every other per-field exception is standing: the workload needs root, a
 writable root filesystem or an Unconfined profile for its function.
