@@ -135,10 +135,7 @@ Falco rule exceptions live in `helm-charts/falco/values.yaml` under
 
 Run the sweep after the Deny flips are live and the chart fixes are merged.
 
-1. List the temporary entries above and check whether each removal condition
-   now holds.
-2. Read the live PolicyReports. An exception whose workload now passes the
-   policy matches nothing and is stale. Delete it.
-3. Re-check the standing entries against the live specs. A removed workload
-   or a changed field makes the entry wrong.
+1. Check whether each removal condition of the temporary entries holds.
+2. Read the live PolicyReports. An exception that matches nothing is stale.
+3. Re-check the standing entries against the live specs.
 4. Update the date at the top of this file.
