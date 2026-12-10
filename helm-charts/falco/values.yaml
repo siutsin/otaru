@@ -119,8 +119,6 @@ falco:
       - enable:
           rule: Mount Launched in Privileged Container
       - enable:
-          rule: Launch Sensitive Mount Container
-      - enable:
           rule: Non sudo setuid
       - enable:
           rule: Set Setuid or Setgid bit
