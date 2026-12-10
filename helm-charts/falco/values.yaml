@@ -148,6 +148,7 @@ falco:
     # k3s-server chmods the projected service-account token volume
     # (S_ISGID) on every token rotation; the off-work CronJob's busybox
     # sh/date call setuid to their own uid 100 (curl_user) on start.
+    # sshd on the host drops privileges with setuid on every SSH login.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
         exceptions:
@@ -239,6 +240,12 @@ falco:
             values:
               - [off-work, docker.io/curlimages/curl, jung2bot]
               - [off-work, docker.io/curlimages/curl, jung2bot-dev]
+          - name: host_sshd_privsep
+            fields: [proc.name, proc.pname, container.name]
+            comps: [=, =, =]
+            values:
+              - [sshd-auth, sshd-session, host]
+              - [sshd-session, sshd-session, host]
         override:
           exceptions: append
   falcosidekick:
