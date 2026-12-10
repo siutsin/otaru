@@ -38,7 +38,7 @@ deployment:
     # (9th; digest 0d32891a gone).
     repository: ghcr.io/teslamate-org/teslamate
     # Multi-arch main digest (linux/amd64 + arm64).
-    tag: main@sha256:cdd4cec190a3128d7fc6d16cfc831bfd3b8713a33153379f74d0c50a772fe2ab
+    tag: main@sha256:556d12eac6044e3a81eec56f599651843a9fb598445bcd7dbf18d068c1d66367
   envFrom:
     - secretRef:
         name: teslamate
