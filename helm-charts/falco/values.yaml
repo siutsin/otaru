@@ -63,6 +63,9 @@ falco:
         follow:
           refs: [falco-rules:5, falco-incubating-rules:6, falco-sandbox-rules:6]
     artifact:
+      # falcoctl only reads and writes emptyDirs and its config, so both
+      # containers take the same hardening. runAsUser 65532 is the image
+      # default UID for both.
       install:
         resources:
           # 2026-10-09: sane small default, no baseline. Resize after metrics.
@@ -73,6 +76,15 @@ falco:
           limits:
             memory: 64Mi
             ephemeral-storage: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: RuntimeDefault
       follow:
         resources:
           # 2026-10-13: 30d spike ~60.0Mi vs 64Mi limit (93.8% — OOM risk); limit -> 73Mi (ceil(spike*1.2)).
@@ -84,6 +96,15 @@ falco:
           limits:
             memory: 73Mi
             ephemeral-storage: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          runAsNonRoot: true
+          runAsUser: 65532
+          seccompProfile:
+            type: RuntimeDefault
   # Nine enabled rules (one baseline, eight tripwires) plus the seven
   # Phase 1 baseline rules. Upstream incubating defaults are a firehose;
   # disable "*" keeps the rest off.

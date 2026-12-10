@@ -38,6 +38,8 @@ spec:
               topologyKey: kubernetes.io/hostname
       securityContext:
         fsGroup: 100
+        seccompProfile:
+          type: RuntimeDefault
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.name }}

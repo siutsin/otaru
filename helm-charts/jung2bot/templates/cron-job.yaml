@@ -14,6 +14,9 @@ spec:
       ttlSecondsAfterFinished: 60
       template:
         spec:
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: off-work
               image: curlimages/curl:8.23.0
@@ -68,6 +71,9 @@ spec:
       ttlSecondsAfterFinished: 60
       template:
         spec:
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: scale-up-database
               image: curlimages/curl:8.23.0
