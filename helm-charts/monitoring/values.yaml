@@ -292,6 +292,7 @@ prometheus:
       capabilities:
         drop:
           - ALL
+      readOnlyRootFilesystem: true
     securityContext:
       seccompProfile:
         type: RuntimeDefault
@@ -891,6 +892,10 @@ k8s-ephemeral-storage-metrics:
       # 2026-10-10: 30d spike ~65.5Mi vs 69Mi limit (94.9% - OOM risk); limit -> 79Mi (ceil(spike*1.2)).
       memory: 79Mi
       ephemeral-storage: 64Mi
+  # Trial: read-only root. The chart renders no volumes, so no /tmp mount
+  # is possible here; the workload only calls the API server and kubelet.
+  containerSecurityContext:
+    readOnlyRootFilesystem: true
 
 grafana:
   # 2026-07-25: no PDB existed, found during a repo-wide audit after
@@ -932,11 +937,20 @@ grafana:
     limits:
       memory: 512Mi
       ephemeral-storage: 1Gi
+  # Trial: read-only root. /var/lib/grafana stays writable on its emptyDir;
+  # /tmp gets its own emptyDir. Startup writes land under /var/lib/grafana.
+  containerSecurityContext:
+    readOnlyRootFilesystem: true
+  extraEmptyDirMounts:
+    - name: tmp
+      mountPath: /tmp
   downloadDashboardsImage:
     # 2026-10-23: chart default 8.9.1 scans 2 crit / 15 high; 8.23.0 scans clean. Drop when the chart default passes 8.23.0.
     tag: 8.23.0@sha256:11e64e28c5f58c8d93ee95fcf22ac055f48b0bc440e0ce7d8013bbb5ad6aa8ac
   downloadDashboards:
     resources: *smallResources
+    securityContext:
+      readOnlyRootFilesystem: true
   initChownData:
     resources: *smallResources
   admin:
@@ -1215,6 +1229,7 @@ fluent-bit:
         capabilities:
           drop:
             - ALL
+        readOnlyRootFilesystem: true
       resources:
         requests:
           cpu: 10m
@@ -1230,9 +1245,13 @@ fluent-bit:
     - name: fluent-bit-state
       emptyDir:
         sizeLimit: 64Mi
+    - name: tmp
+      emptyDir: {}
   extraVolumeMounts:
     - name: fluent-bit-state
       mountPath: /var/fluent-bit-state
+    - name: tmp
+      mountPath: /tmp
   resources:
     requests:
       cpu: 50m
@@ -1251,6 +1270,10 @@ fluent-bit:
     capabilities:
       drop:
         - ALL
+    # Trial: read-only root. Tail DB already lives on the fluent-bit-state
+    # emptyDir; /tmp gets its own emptyDir. The init container keeps a
+    # writable /var/log mount to delete the legacy tail DB file.
+    readOnlyRootFilesystem: true
   tolerations:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
@@ -1344,6 +1367,10 @@ alloy:
     podDisruptionBudget:
       enabled: true
       maxUnavailable: 1
+    volumes:
+      extra:
+        - name: tmp
+          emptyDir: {}
   alloy:
     clustering:
       enabled: false
@@ -1365,6 +1392,13 @@ alloy:
       capabilities:
         drop:
           - ALL
+      # Trial: read-only root. Traces-only OTLP gateway with no disk-backed
+      # components; /tmp gets its own emptyDir.
+      readOnlyRootFilesystem: true
+    mounts:
+      extra:
+        - name: tmp
+          mountPath: /tmp
     resources:
       # KRR 2026-10-22: 30d peak 253.2Mi is 98.9% of the old 256Mi limit;
       # p50 71.2Mi. Request = ceil(p50 / 0.9), limit = ceil(peak x 1.2).
@@ -1491,6 +1525,13 @@ tempo:
       capabilities:
         drop:
           - ALL
+      # Trial: upstream says read-only root fails, no reason given. /var/tempo
+      # stays writable on its PVC; /tmp gets its own emptyDir. If the rollout
+      # still fails, capture the failing write before deciding.
+      readOnlyRootFilesystem: true
+    extraVolumeMounts:
+      - name: tmp
+        mountPath: /tmp
     # 2026-11-27: after a restart the live-store replays its WAL and /ready
     # stays 503 ("Starting: 1") for longer than the default 3 failures at 10s
     # (about 60s on a Raspberry Pi). The liveness probe killed the container
@@ -1506,6 +1547,9 @@ tempo:
     fsGroupChangePolicy: OnRootMismatch
     seccompProfile:
       type: RuntimeDefault
+  extraVolumes:
+    - name: tmp
+      emptyDir: {}
   persistence:
     enabled: true
     storageClassName: longhorn-crypto-global
