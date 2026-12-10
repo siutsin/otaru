@@ -106,6 +106,19 @@ requireImageTagPolicy:
 requireContainerHardeningPolicy:
   enabled: true
 
+# 2026-12-09: Phase 2 of the cluster security plan. Three new field
+# policies in Audit mode with background on. The fail lists become the
+# Phase 2 work lists; each policy flips to Deny only once its workloads
+# comply or are excepted.
+requireSeccompProfilePolicy:
+  enabled: true
+
+requireRunAsNonRootPolicy:
+  enabled: true
+
+requireReadOnlyRootPolicy:
+  enabled: true
+
 # 2026-12-09: Phase 0 of the cluster security plan. Two MutatingPolicies
 # that write seccomp profiles onto Longhorn manager-created pods and the
 # workloads the kubelet seccomp default would break. One flag for the pair.

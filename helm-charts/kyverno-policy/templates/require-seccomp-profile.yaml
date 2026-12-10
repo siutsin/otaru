@@ -1,0 +1,47 @@
+{{- if .Values.requireSeccompProfilePolicy.enabled }}
+# Phase 2 of the cluster security plan. Every container and init
+# container must set seccompProfile type RuntimeDefault. Container
+# securityContext first, pod securityContext as fallback: several
+# charts set the profile once at pod level and containers inherit it.
+# Audit mode with background on: violations are reported, nothing is
+# blocked, and the fail list becomes the Phase 2 work list.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-seccomp-profile
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+        c.?securityContext.?seccompProfile.?type.orValue(object.spec.?securityContext.?seccompProfile.?type.orValue('')) == 'RuntimeDefault')
+      message: Containers must set seccompProfile type to RuntimeDefault.
+{{- end }}

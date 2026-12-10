@@ -1,0 +1,52 @@
+{{- if .Values.requireRunAsNonRootPolicy.enabled }}
+# Phase 2 of the cluster security plan. Every container and init
+# container must run as non-root with an explicit non-zero runAsUser.
+# Container securityContext first, pod securityContext as fallback:
+# several charts set runAsNonRoot and runAsUser once at pod level and
+# containers inherit them. Audit mode with background on: violations
+# are reported, nothing is blocked, and the fail list becomes the
+# Phase 2 work list.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-run-as-non-root
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+        c.?securityContext.?runAsNonRoot.orValue(object.spec.?securityContext.?runAsNonRoot.orValue(false)) == true)
+      message: Containers must set runAsNonRoot to true.
+    - expression: >-
+        variables.allContainers.all(c,
+        c.?securityContext.?runAsUser.orValue(object.spec.?securityContext.?runAsUser.orValue(0)) != 0)
+      message: Containers must set an explicit non-zero runAsUser.
+{{- end }}

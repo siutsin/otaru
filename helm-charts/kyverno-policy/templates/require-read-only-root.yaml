@@ -1,0 +1,47 @@
+{{- if .Values.requireReadOnlyRootPolicy.enabled }}
+# Phase 2 of the cluster security plan. Every container and init
+# container must set readOnlyRootFilesystem to true. No pod-level
+# fallback: Kubernetes has no pod-level readOnlyRootFilesystem, it is
+# container-only. Audit mode with background on: violations are
+# reported, nothing is blocked, and the fail list becomes the
+# Phase 2 work list.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-read-only-root
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+        c.?securityContext.?readOnlyRootFilesystem.orValue(false) == true)
+      message: Containers must set readOnlyRootFilesystem to true.
+{{- end }}
