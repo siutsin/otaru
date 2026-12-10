@@ -1,11 +1,27 @@
 {{- if .Values.seccompMutatingPolicies.enabled }}
-# Phase 0 of the cluster security plan (2026-12-09): seccompProfile
-# RuntimeDefault for the Longhorn manager-created pods no estate chart can
-# set: the four CSI sidecars, driver-deployer, global-manager, longhorn-ui,
-# and the weekly backup CronJob pods. failurePolicy Ignore: a missed
-# injection is not load-bearing, the pod runs Unconfined until its next
-# rollout and the kubelet default covers it later. Match labels are pinned
-# from the live pods and the backup CronJob spec (2026-12-09).
+# Phase 4 of the cluster security plan (2026-12-09): the Phase 0 baseline
+# extended with the scalar hardening fields for the Longhorn
+# manager-created pods no estate chart can set. The four CSI sidecars get
+# readOnlyRootFilesystem and allowPrivilegeEscalation only: the plugin
+# socket is root-owned mode 755 (checked live 2026-12-10), so a non-root
+# sidecar cannot connect, and the sidecars take a dated PolicyException
+# against require-run-as-non-root instead, with the flip going to the
+# upstream Longhorn change in Phase 5. driver-deployer, global-manager
+# and the backup CronJob get runAsNonRoot, runAsUser 65532,
+# allowPrivilegeEscalation false and readOnlyRootFilesystem true plus an
+# emptyDir /tmp. longhorn-ui gets runAsNonRoot, its image UID 499 and
+# allowPrivilegeEscalation false, but no readOnlyRootFilesystem: nginx
+# writes /var/log/nginx on the root filesystem and exits without it.
+# The backup UID comes from a live read probe (2026-12-10): the engine
+# binary is mode 755 and readable and executable by UID 65532. Capability
+# drops are not injected: capability lists are atomic under
+# ApplyConfiguration, so those go to the upstream change in Phase 5.
+# failurePolicy Ignore: a missed injection is not load-bearing, the pod
+# runs without the fields until its next rollout. Match labels are pinned
+# from the live pods and the backup CronJob spec (2026-12-09); container
+# names are pinned from the live pods (2026-12-10). The deployer pod
+# keeps its pod-level runAsUser 0; the container-level 65532 overrides
+# it, which is what require-run-as-non-root checks.
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:
@@ -46,17 +62,175 @@ spec:
     - name: seccomp-not-already-set
       expression: >-
         object.spec.?securityContext.?seccompProfile.?type.orValue('') == ''
+    - name: hardening-not-already-set
+      expression: >-
+        !object.spec.containers.exists(c,
+          c.?securityContext.?runAsNonRoot.orValue(false) ||
+          c.?securityContext.?runAsUser.orValue(0) != 0 ||
+          c.?securityContext.?readOnlyRootFilesystem.orValue(false) ||
+          c.?securityContext.?allowPrivilegeEscalation.orValue(false)) &&
+        !object.spec.?initContainers.orValue([]).exists(c,
+          c.?securityContext.?runAsNonRoot.orValue(false) ||
+          c.?securityContext.?runAsUser.orValue(0) != 0 ||
+          c.?securityContext.?readOnlyRootFilesystem.orValue(false) ||
+          c.?securityContext.?allowPrivilegeEscalation.orValue(false)) &&
+        !object.spec.?volumes.orValue([]).exists(v, v.name == 'tmp')
   mutations:
     - patchType: ApplyConfiguration
       applyConfiguration:
         expression: >-
+          object.metadata.?labels.orValue({})[?'app'].orValue('') in ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter'] ?
           Object{
             spec: Object.spec{
               securityContext: Object.spec.securityContext{
                 seccompProfile: Object.spec.securityContext.seccompProfile{
                   type: "RuntimeDefault"
                 }
-              }
+              },
+              containers: [
+                Object.spec.containers{
+                  name: object.metadata.?labels.orValue({})[?'app'].orValue(''),
+                  securityContext: Object.spec.containers.securityContext{
+                    readOnlyRootFilesystem: true,
+                    allowPrivilegeEscalation: false
+                  }
+                }
+              ]
+            }
+          } :
+          object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-driver-deployer' ?
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "RuntimeDefault"
+                }
+              },
+              containers: [
+                Object.spec.containers{
+                  name: "longhorn-driver-deployer",
+                  securityContext: Object.spec.containers.securityContext{
+                    runAsNonRoot: true,
+                    runAsUser: 65532,
+                    readOnlyRootFilesystem: true,
+                    allowPrivilegeEscalation: false
+                  },
+                  volumeMounts: [
+                    Object.spec.containers.volumeMounts{
+                      name: "tmp",
+                      mountPath: "/tmp"
+                    }
+                  ]
+                }
+              ],
+              initContainers: [
+                Object.spec.initContainers{
+                  name: "wait-longhorn-manager",
+                  securityContext: Object.spec.initContainers.securityContext{
+                    runAsNonRoot: true,
+                    runAsUser: 65532,
+                    readOnlyRootFilesystem: true,
+                    allowPrivilegeEscalation: false
+                  },
+                  volumeMounts: [
+                    Object.spec.initContainers.volumeMounts{
+                      name: "tmp",
+                      mountPath: "/tmp"
+                    }
+                  ]
+                }
+              ],
+              volumes: [
+                Object.spec.volumes{
+                  name: "tmp",
+                  emptyDir: Object.spec.volumes.emptyDir{}
+                }
+              ]
+            }
+          } :
+          object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-global-manager' ?
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "RuntimeDefault"
+                }
+              },
+              containers: [
+                Object.spec.containers{
+                  name: "longhorn-global-manager",
+                  securityContext: Object.spec.containers.securityContext{
+                    runAsNonRoot: true,
+                    runAsUser: 65532,
+                    readOnlyRootFilesystem: true,
+                    allowPrivilegeEscalation: false
+                  },
+                  volumeMounts: [
+                    Object.spec.containers.volumeMounts{
+                      name: "tmp",
+                      mountPath: "/tmp"
+                    }
+                  ]
+                }
+              ],
+              volumes: [
+                Object.spec.volumes{
+                  name: "tmp",
+                  emptyDir: Object.spec.volumes.emptyDir{}
+                }
+              ]
+            }
+          } :
+          object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-ui' ?
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "RuntimeDefault"
+                }
+              },
+              containers: [
+                Object.spec.containers{
+                  name: "longhorn-ui",
+                  securityContext: Object.spec.containers.securityContext{
+                    runAsNonRoot: true,
+                    runAsUser: 499,
+                    allowPrivilegeEscalation: false
+                  }
+                }
+              ]
+            }
+          } :
+          Object{
+            spec: Object.spec{
+              securityContext: Object.spec.securityContext{
+                seccompProfile: Object.spec.securityContext.seccompProfile{
+                  type: "RuntimeDefault"
+                }
+              },
+              containers: [
+                Object.spec.containers{
+                  name: "backup",
+                  securityContext: Object.spec.containers.securityContext{
+                    runAsNonRoot: true,
+                    runAsUser: 65532,
+                    readOnlyRootFilesystem: true,
+                    allowPrivilegeEscalation: false
+                  },
+                  volumeMounts: [
+                    Object.spec.containers.volumeMounts{
+                      name: "tmp",
+                      mountPath: "/tmp"
+                    }
+                  ]
+                }
+              ],
+              volumes: [
+                Object.spec.volumes{
+                  name: "tmp",
+                  emptyDir: Object.spec.volumes.emptyDir{}
+                }
+              ]
             }
           }
 {{- end }}
