@@ -149,6 +149,8 @@ falco:
     # (S_ISGID) on every token rotation; the off-work CronJob's busybox
     # sh/date call setuid to their own uid 100 (curl_user) on start.
     # sshd on the host drops privileges with setuid on every SSH login.
+    # chrony runs chronyc onoffline, which setuids to its own _chrony uid on every check.
+    # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
         exceptions:
@@ -246,6 +248,20 @@ falco:
             values:
               - [/usr/lib/openssh/sshd-auth, sshd-session, host]
               - [/usr/lib/openssh/sshd-session, sshd-session, host]
+          - name: host_chrony_onoffline
+            fields: [proc.exepath, proc.pname, container.name]
+            comps: [=, =, =]
+            values:
+              - [/usr/bin/chronyc, chrony-onofflin, host]
+        override:
+          exceptions: append
+      - rule: Mount Launched in Privileged Container
+        exceptions:
+          - name: longhorn_csi_plugin_mount
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [longhorn-csi-plugin, docker.io/longhornio/longhorn-manager, longhorn-system]
         override:
           exceptions: append
   falcosidekick:
