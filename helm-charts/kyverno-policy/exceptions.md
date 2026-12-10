@@ -15,8 +15,8 @@ fields live here as a dated list, not as `PolicyException` objects.
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
 `require-read-only-root`) do have per-field `PolicyException` objects: 35 in
-total (10 seccomp, 16 run-as-non-root, 9 read-only-root), merged in
-PR 4839 and indexed below. This list records only the fields no policy
+total (10 seccomp, 16 run-as-non-root, 9 read-only-root), indexed
+below. This list records only the fields no policy
 validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
 record covers the validated one. For example, the falco main container has its
@@ -137,8 +137,9 @@ root filesystem. Share-manager, backing-image, support-bundle and
 volumes, backing images or support bundles are added.
 
 `istio-cni-node-seccomp-profile` is temporary: remove it when RuntimeDefault
-is tested on one node and set through the `istio-cni` chart values. The other
-seccomp exceptions are standing.
+is tested on one node and set through the `istio-cni` chart values. Apart from
+the temporary Longhorn entries in the table above, the other seccomp
+exceptions are standing.
 
 Every other per-field exception is standing: the workload needs root, a
 writable root filesystem or an Unconfined profile for its function.
