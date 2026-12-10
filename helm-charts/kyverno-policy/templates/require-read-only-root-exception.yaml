@@ -1,0 +1,118 @@
+# Per-field PolicyExceptions against require-read-only-root (cluster
+# security review plan, section 9). Each workload below writes to its
+# container filesystem for a genuine reason, so it is excepted from the
+# readOnlyRootFilesystem check. Proposed 2026-12-10, pending acceptance
+# of the standing exceptions in plan section 9. All exceptions live in
+# the kyverno namespace: the chart sets features.policyExceptions.namespace
+# to kyverno, so only exceptions in that namespace are honoured. Match
+# labels are pinned from the live pods and controllers, 2026-12-10.
+#
+# Installs packages at job start and writes the dump to the container
+# filesystem. The CronJob template carries no labels and its pods carry
+# only the job-name label, so this matches on the workload name, which
+# covers the CronJob, its Jobs and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: teslamate-backup-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: teslamate-namespace
+      expression: object.metadata.namespace == 'teslamate'
+    - name: backup-name
+      expression: object.metadata.name.startsWith('teslamate-backup')
+---
+# Installs packages at job start and restores the dump into a temp dir
+# on the container filesystem. The CronJob object carries no labels, so
+# this matches on the workload name, which covers the CronJob, its Jobs
+# and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: teslamate-verify-pg-dump-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: teslamate-namespace
+      expression: object.metadata.namespace == 'teslamate'
+    - name: verify-name
+      expression: object.metadata.name.startsWith('teslamate-verify-pg-dump')
+---
+# Writes to the root filesystem while managing devices and shelling out
+# to host utilities.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-manager-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-manager-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-manager'
+---
+# Writes to the container filesystem as part of volume mount handling.
+# The plugin DaemonSet carries no app label, so this matches on the
+# workload name, which covers the DaemonSet and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-csi-plugin-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-plugin-name
+      expression: object.metadata.name.startsWith('longhorn-csi-plugin')
+---
+# The engine process writes to the container filesystem.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: engine-image-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: engine-image-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'engine-image'
+---
+# Engine and replica processes write to the container filesystem.
+# Instance-managers are bare pods created by longhorn-manager, so this
+# matches on the pod label.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: instance-manager-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: instance-manager-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'

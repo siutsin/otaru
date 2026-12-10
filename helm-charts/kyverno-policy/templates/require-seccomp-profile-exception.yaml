@@ -1,0 +1,83 @@
+# Per-field PolicyExceptions against require-seccomp-profile (cluster
+# security review plan, section 9). Each workload below runs explicit
+# seccompProfile type Unconfined for a genuine reason, so it is excepted
+# from the RuntimeDefault check. Proposed 2026-12-10, pending acceptance
+# of the standing exceptions in plan section 9. All exceptions live in
+# the kyverno namespace: the chart sets features.policyExceptions.namespace
+# to kyverno, so only exceptions in that namespace are honoured.
+# Match labels are pinned from the live pods and controllers, 2026-12-10.
+#
+# The Longhorn csi-plugin mounts volumes, and the default profile denies
+# mount(2). The plugin DaemonSet carries no app label, so this matches on
+# the workload name, which covers the DaemonSet and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-csi-plugin-seccomp-profile
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-seccomp-profile
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-plugin-name
+      expression: object.metadata.name.startsWith('longhorn-csi-plugin')
+---
+# The engine and replica processes the instance-manager spawns perform
+# mounts, which the default profile denies. Instance-managers are bare
+# pods created by longhorn-manager, so this matches on the pod label.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: instance-manager-seccomp-profile
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-seccomp-profile
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: instance-manager-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'
+---
+# The modern eBPF driver loads programs with bpf(2), which the default
+# profile denies. The exception matches the pod, so the falcoctl sidecar
+# and init container are excepted from the seccomp check too; they still
+# get RuntimeDefault by chart change, the policy just does not enforce it.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: falco-seccomp-profile
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-seccomp-profile
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: falco-namespace
+      expression: object.metadata.namespace == 'falco'
+    - name: falco-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'
+---
+# Privileged Longhorn engine image. It mounts volumes like the plugin,
+# and the default profile denies mount(2).
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: engine-image-seccomp-profile
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-seccomp-profile
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: engine-image-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'engine-image'
