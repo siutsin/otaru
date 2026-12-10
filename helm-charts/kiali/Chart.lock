@@ -1,6 +1,6 @@
 dependencies:
 - name: kiali-server
   repository: https://kiali.org/helm-charts
-  version: 2.35.0
-digest: sha256:12eb28ab207a0eb2c3808ef95182374e261a3369c2ed72827cea33c9971223af
-generated: "2026-11-18T18:07:05.095368635Z"
+  version: 2.36.0
+digest: sha256:300919eb971c55516cc9bc221e012d4fe224e0f214ddfe12d0219c712c3c1027
+generated: "2026-12-10T00:07:45.481648799Z"
