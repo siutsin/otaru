@@ -158,6 +158,10 @@ falco:
     # while unpacking image layers.
     # The postgres:18-alpine entrypoint in the teslamate verify-pg-dump
     # Job chmods /var/run/postgresql (03775, setgid) on every container start.
+    # Home Assistant's s6-overlay init fchmodats its supervision fifos
+    # (S_ISGID|S_ISVTX) on every container start.
+    # The teslamate verify-pitr Job's tar preserves setgid bits restoring
+    # a backup into pgdata.
     # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
@@ -255,6 +259,16 @@ falco:
             comps: [=, =, =]
             values:
               - [postgres-sidecar, docker.io/library/postgres, teslamate]
+          - name: home_assistant_startup_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [home-assistant, ghcr.io/home-assistant/home-assistant, home-assistant]
+          - name: teslamate_verify_pitr_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, teslamate]
         override:
           exceptions: append
       - rule: Non sudo setuid
