@@ -14,8 +14,8 @@ fields live here as a dated list, not as `PolicyException` objects.
 ## What this list does not cover
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
-`require-read-only-root`) do have per-field `PolicyException` objects: 23 in
-total (4 seccomp, 13 run-as-non-root, 6 read-only-root), merged in
+`require-read-only-root`) do have per-field `PolicyException` objects: 27 in
+total (8 seccomp, 13 run-as-non-root, 6 read-only-root), merged in
 PR 4839 and indexed below. This list records only the fields no policy
 validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
@@ -106,7 +106,7 @@ file with its count, so the full set is reviewed in one place.
 
 | File                                           | Policy                                           | Count | Status                                                      |
 | ---------------------------------------------- | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
-| `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 4     | standing                                                    |
+| `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 8     | mixed, see below                                            |
 | `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 13    | mixed, see below                                            |
 | `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 6     | mixed, see below                                            |
 | `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
@@ -123,6 +123,10 @@ Temporary entries among the per-field exceptions:
 | `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image and the dump goes to a writable volume.       |
 | `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill.                       |
 | `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start or restores into the container filesystem. |
+
+`istio-cni-node-seccomp-profile` is temporary: remove it when RuntimeDefault
+is tested on one node and set through the `istio-cni` chart values. The other
+seccomp exceptions are standing.
 
 Every other per-field exception is standing: the workload needs root, a
 writable root filesystem or an Unconfined profile for its function.
