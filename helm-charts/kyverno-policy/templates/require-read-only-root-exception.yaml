@@ -116,3 +116,73 @@ spec:
     - name: instance-manager-label
       expression: >-
         object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'
+---
+# Temporary. Excepts the Longhorn controllers (manager-created and Helm chart
+# Deployments, the backup CronJob and its Jobs), whose specs carry no
+# hardening. Also matches their pods, so Deny does not backstop the
+# failurePolicy Ignore mutation for these workloads. Remove when Phase 5
+# (the upstream Longhorn change) lands and live PolicyReports show the
+# controllers pass without it.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-controllers-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-names
+      expression: >-
+        [
+          'csi-attacher',
+          'csi-provisioner',
+          'csi-resizer',
+          'csi-snapshotter',
+          'longhorn-driver-deployer',
+          'longhorn-global-manager',
+          'backup'
+        ].exists(p, object.metadata.name.startsWith(p))
+---
+# nginx in the Longhorn UI image writes its logs under /var/log/nginx on the
+# root filesystem and exits when the root is read-only. Matches the UI pods
+# as well. Standing until the image or chart gives it a writable log path.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-ui-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-names
+      expression: >-
+        ['longhorn-ui'].exists(p, object.metadata.name.startsWith(p))
+---
+# Helm post-upgrade hook Job, run by Argo CD after every sync of the longhorn
+# app. The chart gives it no securityContext and the mutation does not match
+# it, and a successful run is deleted so it never shows in PolicyReports.
+# Remove when helm template of the pinned Longhorn chart shows the Job sets
+# readOnlyRootFilesystem.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-post-upgrade-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-names
+      expression: >-
+        ['longhorn-post-upgrade'].exists(p, object.metadata.name.startsWith(p))
