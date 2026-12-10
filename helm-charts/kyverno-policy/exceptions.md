@@ -1,8 +1,7 @@
 # Kyverno policy exceptions: fields no policy validates
 
-Date: 2026-12-10. Source: cluster security review, 2026-12-09 (plan section 9
-and the workload matrix). Live specs re-checked 2026-12-10; every entry below
-matched the live spec.
+Date: 2026-12-10. Source: cluster security review, 2026-12-09. Live specs re-checked
+2026-12-10; every entry below matched the live spec.
 
 ## Why this list exists
 
@@ -16,9 +15,9 @@ fields live here as a dated list, not as `PolicyException` objects.
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
 `require-read-only-root`) do have per-field `PolicyException` objects: 23 in
-total (4 seccomp, 13 run-as-non-root, 6 read-only-root), in PR #4839, which
-was open and unmerged when this list was written. This list records only the
-fields no policy validates. One workload can appear in both records. Where it
+total (4 seccomp, 13 run-as-non-root, 6 read-only-root), merged in
+PR 4839 and indexed below. This list records only the fields no policy
+validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
 record covers the validated one. For example, the falco main container has its
 capability adds and hostPaths here, while its Unconfined seccomp profile and
@@ -33,54 +32,55 @@ adds.
 
 ## hostNetwork
 
-| Namespace      | Workload                                      | Reason                                                                                 |
-| -------------- | --------------------------------------------- | -------------------------------------------------------------------------------------- |
-| metallb-system | DaemonSet metallb-speaker                     | ARP and NDP announcements must go out on the node interfaces.                          |
-| monitoring     | DaemonSet monitoring-prometheus-node-exporter | Needs the host network namespace to report host interfaces and serve on hostPort 9100. |
+| Namespace      | Workload                                      | Reason                                                                                 | Status   |
+| -------------- | --------------------------------------------- | -------------------------------------------------------------------------------------- | -------- |
+| metallb-system | DaemonSet metallb-speaker                     | ARP and NDP announcements must go out on the node interfaces.                          | standing |
+| monitoring     | DaemonSet monitoring-prometheus-node-exporter | Needs the host network namespace to report host interfaces and serve on hostPort 9100. | standing |
 
 ## hostPID
 
-| Namespace  | Workload                                      | Reason                                                 |
-| ---------- | --------------------------------------------- | ------------------------------------------------------ |
-| monitoring | DaemonSet monitoring-prometheus-node-exporter | Needs the host PID namespace to report host processes. |
+| Namespace  | Workload                                      | Reason                                                 | Status   |
+| ---------- | --------------------------------------------- | ------------------------------------------------------ | -------- |
+| monitoring | DaemonSet monitoring-prometheus-node-exporter | Needs the host PID namespace to report host processes. | standing |
 
 ## hostPath
 
-| Namespace             | Workload                                                                | Paths                                                                                                                                                                                                          | Reason                                                                                                                                                            |
-| --------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| monitoring            | DaemonSet monitoring-prometheus-node-exporter                           | `/proc`, `/sys`, `/` (all read-only)                                                                                                                                                                           | Needs host `/proc`, `/sys`, and `/` for host metrics.                                                                                                             |
-| generic-device-plugin | DaemonSet generic-device-plugin                                         | `/var/lib/kubelet/device-plugins` (read-write), `/dev/dri` (read-only)                                                                                                                                         | Must create its registration socket in the root-owned kubelet device-plugins directory and read the DRI device node.                                              |
-| falco                 | DaemonSet falco                                                         | `/var/run`, `/run/podman`, `/run/host-containerd`, `/run/containerd`, `/run/crio`, `/run/k3s/containerd`, `/boot`, `/lib/modules`, `/usr`, `/etc`, `/sys/kernel`, `/proc`                                      | Reads host runtime state, kernel modules, `/proc`, and `/etc` to detect threats.                                                                                  |
-| longhorn-system       | DaemonSet longhorn-csi-plugin                                           | `/var/lib/kubelet/plugins/kubernetes.io/csi`, `/var/lib/kubelet/plugins_registry`, `/var/lib/kubelet/plugins/driver.longhorn.io`, `/var/lib/kubelet/pods`, `/dev`, `/proc`, `/sys`, `/lib/modules` (read-only) | Mounts volumes into `/var/lib/kubelet/pods`, formats filesystems, handles LUKS unlocks, and accesses host devices.                                                |
-| longhorn-system       | instance-manager pods (x6, one template)                                | `/` mounted at `/host`, `/var/lib/longhorn/engine-binaries`, `/var/lib/longhorn/metadata`, `/var/lib/longhorn/unix-domain-socket`, `/var/lib/longhorn/logs`                                                    | Runs the engine and replica processes for every volume on its node: mounts filesystems, runs iSCSI and tgt, unlocks LUKS volumes, and works across the host root. |
-| longhorn-system       | DaemonSet longhorn-manager                                              | `/boot` (read-only), `/dev`, `/proc` (read-only), `/etc` (read-only), `/var/lib/longhorn`                                                                                                                      | Inspects host disks via `/dev`, reads `/proc` and `/etc`, and manages iSCSI and volume state.                                                                     |
-| longhorn-system       | DaemonSet engine-image-ei-2f3240cb                                      | `/var/lib/longhorn/engine-binaries/docker.io-longhornio-longhorn-engine-v1.13.0` mounted at `/data`                                                                                                            | Holds the engine binaries on the host path for the instance-managers.                                                                                             |
-| longhorn-system       | CronJob backup                                                          | `/var/lib/longhorn/engine-binaries`                                                                                                                                                                            | Reads and executes engine binaries from the root-owned host path.                                                                                                 |
-| longhorn-system       | Deployments csi-attacher, csi-provisioner, csi-resizer, csi-snapshotter | `/var/lib/kubelet/plugins/driver.longhorn.io`                                                                                                                                                                  | The CSI plugin socket mount, inherent to CSI.                                                                                                                     |
-| kube-system           | DaemonSet istio-cni-node                                                | `/var/lib/rancher/k3s/data/cni`, `/proc` (read-only), `/var/run/ztunnel`, `/var/lib/rancher/k3s/agent/etc/cni/net.d`, `/var/run/istio-cni`, `/var/run/netns`                                                   | Installs CNI binaries to the host, writes net.d configs, and enters pod network namespaces via `/proc`.                                                           |
-| istio-system          | DaemonSet ztunnel                                                       | `/var/run/ztunnel`                                                                                                                                                                                             | Ztunnel socket directory, shared with istio-cni-node.                                                                                                             |
-| monitoring            | DaemonSet monitoring-fluent-bit                                         | `/var/log` (read-write), `/var/lib/docker/containers` (read-only), `/etc/machine-id` (read-only)                                                                                                               | Reads the node's container logs. Proven 2026-10-13: a non-root user could not read the root-owned logs and ingestion stopped silently.                            |
+| Namespace             | Workload                                                                | Paths                                                                                                                                                                                                          | Reason                                                                                                                                                            | Status   |
+| --------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| monitoring            | DaemonSet monitoring-prometheus-node-exporter                           | `/proc`, `/sys`, `/` (all read-only)                                                                                                                                                                           | Needs host `/proc`, `/sys`, and `/` for host metrics.                                                                                                             | standing |
+| generic-device-plugin | DaemonSet generic-device-plugin                                         | `/var/lib/kubelet/device-plugins` (read-write), `/dev/dri` (read-only)                                                                                                                                         | Must create its registration socket in the root-owned kubelet device-plugins directory and read the DRI device node.                                              | standing |
+| falco                 | DaemonSet falco                                                         | `/var/run`, `/run/podman`, `/run/host-containerd`, `/run/containerd`, `/run/crio`, `/run/k3s/containerd`, `/boot`, `/lib/modules`, `/usr`, `/etc`, `/sys/kernel`, `/proc`                                      | Reads host runtime state, kernel modules, `/proc`, and `/etc` to detect threats.                                                                                  | standing |
+| longhorn-system       | DaemonSet longhorn-csi-plugin                                           | `/var/lib/kubelet/plugins/kubernetes.io/csi`, `/var/lib/kubelet/plugins_registry`, `/var/lib/kubelet/plugins/driver.longhorn.io`, `/var/lib/kubelet/pods`, `/dev`, `/proc`, `/sys`, `/lib/modules` (read-only) | Mounts volumes into `/var/lib/kubelet/pods`, formats filesystems, handles LUKS unlocks, and accesses host devices.                                                | standing |
+| longhorn-system       | instance-manager pods (x6, one template)                                | `/` mounted at `/host`, `/var/lib/longhorn/engine-binaries`, `/var/lib/longhorn/metadata`, `/var/lib/longhorn/unix-domain-socket`, `/var/lib/longhorn/logs`                                                    | Runs the engine and replica processes for every volume on its node: mounts filesystems, runs iSCSI and tgt, unlocks LUKS volumes, and works across the host root. | standing |
+| longhorn-system       | DaemonSet longhorn-manager                                              | `/boot` (read-only), `/dev`, `/proc` (read-only), `/etc` (read-only), `/var/lib/longhorn`                                                                                                                      | Inspects host disks via `/dev`, reads `/proc` and `/etc`, and manages iSCSI and volume state.                                                                     | standing |
+| longhorn-system       | DaemonSet engine-image-ei-2f3240cb                                      | `/var/lib/longhorn/engine-binaries/docker.io-longhornio-longhorn-engine-v1.13.0` mounted at `/data`                                                                                                            | Holds the engine binaries on the host path for the instance-managers.                                                                                             | standing |
+| longhorn-system       | CronJob backup                                                          | `/var/lib/longhorn/engine-binaries`                                                                                                                                                                            | Reads and executes engine binaries from the root-owned host path.                                                                                                 | standing |
+| longhorn-system       | Deployments csi-attacher, csi-provisioner, csi-resizer, csi-snapshotter | `/var/lib/kubelet/plugins/driver.longhorn.io`                                                                                                                                                                  | The CSI plugin socket mount, inherent to CSI.                                                                                                                     | standing |
+| kube-system           | DaemonSet istio-cni-node                                                | `/var/lib/rancher/k3s/data/cni`, `/proc` (read-only), `/var/run/ztunnel`, `/var/lib/rancher/k3s/agent/etc/cni/net.d`, `/var/run/istio-cni`, `/var/run/netns`                                                   | Installs CNI binaries to the host, writes net.d configs, and enters pod network namespaces via `/proc`.                                                           | standing |
+| istio-system          | DaemonSet ztunnel                                                       | `/var/run/ztunnel`                                                                                                                                                                                             | Ztunnel socket directory, shared with istio-cni-node.                                                                                                             | standing |
+| monitoring            | DaemonSet monitoring-fluent-bit                                         | `/var/log` (read-write), `/var/lib/docker/containers` (read-only), `/etc/machine-id` (read-only)                                                                                                               | Reads the node's container logs. Proven 2026-10-13: a non-root user could not read the root-owned logs and ingestion stopped silently.                            | standing |
 
 ## shareProcessNamespace
 
-| Namespace | Workload                         | Reason                                                                                                                                        |
-| --------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| teslamate | CronJob teslamate-verify-pg-dump | `shareProcessNamespace: true` so the verify container can `pkill` the sidecar postmaster across the shared PID namespace (proven 2026-08-27). |
+| Namespace | Workload                         | Reason                                                                                                                                        | Status                                                                       |
+| --------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| teslamate | CronJob teslamate-verify-pg-dump | `shareProcessNamespace: true` so the verify container can `pkill` the sidecar postmaster across the shared PID namespace (proven 2026-08-27). | temporary: remove when the verify job drops the sidecar postmaster and pkill |
 
 ## Capability adds
 
-| Namespace       | Workload                         | Container           | Adds                                                              | Reason                                                                                                                                                                      |
-| --------------- | -------------------------------- | ------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| falco           | DaemonSet falco                  | falco               | `BPF`, `SYS_RESOURCE`, `PERFMON`, `SYS_PTRACE`                    | Documented least-privileged set for the modern eBPF driver; it cannot drop `ALL` while keeping `BPF`.                                                                       |
-| istio-system    | DaemonSet ztunnel                | istio-proxy         | `NET_ADMIN`, `SYS_ADMIN`, `NET_RAW`                               | TPROXY and setsockopt (`NET_ADMIN`), setns into pod network namespaces (`SYS_ADMIN`), raw and packet sockets (`NET_RAW`).                                                   |
-| kube-system     | DaemonSet istio-cni-node         | install-cni         | `NET_ADMIN`, `NET_RAW`, `SYS_PTRACE`, `SYS_ADMIN`, `DAC_OVERRIDE` | Installs CNI binaries to the host, writes net.d configs, enters pod network namespaces via `/proc`, mutates iptables, and writes hostPaths owned by others.                 |
-| metallb-system  | DaemonSet metallb-speaker        | speaker             | `NET_RAW`                                                         | ARP and NDP announcements.                                                                                                                                                  |
-| longhorn-system | DaemonSet longhorn-csi-plugin    | longhorn-csi-plugin | `SYS_ADMIN`                                                       | Mounts volumes, formats filesystems, and handles LUKS unlocks.                                                                                                              |
-| teslamate       | CronJob teslamate-verify-pg-dump | verify-pg-dump      | `KILL`                                                            | `pkill` of the sidecar postmaster across the shared PID namespace.                                                                                                          |
-| teslamate       | CronJob teslamate-verify-pg-dump | postgres-sidecar    | `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID`, `SETUID`             | The stock postgres entrypoint chowns its data dir as root then setuids to the postgres user; without these caps the entrypoint fails (proven 2026-08-25).                   |
-| kube-system     | Deployment coredns               | coredns             | `NET_BIND_SERVICE`                                                | UID 65534 needs it to bind port 53. No `PolicyException` needed: satisfies drop `ALL`.                                                                                      |
-| blocky          | Deployment blocky                | blocky              | `NET_BIND_SERVICE`                                                | The binary has the file capability to bind DNS port 53 as uid 100; dropping it breaks exec with operation not permitted. No `PolicyException` needed: satisfies drop `ALL`. |
-| httpbin         | Deployment httpbin               | httpbin             | `NET_BIND_SERVICE`                                                | Kept per the chart comment (binary file capability plus the add). No `PolicyException` needed: satisfies drop `ALL`.                                                        |
+| Namespace       | Workload                                                                          | Container           | Adds                                                              | Reason                                                                                                                                                                      | Status                                                                       |
+| --------------- | --------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| falco           | DaemonSet falco                                                                   | falco               | `BPF`, `SYS_RESOURCE`, `PERFMON`, `SYS_PTRACE`                    | Documented least-privileged set for the modern eBPF driver; it cannot drop `ALL` while keeping `BPF`.                                                                       | standing                                                                     |
+| istio-system    | DaemonSet ztunnel                                                                 | istio-proxy         | `NET_ADMIN`, `SYS_ADMIN`, `NET_RAW`                               | TPROXY and setsockopt (`NET_ADMIN`), setns into pod network namespaces (`SYS_ADMIN`), raw and packet sockets (`NET_RAW`).                                                   | standing                                                                     |
+| kube-system     | DaemonSet istio-cni-node                                                          | install-cni         | `NET_ADMIN`, `NET_RAW`, `SYS_PTRACE`, `SYS_ADMIN`, `DAC_OVERRIDE` | Installs CNI binaries to the host, writes net.d configs, enters pod network namespaces via `/proc`, mutates iptables, and writes hostPaths owned by others.                 | standing                                                                     |
+| metallb-system  | DaemonSet metallb-speaker                                                         | speaker             | `NET_RAW`                                                         | ARP and NDP announcements.                                                                                                                                                  | standing                                                                     |
+| longhorn-system | DaemonSet longhorn-csi-plugin                                                     | longhorn-csi-plugin | `SYS_ADMIN`                                                       | Mounts volumes, formats filesystems, and handles LUKS unlocks.                                                                                                              | standing                                                                     |
+| teslamate       | CronJob teslamate-verify-pg-dump                                                  | verify-pg-dump      | `KILL`                                                            | `pkill` of the sidecar postmaster across the shared PID namespace.                                                                                                          | temporary: remove when the verify job drops the sidecar postmaster and pkill |
+| teslamate       | CronJob teslamate-verify-pg-dump                                                  | postgres-sidecar    | `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID`, `SETUID`             | The stock postgres entrypoint chowns its data dir as root then setuids to the postgres user; without these caps the entrypoint fails (proven 2026-08-25).                   | temporary: remove when the sidecar no longer starts as root                  |
+| kube-system     | Deployment coredns                                                                | coredns             | `NET_BIND_SERVICE`                                                | UID 65534 needs it to bind port 53. No `PolicyException` needed: satisfies drop `ALL`.                                                                                      | standing                                                                     |
+| blocky          | Deployment blocky                                                                 | blocky              | `NET_BIND_SERVICE`                                                | The binary has the file capability to bind DNS port 53 as uid 100; dropping it breaks exec with operation not permitted. No `PolicyException` needed: satisfies drop `ALL`. | standing                                                                     |
+| httpbin         | Deployment httpbin                                                                | httpbin             | `NET_BIND_SERVICE`                                                | Kept per the chart comment (binary file capability plus the add). No `PolicyException` needed: satisfies drop `ALL`.                                                        | standing                                                                     |
+| tailscale       | StatefulSet ts-gateway-vip-45sbf (container injected by `exit-guard-policy.yaml`) | exit-guard          | `NET_ADMIN`                                                       | Runs the iptables guard loop that keeps exit-node traffic from leaking when the tunnel is down.                                                                             | standing                                                                     |
 
 ## Privileged flag
 
@@ -90,10 +90,55 @@ counts six privileged containers among the controller workloads; the
 instance-manager pods below are manager-created, outside that count, and
 privileged as well.
 
-| Namespace       | Workload                                 | Containers                                 | Reason                                                                                                                                |
-| --------------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| tailscale       | StatefulSet ts-gateway-vip-45sbf         | tailscale, sysctler (init)                 | Subnet router and exit node: creates the WireGuard tun device, sets sysctls, and manages nftables and interfaces.                     |
-| longhorn-system | DaemonSet engine-image-ei-2f3240cb       | engine-image                               | Privileged is baked in by longhorn-manager; the pod holds the engine binaries on the host path.                                       |
-| longhorn-system | DaemonSet longhorn-csi-plugin            | node-driver-registrar, longhorn-csi-plugin | The plugin mounts volumes, formats filesystems, handles LUKS unlocks, and accesses host devices.                                      |
-| longhorn-system | DaemonSet longhorn-manager               | longhorn-manager                           | Inspects host disks via `/dev`, reads `/proc` and `/etc`, manages iSCSI and volume state, and spawns engine and replica processes.    |
-| longhorn-system | instance-manager pods (x6, one template) | instance-manager                           | Runs the engine and replica processes for every volume on its node: mounts filesystems, runs iSCSI and tgt, and unlocks LUKS volumes. |
+| Namespace       | Workload                                 | Containers                                 | Reason                                                                                                                                | Status   |
+| --------------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| tailscale       | StatefulSet ts-gateway-vip-45sbf         | tailscale, sysctler (init)                 | Subnet router and exit node: creates the WireGuard tun device, sets sysctls, and manages nftables and interfaces.                     | standing |
+| longhorn-system | DaemonSet engine-image-ei-2f3240cb       | engine-image                               | Privileged is baked in by longhorn-manager; the pod holds the engine binaries on the host path.                                       | standing |
+| longhorn-system | DaemonSet longhorn-csi-plugin            | node-driver-registrar, longhorn-csi-plugin | The plugin mounts volumes, formats filesystems, handles LUKS unlocks, and accesses host devices.                                      | standing |
+| longhorn-system | DaemonSet longhorn-manager               | longhorn-manager                           | Inspects host disks via `/dev`, reads `/proc` and `/etc`, manages iSCSI and volume state, and spawns engine and replica processes.    | standing |
+| longhorn-system | instance-manager pods (x6, one template) | instance-manager                           | Runs the engine and replica processes for every volume on its node: mounts filesystems, runs iSCSI and tgt, and unlocks LUKS volumes. | standing |
+
+## Policy-backed exceptions
+
+The source of truth is the YAML, in
+`helm-charts/kyverno-policy/templates/`. Each file header gives the reason, and
+the match conditions pin each exception to one workload. This index lists every
+file with its count, so the full set is reviewed in one place.
+
+| File                                           | Policy                                           | Count | Status                                                      |
+| ---------------------------------------------- | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
+| `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 4     | standing                                                    |
+| `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 13    | mixed, see below                                            |
+| `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 6     | mixed, see below                                            |
+| `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
+| `workload-resources-exception.yaml`            | `require-workload-resources`                     | 3     | review at the sweep: generated or third party workloads     |
+| `require-image-tag-exception.yaml`             | `require-image-tag`, `disallow-latest-image-tag` | 1     | standing: platform namespaces are not fully owned here      |
+| `require-pod-disruption-budget-exception.yaml` | `require-pod-disruption-budget`                  | 1     | standing: generated workloads cannot take a PDB             |
+| `require-security-exception.yaml`              | `require-security-policy`                        | 1     | temporary: remove each route when it gains a SecurityPolicy |
+
+Temporary entries among the per-field exceptions:
+
+| Exception                                  | Remove when                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------ |
+| `teslamate-backup-run-as-non-root`         | aws-cli and curl are baked into the backup image.                        |
+| `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image.                        |
+| `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill. |
+| `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start.                     |
+
+Every other per-field exception is standing: the workload needs root, a
+writable root filesystem or an Unconfined profile for its function.
+
+Falco rule exceptions live in `helm-charts/falco/values.yaml` under
+`rules-exceptions.yaml`, each with a comment that names the benign event.
+
+## Review
+
+Run the sweep after the Deny flips are live and the chart fixes are merged.
+
+1. List the temporary entries above and check whether each removal condition
+   now holds.
+2. Read the live PolicyReports. An exception whose workload now passes the
+   policy matches nothing and is stale. Delete it.
+3. Re-check the standing entries against the live specs. A removed workload
+   or a changed field makes the entry wrong.
+4. Update the date at the top of this file.
