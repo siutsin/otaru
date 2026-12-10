@@ -291,6 +291,11 @@ falco:
             comps: [=, =, =]
             values:
               - [grafana, ghcr.io/teslamate-org/teslamate/grafana, teslamate]
+          - name: searxng_startup_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [searxng, docker.io/searxng/searxng, searxng]
         override:
           exceptions: append
       - rule: Mount Launched in Privileged Container
