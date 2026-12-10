@@ -150,6 +150,7 @@ falco:
     # sh/date call setuid to their own uid 100 (curl_user) on start.
     # sshd on the host drops privileges with setuid on every SSH login.
     # chrony runs chronyc onoffline, which setuids to its own _chrony uid on every check.
+    # Browserless starts Xvfb :99 on every container start; Xvfb setuids to its own blessuser uid.
     # dpkg sets the setuid bit on the dbus launch helper when unattended-upgrades installs it.
     # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
     rules-exceptions.yaml: |-
@@ -259,6 +260,11 @@ falco:
             comps: [=, =, =]
             values:
               - [/usr/bin/chronyc, chrony-onofflin, host]
+          - name: browserless_xvfb_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [browserless, ghcr.io/browserless/chromium, browserless]
         override:
           exceptions: append
       - rule: Mount Launched in Privileged Container
