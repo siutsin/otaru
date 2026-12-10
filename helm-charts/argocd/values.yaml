@@ -11,6 +11,10 @@ argo-cd:
   # bump). One-shot job, so small requests are enough; the policy also
   # requires memory and ephemeral-storage limits.
   redisSecretInit:
+    # The chart default sets runAsNonRoot without a UID, so the policy reads
+    # it as root. 999 matches the other Argo CD pods.
+    containerSecurityContext:
+      runAsUser: 999
     resources:
       requests:
         cpu: 50m
@@ -260,6 +264,7 @@ argo-cd:
           capabilities:
             drop:
               - ALL
+          runAsNonRoot: true
           runAsUser: 1000
         resources:
           requests:
