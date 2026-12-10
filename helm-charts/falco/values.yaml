@@ -156,6 +156,8 @@ falco:
     # dpkg sets the setuid bit on the dbus launch helper when unattended-upgrades installs it.
     # containerd restores packaged setuid/setgid bits (shadow, util-linux)
     # while unpacking image layers.
+    # The postgres:18-alpine entrypoint in the teslamate verify-pg-dump
+    # Job chmods /var/run/postgresql (03775, setgid) on every container start.
     # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
@@ -248,6 +250,11 @@ falco:
             comps: [=, =, =]
             values:
               - [containerd, k3s-agent, host]
+          - name: teslamate_verify_pg_dump_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [postgres-sidecar, docker.io/library/postgres, teslamate]
         override:
           exceptions: append
       - rule: Non sudo setuid
