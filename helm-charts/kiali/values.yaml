@@ -25,6 +25,19 @@ kiali-server:
       limits:
         memory: 160Mi
         ephemeral-storage: 64Mi
+    # security_context replaces the chart default wholesale, so this repeats
+    # the default plus the runAsUser pin (image default UID 1000).
+    security_context:
+      allowPrivilegeEscalation: false
+      privileged: false
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 1000
+      seccompProfile:
+        type: RuntimeDefault
+      capabilities:
+        drop:
+          - ALL
   external_services:
     grafana:
       enabled: true

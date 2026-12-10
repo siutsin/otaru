@@ -42,6 +42,7 @@ spec:
           image: {{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}
           securityContext:
             runAsNonRoot: true
+            runAsUser: 65532
             allowPrivilegeEscalation: false
             capabilities:
               drop:

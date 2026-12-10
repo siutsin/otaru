@@ -55,6 +55,13 @@ keda:
       limits:
         memory: 59Mi
         ephemeral-storage: 64Mi
+  securityContext:
+    operator:
+      runAsUser: 65532
+    metricServer:
+      runAsUser: 65532
+    webhooks:
+      runAsUser: 65532
   operator:
     affinity:
       <<: *preferredPodAntiAffinity

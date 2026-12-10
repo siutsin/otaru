@@ -135,6 +135,8 @@ argo-cd:
     metrics:
       enabled: true
     resources: *controllerResources
+    containerSecurityContext:
+      runAsUser: 999
     readinessProbe: *readinessProbe
     pdb: *singletonPdb
   server:
@@ -144,6 +146,8 @@ argo-cd:
       enabled: true
       minReplicas: 2
     resources: *serverResources
+    containerSecurityContext:
+      runAsUser: 999
     readinessProbe: *readinessProbe
     livenessProbe: *livenessProbe
     pdb: *haPdb
@@ -151,6 +155,8 @@ argo-cd:
     metrics:
       enabled: true
     resources: *applicationsetControllerResources
+    containerSecurityContext:
+      runAsUser: 999
     readinessProbe:
       <<: *readinessProbe
       enabled: true
