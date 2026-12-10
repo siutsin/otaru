@@ -27,6 +27,9 @@ spec:
         # Roll the pod when the script changes.
         checksum/slot-cache: {{ .Files.Get "files/slot-cache.sh" | sha256sum }}
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       # preStop waits up to 240s for a running periodic save, then saves two slots, each capped at 120s.
       terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds }}
       automountServiceAccountToken: false

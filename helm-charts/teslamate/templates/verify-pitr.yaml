@@ -78,6 +78,9 @@ spec:
           labels:
             app.kubernetes.io/name: teslamate-verify-pitr
         spec:
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
           serviceAccountName: {{ .Values.name }}-verify-pitr
           containers:
             - name: verify-pitr

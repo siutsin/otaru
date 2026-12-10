@@ -15,6 +15,9 @@ spec:
           labels:
             app.kubernetes.io/name: teslamate-verify-pg-dump
         spec:
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
           shareProcessNamespace: true
           containers:
             - name: verify-pg-dump

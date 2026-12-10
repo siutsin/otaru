@@ -3,6 +3,9 @@
 # off: no secrets, SBOM, RBAC, infra, or compliance jobs.
 trivy-operator:
   podSecurityContext:
+    # Image default UID is 10000; pin it so the non-root policy sees an explicit UID.
+    runAsNonRoot: true
+    runAsUser: 10000
     seccompProfile:
       type: RuntimeDefault
   operator:

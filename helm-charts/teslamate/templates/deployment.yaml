@@ -19,6 +19,9 @@ spec:
         app.kubernetes.io/name: {{ .Values.name }}
         app.kubernetes.io/version: {{ $version | quote }}
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       {{- if .Values.deployment.affinity }}
       affinity: {{ toYaml .Values.deployment.affinity | nindent 8 }}
       {{- end }}
