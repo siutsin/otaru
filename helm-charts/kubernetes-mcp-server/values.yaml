@@ -102,6 +102,10 @@ kubernetes-mcp-server:
     limits:
       memory: 100Mi
       ephemeral-storage: 64Mi
+  # Set on defaultSecurityContext, not securityContext: a non-empty
+  # securityContext replaces the chart default wholesale.
+  defaultSecurityContext:
+    runAsUser: 65532
   affinity:
     podAntiAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
