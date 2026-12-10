@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-falco
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.name }}
+    app.kubernetes.io/component: loki
+    loki_rule: "1"
+data:
+  # Ruler rule group for Falco stdout lines. The loki-sc-rules sidecar picks
+  # this up by the loki_rule label and writes it under the ruler store's fake
+  # tenant dir; the ruler loads it from there.
+  # Line shape (Falco text output, suggested fields appended):
+  #   14:00:01.352394289: Error <rule message> | evt_type=... command=... terminal=0 ... container_name=... k8s_pod_name=... k8s_ns_name=...
+  # The stream labels name the Falco pod, not the violator, so each regexp
+  # stage extracts one violator field and label_format overwrites the stream
+  # labels with them (extracted clashing labels arrive as *_extracted).
+  # A stage that does not match leaves the line unchanged, so lines without
+  # k8s fields (host-level events) keep the Falco pod labels.
+  # The rule name itself is not in the line, so the rule label carries the
+  # rule's output message instead.
+  falco.yaml: |
+    name: falco
+    interval: 1m
+    rules:
+      - alert: FalcoRuleFiredLoki
+        expr: |
+          sum by (namespace, pod, container, node, command, rule, priority) (
+            count_over_time(
+              {namespace="falco", container="falco", stream="stdout"}
+              |~ "^[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]+: (Emergency|Alert|Critical|Error|Warning|Notice|Informational|Debug) "
+              | regexp "^[0-9:.]+: (?P<priority>Emergency|Alert|Critical|Error|Warning|Notice|Informational|Debug) (?P<rule>[^|]+?) \\| "
+              | regexp "command=(?P<command>.*?)(?: terminal=| file=| container_id=|$)"
+              | regexp "container_name=(?P<container>[^ ]+)"
+              | regexp "k8s_pod_name=(?P<pod>[^ ]+)"
+              | regexp "k8s_ns_name=(?P<namespace>[^ ]+)"
+              | label_format namespace="{{`{{ if .namespace_extracted }}{{ .namespace_extracted }}{{ else }}{{ .namespace }}{{ end }}`}}", pod="{{`{{ if .pod_extracted }}{{ .pod_extracted }}{{ else }}{{ .pod }}{{ end }}`}}", container="{{`{{ if .container_extracted }}{{ .container_extracted }}{{ else }}{{ .container }}{{ end }}`}}"
+              [5m]
+            ) > 0
+          )
+        labels:
+          severity: warning
+        annotations:
+          title: Falco rule fired
+          summary: "{{`{{ $labels.rule }}`}} in {{`{{ $labels.namespace }}`}}/{{`{{ $labels.pod }}`}}"
+          description: "Falco matched a rule in the last 5 minutes. Container {{`{{ $labels.container }}`}} on {{`{{ $labels.node }}`}} ran: {{`{{ $labels.command }}`}}. Search Loki for the pod to see the full event."
