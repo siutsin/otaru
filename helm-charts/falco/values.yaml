@@ -241,11 +241,11 @@ falco:
               - [off-work, docker.io/curlimages/curl, jung2bot]
               - [off-work, docker.io/curlimages/curl, jung2bot-dev]
           - name: host_sshd_privsep
-            fields: [proc.name, proc.pname, container.name]
+            fields: [proc.exepath, proc.pname, container.name]
             comps: [=, =, =]
             values:
-              - [sshd-auth, sshd-session, host]
-              - [sshd-session, sshd-session, host]
+              - [/usr/lib/openssh/sshd-auth, sshd-session, host]
+              - [/usr/lib/openssh/sshd-session, sshd-session, host]
         override:
           exceptions: append
   falcosidekick:
