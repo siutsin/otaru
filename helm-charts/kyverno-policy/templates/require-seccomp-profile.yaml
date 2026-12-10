@@ -3,15 +3,15 @@
 # container must set seccompProfile type RuntimeDefault. Container
 # securityContext first, pod securityContext as fallback: several
 # charts set the profile once at pod level and containers inherit it.
-# Audit mode with background on: violations are reported, nothing is
-# blocked, and the fail list becomes the Phase 2 work list.
+# Deny mode with background on: new or updated pods that lack the
+# profile are denied at admission. Running pods are unaffected.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: require-seccomp-profile
 spec:
   validationActions:
-    - Audit
+    - Deny
   evaluation:
     admission:
       enabled: true
