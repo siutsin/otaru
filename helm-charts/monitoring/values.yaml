@@ -114,7 +114,7 @@ prometheus:
   server:
     image:
       repository: dhi.io/prometheus
-      tag: 3.16.0@sha256:e4b7383b30710bb2976c2c0ac0f2fa972544ad0b81ea2ba545dbecbe62670a8a
+      tag: 3.16.0@sha256:c21d13e0839a96c805ac4e7f7175f788e29bf83e041dde17c3a9cbb304aa1c0d
     deploymentAnnotations:
       secret.reloader.stakater.com/reload: blackbox-scrape-config
     # 2026-07-25: no PDB, so the descheduler evicted the sole
