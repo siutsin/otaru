@@ -5,6 +5,8 @@ oryHydra:
   jwksUri: https://auth.siutsin.com/.well-known/jwks.json
 
 istiod:
+  seccompProfile:
+    type: RuntimeDefault
   profile: ambient
   meshConfig:
     enableTracing: true

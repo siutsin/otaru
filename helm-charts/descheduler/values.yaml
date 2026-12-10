@@ -2,6 +2,9 @@ vpa:
   enabled: true
 
 descheduler:
+  podSecurityContext:
+    seccompProfile:
+      type: RuntimeDefault
   image:
     repository: dhi.io/descheduler
     tag: 0.37.0@sha256:22c4baa4dd6cfae1d1c97ad27869de647e72c175b92a4e2f6e86e155c6c1a3df
