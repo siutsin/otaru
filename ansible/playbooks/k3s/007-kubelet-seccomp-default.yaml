@@ -12,8 +12,16 @@
 # instead of k3s, in inventory order; flip ai-00 last, by hand, because it
 # is the least stable node. Only the service restarts, never the node, so no
 # LUKS unlock is involved. A node restarts only when its config changed.
-# Merging this playbook flips nothing: the flip runs by hand, at Simon's
-# timing, after the earlier phases land.
+# Merging this playbook flips nothing: the flip runs by hand, after the
+# earlier phases land. Run it only once the seccomp changes for the platform
+# and app workloads and the require-seccomp-profile Deny flip are merged and
+# their pods have restarted: after the flip, every pod that sets no profile
+# gets RuntimeDefault when it is next created. A k3s restart does not recreate
+# running containers, so the checks below pass on the old pods. After each
+# node, roll that node's workloads by hand and watch them before continuing.
+# The setting is deliberately not in 000-init-cluster.yaml or 002-nodes.yaml,
+# so a routine upgrade cannot flip every node at once. Add it there after all
+# six nodes are flipped.
 - hosts: master
   become: true
   gather_facts: false
@@ -21,6 +29,10 @@
   order: reverse_inventory
 
   tasks:
+    - name: Confirm the previous node is settled before this one restarts
+      pause:
+        prompt: "Previous node settled and its workloads rolled? Press Enter to continue, Ctrl-C then A to abort"
+
     - name: Check etcd health and control-plane readiness before the restart
       shell: |
         set -e
@@ -105,6 +117,10 @@
   serial: 1
 
   tasks:
+    - name: Confirm the previous node is settled before this one restarts
+      pause:
+        prompt: "Previous node settled and its workloads rolled? Press Enter to continue, Ctrl-C then A to abort"
+
     - name: Check etcd health and control-plane readiness before the restart
       shell: |
         set -e
