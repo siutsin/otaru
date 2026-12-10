@@ -150,6 +150,7 @@ falco:
     # sh/date call setuid to their own uid 100 (curl_user) on start.
     # sshd on the host drops privileges with setuid on every SSH login.
     # chrony runs chronyc onoffline, which setuids to its own _chrony uid on every check.
+    # dpkg sets the setuid bit on the dbus launch helper when unattended-upgrades installs it.
     # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
@@ -232,6 +233,11 @@ falco:
             comps: [=, =, =]
             values:
               - [k3s-server, systemd, host]
+          - name: dpkg_unattended_upgrades_setuid
+            fields: [proc.name, proc.pname, container.name]
+            comps: [=, =, =]
+            values:
+              - [dpkg, unattended-upgr, host]
         override:
           exceptions: append
       - rule: Non sudo setuid
