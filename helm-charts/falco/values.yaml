@@ -290,6 +290,11 @@ falco:
             comps: [=, =, =]
             values:
               - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, teslamate]
+          - name: umami_verify_pitr_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, umami]
         override:
           exceptions: append
       - rule: Non sudo setuid
