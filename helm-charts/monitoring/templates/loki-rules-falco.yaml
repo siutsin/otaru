@@ -11,6 +11,10 @@ data:
   # Ruler rule group for Falco stdout lines. The loki-sc-rules sidecar picks
   # this up by the loki_rule label and writes it under the ruler store's fake
   # tenant dir; the ruler loads it from there.
+  # fluent-bit stores each record as JSON, so the query extracts the log
+  # field first. Only Warning and above page: Notice and Informational matches
+  # (host setuid, mounts) fire on routine events. The metric alert
+  # FalcoRuleFired overlaps until this one is proven; remove it then.
   # Line shape (Falco text output, suggested fields appended):
   #   14:00:01.352394289: Error <rule message> | evt_type=... command=... terminal=0 ... container_name=... k8s_pod_name=... k8s_ns_name=...
   # The stream labels name the Falco pod, not the violator, so each regexp
@@ -21,27 +25,30 @@ data:
   # The rule name itself is not in the line, so the rule label carries the
   # rule's output message instead.
   falco.yaml: |
-    name: falco
-    interval: 1m
-    rules:
-      - alert: FalcoRuleFiredLoki
-        expr: |
-          sum by (namespace, pod, container, node, command, rule, priority) (
-            count_over_time(
-              {namespace="falco", container="falco", stream="stdout"}
-              |~ "^[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]+: (Emergency|Alert|Critical|Error|Warning|Notice|Informational|Debug) "
-              | regexp "^[0-9:.]+: (?P<priority>Emergency|Alert|Critical|Error|Warning|Notice|Informational|Debug) (?P<rule>[^|]+?) \\| "
-              | regexp "command=(?P<command>.*?)(?: terminal=| file=| container_id=|$)"
-              | regexp "container_name=(?P<container>[^ ]+)"
-              | regexp "k8s_pod_name=(?P<pod>[^ ]+)"
-              | regexp "k8s_ns_name=(?P<namespace>[^ ]+)"
-              | label_format namespace="{{`{{ if .namespace_extracted }}{{ .namespace_extracted }}{{ else }}{{ .namespace }}{{ end }}`}}", pod="{{`{{ if .pod_extracted }}{{ .pod_extracted }}{{ else }}{{ .pod }}{{ end }}`}}", container="{{`{{ if .container_extracted }}{{ .container_extracted }}{{ else }}{{ .container }}{{ end }}`}}"
-              [5m]
-            ) > 0
-          )
-        labels:
-          severity: warning
-        annotations:
-          title: Falco rule fired
-          summary: "{{`{{ $labels.rule }}`}} in {{`{{ $labels.namespace }}`}}/{{`{{ $labels.pod }}`}}"
-          description: "Falco matched a rule in the last 5 minutes. Container {{`{{ $labels.container }}`}} on {{`{{ $labels.node }}`}} ran: {{`{{ $labels.command }}`}}. Search Loki for the pod to see the full event."
+    groups:
+      - name: falco
+        interval: 1m
+        rules:
+          - alert: FalcoRuleFiredLoki
+            expr: |
+              sum by (namespace, pod, container, node, command, rule, priority) (
+                count_over_time(
+                  {namespace="falco", container="falco", stream="stdout"}
+                  | json log
+                  | line_format "{{`{{ .log }}`}}"
+                  |~ "^[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]+: (Emergency|Alert|Critical|Error|Warning) "
+                  | regexp "^[0-9:.]+: (?P<priority>Emergency|Alert|Critical|Error|Warning) (?P<rule>[^|]+?) \\| "
+                  | regexp "command=(?P<command>.*?)(?: terminal=| file=| container_id=|$)"
+                  | regexp "container_name=(?P<container>[^ ]+)"
+                  | regexp "k8s_pod_name=(?P<pod>[^ ]+)"
+                  | regexp "k8s_ns_name=(?P<namespace>[^ ]+)"
+                  | label_format namespace="{{`{{ if .namespace_extracted }}{{ .namespace_extracted }}{{ else }}{{ .namespace }}{{ end }}`}}", pod="{{`{{ if .pod_extracted }}{{ .pod_extracted }}{{ else }}{{ .pod }}{{ end }}`}}", container="{{`{{ if .container_extracted }}{{ .container_extracted }}{{ else }}{{ .container }}{{ end }}`}}"
+                  [5m]
+                ) > 0
+              )
+            labels:
+              severity: warning
+            annotations:
+              title: Falco rule fired
+              summary: "{{`{{ $labels.rule }}`}} in {{`{{ $labels.namespace }}`}}/{{`{{ $labels.pod }}`}}"
+              description: "Falco matched a rule in the last 5 minutes. Container {{`{{ $labels.container }}`}} on {{`{{ $labels.node }}`}} ran: {{`{{ $labels.command }}`}}. Search Loki for the pod to see the full event."
