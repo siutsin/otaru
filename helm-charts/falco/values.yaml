@@ -152,6 +152,8 @@ falco:
     # chrony runs chronyc onoffline, which setuids to its own _chrony uid on every check.
     # Browserless starts Xvfb :99 on every container start; Xvfb setuids to its own blessuser uid.
     # dpkg sets the setuid bit on the dbus launch helper when unattended-upgrades installs it.
+    # containerd restores packaged setuid/setgid bits (shadow, util-linux)
+    # while unpacking image layers.
     # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
@@ -239,6 +241,11 @@ falco:
             comps: [=, =, =]
             values:
               - [dpkg, unattended-upgr, host]
+          - name: containerd_layer_unpack_setuid
+            fields: [proc.name, proc.pname, container.name]
+            comps: [=, =, =]
+            values:
+              - [containerd, k3s-agent, host]
         override:
           exceptions: append
       - rule: Non sudo setuid
