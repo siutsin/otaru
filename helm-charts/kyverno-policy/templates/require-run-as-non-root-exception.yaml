@@ -240,3 +240,83 @@ spec:
     - name: instance-manager-label
       expression: >-
         object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'
+---
+# 2026-12-10: the CSI plugin socket
+# /var/lib/kubelet/plugins/driver.longhorn.io/csi.sock is root-owned mode 755
+# (checked live in #4849), so a non-root sidecar cannot connect. Excepted
+# until the upstream Longhorn change in Phase 5. Matches on the workload
+# name, which covers the Deployment, its ReplicaSets and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: csi-attacher-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-attacher-name
+      expression: object.metadata.name.startsWith('csi-attacher')
+---
+# 2026-12-10: the CSI plugin socket
+# /var/lib/kubelet/plugins/driver.longhorn.io/csi.sock is root-owned mode 755
+# (checked live in #4849), so a non-root sidecar cannot connect. Excepted
+# until the upstream Longhorn change in Phase 5. Matches on the workload
+# name, which covers the Deployment, its ReplicaSets and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: csi-provisioner-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-provisioner-name
+      expression: object.metadata.name.startsWith('csi-provisioner')
+---
+# 2026-12-10: the CSI plugin socket
+# /var/lib/kubelet/plugins/driver.longhorn.io/csi.sock is root-owned mode 755
+# (checked live in #4849), so a non-root sidecar cannot connect. Excepted
+# until the upstream Longhorn change in Phase 5. Matches on the workload
+# name, which covers the Deployment, its ReplicaSets and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: csi-resizer-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-resizer-name
+      expression: object.metadata.name.startsWith('csi-resizer')
+---
+# 2026-12-10: the CSI plugin socket
+# /var/lib/kubelet/plugins/driver.longhorn.io/csi.sock is root-owned mode 755
+# (checked live in #4849), so a non-root sidecar cannot connect. Excepted
+# until the upstream Longhorn change in Phase 5. Matches on the workload
+# name, which covers the Deployment, its ReplicaSets and its pods.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: csi-snapshotter-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: csi-snapshotter-name
+      expression: object.metadata.name.startsWith('csi-snapshotter')
