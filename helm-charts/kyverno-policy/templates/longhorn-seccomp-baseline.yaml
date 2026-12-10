@@ -9,8 +9,9 @@
 # upstream Longhorn change in Phase 5. driver-deployer, global-manager
 # and the backup CronJob get runAsNonRoot, runAsUser 65532,
 # allowPrivilegeEscalation false and readOnlyRootFilesystem true plus an
-# emptyDir /tmp; longhorn-ui gets the same fields with its image UID 499
-# and needs no /tmp, its three writable paths already have emptyDirs.
+# emptyDir /tmp. longhorn-ui gets runAsNonRoot, its image UID 499 and
+# allowPrivilegeEscalation false, but no readOnlyRootFilesystem: nginx
+# writes /var/log/nginx on the root filesystem and exits without it.
 # The backup UID comes from a live read probe (2026-12-10): the engine
 # binary is mode 755 and readable and executable by UID 65532. Capability
 # drops are not injected: capability lists are atomic under
@@ -194,7 +195,6 @@ spec:
                   securityContext: Object.spec.containers.securityContext{
                     runAsNonRoot: true,
                     runAsUser: 499,
-                    readOnlyRootFilesystem: true,
                     allowPrivilegeEscalation: false
                   }
                 }
