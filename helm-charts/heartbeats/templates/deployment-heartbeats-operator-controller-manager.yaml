@@ -58,7 +58,6 @@ spec:
                 - ALL
       securityContext:
         runAsNonRoot: true
-        runAsUser: 65532
         seccompProfile:
           type: RuntimeDefault
       serviceAccountName: heartbeats-operator-controller-manager
