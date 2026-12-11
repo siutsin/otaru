@@ -3,16 +3,18 @@
 # container must run as non-root with an explicit non-zero runAsUser.
 # Container securityContext first, pod securityContext as fallback:
 # several charts set runAsNonRoot and runAsUser once at pod level and
-# containers inherit them. Audit mode with background on: violations
-# are reported, nothing is blocked, and the fail list becomes the
-# Phase 2 work list.
+# containers inherit them. Deny mode with background on: new pods that
+# lack runAsNonRoot true and an explicit non-zero runAsUser are denied at
+# admission. CREATE only: pod security fields are immutable, so checking
+# UPDATE would deny routine patches to running pods. Running pods are
+# unaffected and background scans still report them.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: require-run-as-non-root
 spec:
   validationActions:
-    - Audit
+    - Deny
   evaluation:
     admission:
       enabled: true
@@ -34,7 +36,6 @@ spec:
           - v1
         operations:
           - CREATE
-          - UPDATE
         resources:
           - pods
   variables:
