@@ -42,8 +42,8 @@ spec:
             capabilities:
               drop:
                 - ALL
-            # Read-only root. No writable path declared; /tmp gets
-            # its own emptyDir.
+            # Read-only root. tzdata writes /tmp and the elevation lookup
+            # caches under /opt/app/.srtm_cache, so each gets its own emptyDir.
             readOnlyRootFilesystem: true
           env: {{ toYaml .Values.deployment.env | nindent 12 }}
           envFrom: {{ toYaml .Values.deployment.envFrom | nindent 12 }}
@@ -79,6 +79,10 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: srtm-cache
+              mountPath: /opt/app/.srtm_cache
       volumes:
         - name: tmp
+          emptyDir: {}
+        - name: srtm-cache
           emptyDir: {}
