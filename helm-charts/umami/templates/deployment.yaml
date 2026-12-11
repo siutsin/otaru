@@ -39,6 +39,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Read-only root. The app writes /tmp, the Prisma cache and config
+            # under /home/nextjs, and the jiti cache under /app/node_modules,
+            # so each gets its own emptyDir.
+            readOnlyRootFilesystem: true
           env:
             - name: TZ
               value: {{ .Values.env.TZ | quote }}
@@ -67,10 +71,22 @@ spec:
             - name: ca
               mountPath: /etc/secrets/ca
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
+            - name: home
+              mountPath: /home/nextjs
+            - name: jiti-cache
+              mountPath: /app/node_modules/.cache
       volumes:
         - name: ca
           secret:
             secretName: {{ .Values.database.caSecretName }}
+        - name: tmp
+          emptyDir: {}
+        - name: home
+          emptyDir: {}
+        - name: jiti-cache
+          emptyDir: {}
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
