@@ -128,7 +128,7 @@ Temporary entries among the per-field exceptions:
 | `longhorn-controllers-read-only-root`      | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
 | `longhorn-csi-sidecars-run-as-non-root`    | A non-root CSI sidecar can reach the root-owned plugin socket and live pods pass.                         |
 | `longhorn-post-upgrade-seccomp-profile`    | `helm template` of the pinned Longhorn chart shows the post-upgrade Job sets seccomp RuntimeDefault.      |
-| `longhorn-post-upgrade-run-as-non-root`    | `helm template` of the pinned chart shows the Job sets runAsNonRoot with a non-zero UID.                  |
+| `longhorn-post-upgrade-run-as-non-root`    | `helm template` of the pinned chart shows both Jobs set runAsNonRoot with a non-zero UID.                 |
 | `longhorn-post-upgrade-read-only-root`     | `helm template` of the pinned chart shows the Job sets readOnlyRootFilesystem.                            |
 | `jellyfin-run-as-non-root`                 | Jellyfin's volumes are migrated to a non-root owner and the live pods pass.                               |
 | `jellyfin-read-only-root`                  | emptyDir mounts cover the writable paths and a cluster trial shows the pods run read-only.                |
@@ -144,9 +144,11 @@ Temporary entries among the per-field exceptions:
 writes to the root, istio-cni writes node-level state, and the gateway is
 privileged. `metallb-speaker-run-as-non-root` is standing: the speaker needs `NET_RAW`,
 which a non-root user loses. `longhorn-ui-read-only-root` is standing: nginx writes `/var/log/nginx` on the
-root filesystem. Share-manager, backing-image, support-bundle and
-`longhorn-uninstall` workloads do not exist today and need exceptions if RWX
-volumes, backing images or support bundles are added.
+root filesystem. Share-manager, backing-image and support-bundle workloads do
+not exist today and need exceptions if RWX volumes, backing images or support
+bundles are added. The pre-delete `longhorn-uninstall` Job is covered by the
+run-as-non-root exception only, so deleting the longhorn app needs read-only
+and seccomp exceptions for it first.
 
 `istio-cni-node-seccomp-profile` is temporary: remove it when RuntimeDefault
 is tested on one node and set through the `istio-cni` chart values. Apart from
