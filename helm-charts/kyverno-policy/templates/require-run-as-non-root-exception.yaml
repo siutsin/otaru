@@ -302,3 +302,22 @@ spec:
     - name: longhorn-names
       expression: >-
         ['longhorn-post-upgrade'].exists(p, object.metadata.name.startsWith(p))
+---
+# Jellyfin runs as root: its /config and /cache volumes are owned by 0:0 and
+# the plugin installer init container pins runAsUser 0. Covers the Deployment,
+# its pods and the jellyfin-backup-guard CronJob. Remove when the volume
+# ownership is migrated to a non-root user and the live pods pass.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: jellyfin-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: jellyfin-namespace
+      expression: object.metadata.namespace == 'jellyfin'
+    - name: jellyfin-names
+      expression: object.metadata.name.startsWith('jellyfin')

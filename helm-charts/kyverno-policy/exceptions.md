@@ -14,8 +14,8 @@ fields live here as a dated list, not as `PolicyException` objects.
 ## What this list does not cover
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
-`require-read-only-root`) do have per-field `PolicyException` objects: 35 in
-total (10 seccomp, 16 run-as-non-root, 9 read-only-root), indexed
+`require-read-only-root`) do have per-field `PolicyException` objects: 37 in
+total (10 seccomp, 17 run-as-non-root, 10 read-only-root), indexed
 below. This list records only the fields no policy
 validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
@@ -107,8 +107,8 @@ file with its count, so the full set is reviewed in one place.
 | File                                           | Policy                                           | Count | Status                                                      |
 | ---------------------------------------------- | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
 | `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 10    | mixed, see below                                            |
-| `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 16    | mixed, see below                                            |
-| `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 9     | mixed, see below                                            |
+| `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 17    | mixed, see below                                            |
+| `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 10    | mixed, see below                                            |
 | `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
 | `workload-resources-exception.yaml`            | `require-workload-resources`                     | 3     | review at the sweep: generated or third party workloads     |
 | `require-image-tag-exception.yaml`             | `require-image-tag`, `disallow-latest-image-tag` | 1     | standing: platform namespaces are not fully owned here      |
@@ -130,6 +130,8 @@ Temporary entries among the per-field exceptions:
 | `longhorn-post-upgrade-seccomp-profile`    | `helm template` of the pinned Longhorn chart shows the post-upgrade Job sets seccomp RuntimeDefault. |
 | `longhorn-post-upgrade-run-as-non-root`    | `helm template` of the pinned chart shows the Job sets runAsNonRoot with a non-zero UID.             |
 | `longhorn-post-upgrade-read-only-root`     | `helm template` of the pinned chart shows the Job sets readOnlyRootFilesystem.                       |
+| `jellyfin-run-as-non-root`                 | Jellyfin's volumes are migrated to a non-root owner and the live pods pass.                          |
+| `jellyfin-read-only-root`                  | emptyDir mounts cover the writable paths and a cluster trial shows the pods run read-only.           |
 
 `longhorn-ui-read-only-root` is standing: nginx writes `/var/log/nginx` on the
 root filesystem. Share-manager, backing-image, support-bundle and

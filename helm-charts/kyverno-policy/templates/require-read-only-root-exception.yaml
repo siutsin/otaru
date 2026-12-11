@@ -186,3 +186,21 @@ spec:
     - name: longhorn-names
       expression: >-
         ['longhorn-post-upgrade'].exists(p, object.metadata.name.startsWith(p))
+---
+# Jellyfin writes to its root filesystem. Covers the Deployment, its pods and
+# the jellyfin-backup-guard CronJob. Remove when emptyDir mounts cover the
+# writable paths and a cluster trial shows the pods run read-only.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: jellyfin-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: jellyfin-namespace
+      expression: object.metadata.namespace == 'jellyfin'
+    - name: jellyfin-names
+      expression: object.metadata.name.startsWith('jellyfin')
