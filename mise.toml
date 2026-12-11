@@ -25,4 +25,4 @@ node = "24"
 # Remove uvx_args once a release supports 3.15.
 "pipx:ansible-core" = { version = "2.22.1", uvx_args = "--python 3.14" }
 "pipx:poetry" = "2.5.2"
-python = "3.15.2"
+python = "3.15.3"
