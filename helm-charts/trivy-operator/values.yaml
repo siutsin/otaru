@@ -15,6 +15,10 @@ trivy-operator:
       seccompProfile:
         type: RuntimeDefault
   operator:
+    # The operator reads its ConfigMap only at start, and the Deployment
+    # checksum does not cover it, so Reloader restarts it on a change.
+    annotations:
+      configmap.reloader.stakater.com/reload: trivy-operator
     exposedSecretScannerEnabled: false
     sbomGenerationEnabled: false
     rbacAssessmentScannerEnabled: false
