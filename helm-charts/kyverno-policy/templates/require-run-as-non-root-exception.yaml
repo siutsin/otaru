@@ -282,11 +282,12 @@ spec:
       expression: >-
         ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter'].exists(p, object.metadata.name.startsWith(p))
 ---
-# Helm post-upgrade hook Job, run by Argo CD after every sync of the longhorn
-# app. The chart gives it no securityContext and the mutation does not match
-# it, and a successful run is deleted so it never shows in PolicyReports.
-# Remove when helm template of the pinned Longhorn chart shows the Job sets
-# runAsNonRoot with a non-zero UID.
+# The Helm post-upgrade hook Job that Argo CD runs after every sync of the
+# longhorn app, and the pre-delete longhorn-uninstall hook Job. The chart
+# gives them no securityContext and the mutation does not match them, and a
+# successful run is deleted so it never shows in PolicyReports. Remove when
+# helm template of the pinned Longhorn chart shows both Jobs set runAsNonRoot
+# with a non-zero UID.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -301,7 +302,7 @@ spec:
       expression: object.metadata.namespace == 'longhorn-system'
     - name: longhorn-names
       expression: >-
-        ['longhorn-post-upgrade'].exists(p, object.metadata.name.startsWith(p))
+        ['longhorn-post-upgrade', 'longhorn-uninstall'].exists(p, object.metadata.name.startsWith(p))
 ---
 # Jellyfin runs as root: its /config and /cache volumes are owned by 0:0 and
 # the plugin installer init container pins runAsUser 0. Covers the Deployment,
@@ -321,3 +322,79 @@ spec:
       expression: object.metadata.namespace == 'jellyfin'
     - name: jellyfin-names
       expression: object.metadata.name.startsWith('jellyfin')
+---
+# The hydra, teslamate and umami verify-pitr jobs run apk add at start, which
+# needs root. Covers the CronJobs, their Jobs and pods. Remove when each job
+# image has its tools baked in and the job runs as a non-root user.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: verify-pitr-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: verify-pitr-names
+      expression: >-
+        ['hydra', 'teslamate', 'umami'].exists(n, object.metadata.namespace == n && object.metadata.name.startsWith(n + '-verify-pitr'))
+---
+# The speaker answers ARP and NDP in L2 mode with the NET_RAW capability, and
+# a non-root user loses the capability when the binary starts. Standing.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: metallb-speaker-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: metallb-namespace
+      expression: >-
+        object.metadata.namespace == 'metallb-system'
+    - name: speaker-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/component'].orValue('') == 'speaker'
+---
+# istiod runs as UID 1337 and sets runAsNonRoot, but the upstream chart has no
+# key for an explicit runAsUser, which the policy requires. Remove when the
+# chart or a values override sets it.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: istiod-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: istio-namespace
+      expression: >-
+        object.metadata.namespace == 'istio-system'
+    - name: istiod-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app'].orValue('') == 'istiod'
+---
+# The inference pod runs as root: its /models volume is owned by root and the
+# GPU render device is group 991 mode 0660. A non-root user needs fsGroup,
+# supplementalGroups and a tested ownership migration. Remove when that lands.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: inference-run-as-non-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: inference-namespace
+      expression: >-
+        object.metadata.namespace == 'inference'
+    - name: inference-name
+      expression: >-
+        object.metadata.name.startsWith('inference')

@@ -14,8 +14,8 @@ fields live here as a dated list, not as `PolicyException` objects.
 ## What this list does not cover
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
-`require-read-only-root`) do have per-field `PolicyException` objects: 37 in
-total (10 seccomp, 17 run-as-non-root, 10 read-only-root), indexed
+`require-read-only-root`) do have per-field `PolicyException` objects: 41 in
+total (10 seccomp, 21 run-as-non-root, 10 read-only-root), indexed
 below. This list records only the fields no policy
 validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
@@ -107,7 +107,7 @@ file with its count, so the full set is reviewed in one place.
 | File                                           | Policy                                           | Count | Status                                                      |
 | ---------------------------------------------- | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
 | `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 10    | mixed, see below                                            |
-| `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 17    | mixed, see below                                            |
+| `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 21    | mixed, see below                                            |
 | `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 10    | mixed, see below                                            |
 | `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
 | `workload-resources-exception.yaml`            | `require-workload-resources`                     | 3     | review at the sweep: generated or third party workloads     |
@@ -117,23 +117,27 @@ file with its count, so the full set is reviewed in one place.
 
 Temporary entries among the per-field exceptions:
 
-| Exception                                  | Remove when                                                                                          |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `teslamate-backup-run-as-non-root`         | aws-cli and curl are baked into the backup image.                                                    |
-| `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image and the dump goes to a writable volume.             |
-| `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill.                             |
-| `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start or restores into the container filesystem.       |
-| `longhorn-controllers-seccomp-profile`     | Phase 5 lands and live PolicyReports show the Longhorn controllers pass without it.                  |
-| `longhorn-controllers-run-as-non-root`     | Phase 5 lands and live PolicyReports show the controllers pass without it.                           |
-| `longhorn-controllers-read-only-root`      | Phase 5 lands and live PolicyReports show the controllers pass without it.                           |
-| `longhorn-csi-sidecars-run-as-non-root`    | A non-root CSI sidecar can reach the root-owned plugin socket and live pods pass.                    |
-| `longhorn-post-upgrade-seccomp-profile`    | `helm template` of the pinned Longhorn chart shows the post-upgrade Job sets seccomp RuntimeDefault. |
-| `longhorn-post-upgrade-run-as-non-root`    | `helm template` of the pinned chart shows the Job sets runAsNonRoot with a non-zero UID.             |
-| `longhorn-post-upgrade-read-only-root`     | `helm template` of the pinned chart shows the Job sets readOnlyRootFilesystem.                       |
-| `jellyfin-run-as-non-root`                 | Jellyfin's volumes are migrated to a non-root owner and the live pods pass.                          |
-| `jellyfin-read-only-root`                  | emptyDir mounts cover the writable paths and a cluster trial shows the pods run read-only.           |
+| Exception                                  | Remove when                                                                                               |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `teslamate-backup-run-as-non-root`         | aws-cli and curl are baked into the backup image.                                                         |
+| `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image and the dump goes to a writable volume.                  |
+| `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill.                                  |
+| `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start or restores into the container filesystem.            |
+| `longhorn-controllers-seccomp-profile`     | Phase 5 lands and live PolicyReports show the Longhorn controllers pass without it.                       |
+| `longhorn-controllers-run-as-non-root`     | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
+| `longhorn-controllers-read-only-root`      | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
+| `longhorn-csi-sidecars-run-as-non-root`    | A non-root CSI sidecar can reach the root-owned plugin socket and live pods pass.                         |
+| `longhorn-post-upgrade-seccomp-profile`    | `helm template` of the pinned Longhorn chart shows the post-upgrade Job sets seccomp RuntimeDefault.      |
+| `longhorn-post-upgrade-run-as-non-root`    | `helm template` of the pinned chart shows the Job sets runAsNonRoot with a non-zero UID.                  |
+| `longhorn-post-upgrade-read-only-root`     | `helm template` of the pinned chart shows the Job sets readOnlyRootFilesystem.                            |
+| `jellyfin-run-as-non-root`                 | Jellyfin's volumes are migrated to a non-root owner and the live pods pass.                               |
+| `jellyfin-read-only-root`                  | emptyDir mounts cover the writable paths and a cluster trial shows the pods run read-only.                |
+| `verify-pitr-run-as-non-root`              | Each verify-pitr job image has its tools baked in and the job runs as a non-root user.                    |
+| `istiod-run-as-non-root`                   | The Istio chart or a values override sets an explicit runAsUser for istiod.                               |
+| `inference-run-as-non-root`                | The `/models` volume ownership is migrated and the pod runs non-root with fsGroup and supplementalGroups. |
 
-`longhorn-ui-read-only-root` is standing: nginx writes `/var/log/nginx` on the
+`metallb-speaker-run-as-non-root` is standing: the speaker needs `NET_RAW`,
+which a non-root user loses. `longhorn-ui-read-only-root` is standing: nginx writes `/var/log/nginx` on the
 root filesystem. Share-manager, backing-image, support-bundle and
 `longhorn-uninstall` workloads do not exist today and need exceptions if RWX
 volumes, backing images or support bundles are added.
