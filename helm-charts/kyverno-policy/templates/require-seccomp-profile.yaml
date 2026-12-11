@@ -3,8 +3,10 @@
 # container must set seccompProfile type RuntimeDefault. Container
 # securityContext first, pod securityContext as fallback: several
 # charts set the profile once at pod level and containers inherit it.
-# Deny mode with background on: new or updated pods that lack the
-# profile are denied at admission. Running pods are unaffected.
+# Deny mode with background on: new pods that lack the profile are
+# denied at admission. CREATE only: the pod seccompProfile is immutable,
+# so checking UPDATE would deny routine patches to running pods. Running
+# pods are unaffected and background scans still report them.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -33,7 +35,6 @@ spec:
           - v1
         operations:
           - CREATE
-          - UPDATE
         resources:
           - pods
   variables:
