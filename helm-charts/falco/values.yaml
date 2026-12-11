@@ -277,6 +277,7 @@ falco:
             comps: [=, =, =]
             values:
               - [containerd, k3s-agent, host]
+              - [containerd, k3s-server, host]
           - name: teslamate_verify_pg_dump_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
