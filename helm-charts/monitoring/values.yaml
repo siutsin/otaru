@@ -949,6 +949,16 @@ grafana:
     tag: 8.23.0@sha256:11e64e28c5f58c8d93ee95fcf22ac055f48b0bc440e0ce7d8013bbb5ad6aa8ac
   downloadDashboards:
     resources: *smallResources
+    # Overrides the chart default map, so the defaults are repeated. The
+    # script only writes under /var/lib/grafana, which is a mounted volume.
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      readOnlyRootFilesystem: true
+      seccompProfile:
+        type: RuntimeDefault
   initChownData:
     resources: *smallResources
   admin:
