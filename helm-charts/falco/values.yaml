@@ -186,6 +186,7 @@ falco:
     # The teslamate verify-pitr Job's tar preserves setgid bits restoring
     # a backup into pgdata.
     # Longhorn's CSI plugin mounts volumes (bind/ext4) as part of normal volume attach.
+    # The instance-manager bind-mounts host /dev, /sys and /lib/modules on every start.
     rules-exceptions.yaml: |-
       - rule: Launch Package Management Process in Container
         exceptions:
@@ -368,6 +369,11 @@ falco:
             comps: [=, =, =]
             values:
               - [longhorn-csi-plugin, docker.io/longhornio/longhorn-manager, longhorn-system]
+          - name: longhorn_instance_manager_mount
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [instance-manager, docker.io/longhornio/longhorn-instance-manager, longhorn-system]
         override:
           exceptions: append
   falcosidekick:
