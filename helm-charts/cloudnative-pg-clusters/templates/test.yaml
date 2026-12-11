@@ -51,12 +51,15 @@ spec:
       containers:
         - image: {{ $clusterConfig.test.image | default "postgres:18-alpine" }}
           name: {{ $clusterConfig.clusterName }}-test
-          # Kyverno require-container-hardening denies the Job without both fields.
+          # Kyverno require-container-hardening denies the Job without the first
+          # two fields, and require-seccomp-profile without the profile.
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
+            seccompProfile:
+              type: RuntimeDefault
           command: [ "/bin/sh" ]
           args:
             - -c

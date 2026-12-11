@@ -8,7 +8,17 @@ trivy-operator:
     runAsUser: 10000
     seccompProfile:
       type: RuntimeDefault
+  trivyOperator:
+    # Scan Job pods are created about every 30 minutes and the default carries
+    # no seccomp profile, which the Deny policy would reject.
+    scanJobPodTemplatePodSecurityContext:
+      seccompProfile:
+        type: RuntimeDefault
   operator:
+    # The operator reads its ConfigMap only at start, and the Deployment
+    # checksum does not cover it, so Reloader restarts it on a change.
+    annotations:
+      configmap.reloader.stakater.com/reload: trivy-operator
     exposedSecretScannerEnabled: false
     sbomGenerationEnabled: false
     rbacAssessmentScannerEnabled: false
