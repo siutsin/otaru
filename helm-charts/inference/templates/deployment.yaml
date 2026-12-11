@@ -46,6 +46,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Read-only root. Only writes to the /models PVC.
+            readOnlyRootFilesystem: true
           resources:
             requests:
               cpu: 10m
@@ -85,6 +87,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Read-only root. Slot cache stays writable on the /models
+            # PVC; /tmp gets its own emptyDir.
+            readOnlyRootFilesystem: true
           # /health returns 503 until the model loads. Allow 3h for a large first download.
           startupProbe:
             httpGet:
@@ -126,6 +131,8 @@ spec:
             - name: slot-cache
               mountPath: /scripts
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
         # Saves the KV cache when a request finished and the slots are idle, so a crash loses little. A save blocks the server while it writes.
         - name: slot-saver
           image: {{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}
@@ -139,6 +146,9 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Read-only root. Slot cache stays writable on the /models
+            # PVC; /tmp gets its own emptyDir.
+            readOnlyRootFilesystem: true
           resources:
             requests:
               cpu: 10m
@@ -154,6 +164,8 @@ spec:
             - name: slot-cache
               mountPath: /scripts
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: models
           persistentVolumeClaim:
@@ -161,3 +173,5 @@ spec:
         - name: slot-cache
           configMap:
             name: {{ .Values.name }}-slot-cache
+        - name: tmp
+          emptyDir: {}

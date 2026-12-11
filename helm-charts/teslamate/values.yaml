@@ -97,6 +97,13 @@ grafana:
     limits:
       memory: 2Gi
       ephemeral-storage: 128Mi
+  # Read-only root. /var/lib/grafana stays writable on its emptyDir;
+  # /tmp gets its own emptyDir.
+  containerSecurityContext:
+    readOnlyRootFilesystem: true
+  extraEmptyDirMounts:
+    - name: tmp
+      mountPath: /tmp
   affinity:
     podAntiAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
