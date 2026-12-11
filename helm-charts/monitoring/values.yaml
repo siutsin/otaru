@@ -1304,6 +1304,10 @@ fluent-bit:
 alloy:
   global:
     podSecurityContext:
+      # Same UID as the config-reloader sidecar in this pod (upstream
+      # default); the alloy image sets no USER, so pin it here.
+      runAsNonRoot: true
+      runAsUser: 65534
       seccompProfile:
         type: RuntimeDefault
   image:
