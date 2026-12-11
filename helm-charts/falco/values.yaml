@@ -175,6 +175,7 @@ falco:
     # Umami's entrypoint (sh scripts/start-docker.sh, prisma migrate deploy, ldconfig libssl probe) calls setuid to its own nextjs uid 1001 on every container start.
     # Teslamate-Grafana's entrypoint (run.sh, busybox applets) calls setuid to its own grafana uid 472 on every container start.
     # Argo CD's redis entrypoint (docker-entrypoint.sh, busybox applets) calls setuid to its own redis uid 999 on every container start.
+    # The Loki gateway's nginx-unprivileged entrypoint (docker-entrypoint.sh, busybox find) calls setuid to its own nginx uid 101 on every container start.
     # dpkg sets the setuid bit on the dbus launch helper when unattended-upgrades installs it.
     # containerd restores packaged setuid/setgid bits (shadow, util-linux)
     # while unpacking image layers.
@@ -352,6 +353,11 @@ falco:
             comps: [=, =, =]
             values:
               - [grafana, docker.io/grafana/grafana, monitoring]
+          - name: loki_gateway_nginx_startup_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [nginx, docker.io/nginx/nginx-unprivileged, monitoring]
         override:
           exceptions: append
       - rule: Mount Launched in Privileged Container
