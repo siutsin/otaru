@@ -859,6 +859,12 @@ yace:
 
 k8s-ephemeral-storage-metrics:
   deploy_type: Deployment
+  # The policy needs an explicit UID. 65532 is the image's non-root user.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    seccompProfile:
+      type: RuntimeDefault
   pod_labels:
     istio.io/dataplane-mode: none
   prometheus:
