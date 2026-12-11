@@ -47,6 +47,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+            # Read-only root. Stateless; no writable path in evidence.
+            readOnlyRootFilesystem: true
           ports:
             - containerPort: 3000
             - name: metrics

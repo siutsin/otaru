@@ -31,7 +31,8 @@ DEPLOYMENT_FILE="${CRD_PATH}/deployment-heartbeats-operator-controller-manager.y
 if [[ -f "${DEPLOYMENT_FILE}" ]]; then
   yq -i '
     (.spec.template.spec.containers[] | select(.name == "manager").resources.requests.memory) = "32Mi" |
-    .spec.template.spec.securityContext.runAsUser = 65532
+    .spec.template.spec.securityContext.runAsUser = 65532 |
+    (.spec.template.spec.containers[] | select(.name == "manager").securityContext.readOnlyRootFilesystem) = true
   ' "${DEPLOYMENT_FILE}"
 fi
 

@@ -15,6 +15,8 @@ reloader:
         capabilities:
           drop:
             - ALL
+        # Read-only root. Stateless watcher; no writable path in evidence.
+        readOnlyRootFilesystem: true
       resources:
         requests:
           cpu: 50m

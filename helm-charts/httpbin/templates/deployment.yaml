@@ -52,8 +52,14 @@ spec:
               # Dropping this breaks exec with "operation not permitted".
               add:
                 - NET_BIND_SERVICE
+            # Read-only root. gunicorn creates its worker heartbeat file in /tmp,
+            # so /tmp gets its own emptyDir.
+            readOnlyRootFilesystem: true
           ports:
             - containerPort: 8080
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: "0.1"
@@ -62,3 +68,6 @@ spec:
             limits:
               memory: "100Mi"
               ephemeral-storage: "100Mi"
+      volumes:
+        - name: tmp
+          emptyDir: {}
