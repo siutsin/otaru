@@ -226,9 +226,9 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'home-assistant'
 ---
-# Falco runs privileged with the modern eBPF driver and writes to the root
-# filesystem. Matches the pod, so the falcoctl containers are excepted too.
-# Standing.
+# Falco runs with added eBPF capabilities (not privileged) and writes to
+# the root filesystem. Matches the pod, so the falcoctl containers are
+# excepted too. Standing.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -283,8 +283,8 @@ spec:
       expression: >-
         object.metadata.name == 'operator' || object.metadata.name.startsWith('operator-')
 ---
-# Subnet router and exit node. Privileged, and it writes /var/lib/tailscale,
-# and the ProxyClass has no volumes field. Matches the operator-managed
+# Subnet router and exit node. Privileged, and the ProxyClass has no
+# volumes field. Matches the operator-managed
 # gateway pods only. Standing.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException

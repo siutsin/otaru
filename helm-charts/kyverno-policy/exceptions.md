@@ -140,8 +140,9 @@ Temporary entries among the per-field exceptions:
 | `verify-pitr-read-only-root`               | Each verify-pitr job image has its tools baked in and a writable scratch volume.                          |
 
 `falco-read-only-root`, `istio-cni-node-read-only-root` and
-`ts-gateway-read-only-root` are standing: each is privileged or writes
-node-level state. `metallb-speaker-run-as-non-root` is standing: the speaker needs `NET_RAW`,
+`ts-gateway-read-only-root` are standing: falco adds eBPF capabilities and
+writes to the root, istio-cni writes node-level state, and the gateway is
+privileged. `metallb-speaker-run-as-non-root` is standing: the speaker needs `NET_RAW`,
 which a non-root user loses. `longhorn-ui-read-only-root` is standing: nginx writes `/var/log/nginx` on the
 root filesystem. Share-manager, backing-image, support-bundle and
 `longhorn-uninstall` workloads do not exist today and need exceptions if RWX
