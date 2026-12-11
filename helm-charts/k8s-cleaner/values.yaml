@@ -32,6 +32,9 @@ kyvernoHookJobs:
   namespace: kyverno
 
 k8s-cleaner:
+  # The policy needs an explicit UID. 65532 is the image's non-root user.
+  podSecurityContext:
+    runAsUser: 65532
   controller:
     resources:
       requests:

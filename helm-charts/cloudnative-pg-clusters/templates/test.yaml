@@ -48,6 +48,13 @@ spec:
     spec:
       automountServiceAccountToken: false
       restartPolicy: Never
+      # UID 70 is the postgres user in the alpine image. fsGroup lets it read
+      # the CA secret, which is otherwise readable by root only.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
       containers:
         - image: {{ $clusterConfig.test.image | default "postgres:18-alpine" }}
           name: {{ $clusterConfig.clusterName }}-test
@@ -143,6 +150,6 @@ spec:
         - name: secret-volume-root-ca
           secret:
             secretName: {{ $clusterConfig.clusterName }}-ca
-            defaultMode: 0600
+            defaultMode: 0440
 {{- end }}
 {{- end }}
