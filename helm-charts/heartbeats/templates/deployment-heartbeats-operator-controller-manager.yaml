@@ -58,8 +58,8 @@ spec:
                 - ALL
       securityContext:
         runAsNonRoot: true
+        runAsUser: 65532
         seccompProfile:
           type: RuntimeDefault
-        runAsUser: 65532
       serviceAccountName: heartbeats-operator-controller-manager
       terminationGracePeriodSeconds: 10
