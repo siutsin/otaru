@@ -264,8 +264,16 @@ argo-cd:
           capabilities:
             drop:
               - ALL
+          readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 1000
+        # kubectl writes its discovery cache under HOME
+        env:
+          - name: HOME
+            value: /tmp
+        volumeMounts:
+          - mountPath: /tmp
+            name: cmp-tmp
         resources:
           requests:
             cpu: 10m
@@ -309,6 +317,7 @@ argo-cd:
           capabilities:
             drop:
               - ALL
+          readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 999
         image: ghcr.io/siutsin/images/go-jsonnet:v0.22.0@sha256:59d700f6f60cb3fbfd580a8f197b5926dbedc7b97f700c5a8915b56dc42f8b5a
