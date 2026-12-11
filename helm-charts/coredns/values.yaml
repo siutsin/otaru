@@ -5,7 +5,7 @@ deployment:
   replicas: 3
   image:
     repository: dhi.io/coredns
-    tag: "1.15.0@sha256:90e4dd3894b00adb044167a9ad847d257c20f565425c155c3159a502a36ae59c"
+    tag: "1.15.0@sha256:1ea888d3057cdbbc9a4995b12f6959cfa1aac37718344584079cfd2207033032"
   resources:
     # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
     # 2026-10-08: 30d spike ~54Mi vs 58Mi limit (93.1% — OOM risk); limit -> 65Mi (ceil(spike*1.2)).
