@@ -59,9 +59,12 @@ spec:
         - image: {{ $clusterConfig.test.image | default "postgres:18-alpine" }}
           name: {{ $clusterConfig.clusterName }}-test
           # Kyverno require-container-hardening denies the Job without the first
-          # two fields, and require-seccomp-profile without the profile.
+          # two fields, require-seccomp-profile without the profile and
+          # require-read-only-root without a read-only root. The script only
+          # runs psql -c, so it writes nothing to disk.
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
