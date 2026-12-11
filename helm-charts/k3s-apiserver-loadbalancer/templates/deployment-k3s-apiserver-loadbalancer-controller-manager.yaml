@@ -62,5 +62,6 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+        runAsUser: 65532
       serviceAccountName: k3s-apiserver-loadbalancer-controller-manager
       terminationGracePeriodSeconds: 10
