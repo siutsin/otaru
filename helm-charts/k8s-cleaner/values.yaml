@@ -36,6 +36,9 @@ k8s-cleaner:
   podSecurityContext:
     runAsUser: 65532
   controller:
+    # Read-only root. No volumeMounts and no local state in evidence.
+    securityContext:
+      readOnlyRootFilesystem: true
     resources:
       requests:
         cpu: 50m

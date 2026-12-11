@@ -52,6 +52,8 @@ spec:
               # Dropping this breaks exec with "operation not permitted".
               add:
                 - NET_BIND_SERVICE
+            # Read-only root. Stateless; no writable path in evidence.
+            readOnlyRootFilesystem: true
           ports:
             - containerPort: 8080
           resources:
