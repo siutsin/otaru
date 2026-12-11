@@ -204,3 +204,121 @@ spec:
       expression: object.metadata.namespace == 'jellyfin'
     - name: jellyfin-names
       expression: object.metadata.name.startsWith('jellyfin')
+---
+# Home Assistant runs as root and writes /root/.cache, /root/.config and
+# /run/s6-rc, and it installs integration packages into site-packages at
+# runtime. Remove when those paths are on volumes and a cluster trial shows
+# the pod runs read-only.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: home-assistant-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: home-assistant-namespace
+      expression: >-
+        object.metadata.namespace == 'home-assistant'
+    - name: home-assistant-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'home-assistant'
+---
+# Falco runs privileged with the modern eBPF driver and writes to the root
+# filesystem. Matches the pod, so the falcoctl containers are excepted too.
+# Standing.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: falco-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: falco-namespace
+      expression: >-
+        object.metadata.namespace == 'falco'
+    - name: falco-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'
+---
+# Installs CNI plugins and writes node-level network configuration. Standing.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: istio-cni-node-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: kube-system-namespace
+      expression: >-
+        object.metadata.namespace == 'kube-system'
+    - name: istio-cni-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'istio-cni'
+---
+# The operator writes its tsnet state under /tmp (HOME is /tmp) and the chart
+# has no key for volumes. Remove when the chart supports an emptyDir.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: tailscale-operator-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: tailscale-namespace
+      expression: >-
+        object.metadata.namespace == 'tailscale'
+    - name: operator-name
+      expression: >-
+        object.metadata.name == 'operator' || object.metadata.name.startsWith('operator-')
+---
+# Subnet router and exit node. Privileged, and it writes /var/lib/tailscale,
+# and the ProxyClass has no volumes field. Matches the operator-managed
+# gateway pods only. Standing.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: ts-gateway-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: tailscale-namespace
+      expression: >-
+        object.metadata.namespace == 'tailscale'
+    - name: gateway-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource'].orValue('') == 'gateway-vip'
+    - name: connector-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource-type'].orValue('') == 'connector'
+---
+# The hydra, teslamate and umami verify-pitr jobs run apk add on the root
+# filesystem. Covers the CronJobs, their Jobs and pods. Remove when each job
+# image has its tools baked in and a writable scratch volume.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: verify-pitr-read-only-root
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-read-only-root
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: verify-pitr-names
+      expression: >-
+        ['hydra', 'teslamate', 'umami'].exists(n, object.metadata.namespace == n && object.metadata.name.startsWith(n + '-verify-pitr'))

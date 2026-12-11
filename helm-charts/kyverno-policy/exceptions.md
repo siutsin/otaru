@@ -14,8 +14,8 @@ fields live here as a dated list, not as `PolicyException` objects.
 ## What this list does not cover
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
-`require-read-only-root`) do have per-field `PolicyException` objects: 41 in
-total (10 seccomp, 21 run-as-non-root, 10 read-only-root), indexed
+`require-read-only-root`) do have per-field `PolicyException` objects: 47 in
+total (10 seccomp, 21 run-as-non-root, 16 read-only-root), indexed
 below. This list records only the fields no policy
 validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
@@ -108,7 +108,7 @@ file with its count, so the full set is reviewed in one place.
 | ---------------------------------------------- | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
 | `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 10    | mixed, see below                                            |
 | `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 21    | mixed, see below                                            |
-| `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 10    | mixed, see below                                            |
+| `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 16    | mixed, see below                                            |
 | `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
 | `workload-resources-exception.yaml`            | `require-workload-resources`                     | 3     | review at the sweep: generated or third party workloads     |
 | `require-image-tag-exception.yaml`             | `require-image-tag`, `disallow-latest-image-tag` | 1     | standing: platform namespaces are not fully owned here      |
@@ -135,8 +135,13 @@ Temporary entries among the per-field exceptions:
 | `verify-pitr-run-as-non-root`              | Each verify-pitr job image has its tools baked in and the job runs as a non-root user.                    |
 | `istiod-run-as-non-root`                   | The Istio chart or a values override sets an explicit runAsUser for istiod.                               |
 | `inference-run-as-non-root`                | The `/models` volume ownership is migrated and the pod runs non-root with fsGroup and supplementalGroups. |
+| `home-assistant-read-only-root`            | The writable paths are on volumes and a cluster trial shows the pod runs read-only.                       |
+| `tailscale-operator-read-only-root`        | The Tailscale chart supports an `emptyDir` for the operator.                                              |
+| `verify-pitr-read-only-root`               | Each verify-pitr job image has its tools baked in and a writable scratch volume.                          |
 
-`metallb-speaker-run-as-non-root` is standing: the speaker needs `NET_RAW`,
+`falco-read-only-root`, `istio-cni-node-read-only-root` and
+`ts-gateway-read-only-root` are standing: each is privileged or writes
+node-level state. `metallb-speaker-run-as-non-root` is standing: the speaker needs `NET_RAW`,
 which a non-root user loses. `longhorn-ui-read-only-root` is standing: nginx writes `/var/log/nginx` on the
 root filesystem. Share-manager, backing-image, support-bundle and
 `longhorn-uninstall` workloads do not exist today and need exceptions if RWX
