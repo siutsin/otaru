@@ -4,9 +4,12 @@
 # securityContext first, pod securityContext as fallback: several
 # charts set the profile once at pod level and containers inherit it.
 # Deny mode with background on: new pods that lack the profile are
-# denied at admission. CREATE only: the pod seccompProfile is immutable,
-# so checking UPDATE would deny routine patches to running pods. Running
-# pods are unaffected and background scans still report them.
+# denied at admission. Controllers are also checked on UPDATE, so a template
+# change that drops the profile fails the Argo CD sync instead of failing
+# each replacement pod and taking the workload down. Bare pods are checked on
+# CREATE only: the pod seccompProfile is immutable, so checking their UPDATE
+# would deny routine patches to running pods. Running pods are unaffected and
+# background scans still report them, including ephemeral containers.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -35,11 +38,18 @@ spec:
           - v1
         operations:
           - CREATE
+          - UPDATE
         resources:
           - pods
+  matchConditions:
+    - name: not-pod-update
+      expression: "!(request.operation == 'UPDATE' && object.kind == 'Pod')"
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
     - name: allContainers
-      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
   validations:
     - expression: >-
         variables.allContainers.all(c,
