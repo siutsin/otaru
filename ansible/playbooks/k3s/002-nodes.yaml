@@ -72,11 +72,11 @@
       when: "'master' in group_names"
 
     - name: Create the audit policy and log files the apiserver needs at start
-      include_tasks: audit-prerequisites.yaml
+      include_tasks: tasks/audit-prerequisites.yaml
       when: "'master' in group_names"
 
     - name: Set the kubelet seccomp default on masters before k3s starts
-      include_tasks: kubelet-seccomp-prerequisites.yaml
+      include_tasks: tasks/kubelet-seccomp-prerequisites.yaml
       when: "'master' in group_names"
 
     - name: Install k3s on master nodes with LB_API_SERVER_IP
@@ -174,7 +174,7 @@
       when: "'master' in group_names"
 
     - name: Set the kubelet seccomp default on workers before k3s starts
-      include_tasks: kubelet-seccomp-prerequisites.yaml
+      include_tasks: tasks/kubelet-seccomp-prerequisites.yaml
       when: "'worker' in group_names"
 
     - name: Install k3s on workers

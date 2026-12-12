@@ -18,7 +18,7 @@
 # that node's workloads by hand and watch them before continuing.
 # All six nodes were flipped on 2026-12-12. 000-init-cluster.yaml and
 # 002-nodes.yaml now write the same drop-in before k3s starts, through
-# kubelet-seccomp-prerequisites.yaml, so a rebuilt node keeps the default.
+# tasks/kubelet-seccomp-prerequisites.yaml, so a rebuilt node keeps the default.
 - hosts: master
   become: true
   gather_facts: false
@@ -38,7 +38,7 @@
       changed_when: false
 
     - name: Set the kubelet seccomp default in a kubelet config drop-in
-      include_tasks: kubelet-seccomp-prerequisites.yaml
+      include_tasks: tasks/kubelet-seccomp-prerequisites.yaml
 
     - name: Restart k3s so the kubelet reads the new default
       systemd:
@@ -119,7 +119,7 @@
       delegate_to: "{{ groups['master'][0] }}"
 
     - name: Set the kubelet seccomp default in a kubelet config drop-in
-      include_tasks: kubelet-seccomp-prerequisites.yaml
+      include_tasks: tasks/kubelet-seccomp-prerequisites.yaml
 
     - name: Restart k3s-agent so the kubelet reads the new default
       systemd:
