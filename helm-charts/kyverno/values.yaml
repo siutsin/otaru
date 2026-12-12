@@ -42,17 +42,19 @@ kyverno:
         registry: dhi.io
         repository: kyverno
         tag: 1.20.0@sha256:8742502e4683cfc762263168fe545ec762b2f6e5dfd28cddcfd14479f4ccc0e0
-    # 2026-09-23: split from the shared &resources anchor; sized on its own
-    # 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
-    resources:
-      requests:
-        cpu: 50m
-        memory: 184Mi
-        ephemeral-storage: 64Mi
-      limits:
-        # 2026-10-09: 30d spike ~181.7Mi vs 203Mi limit (89.5% — OOM risk); limit -> 219Mi (ceil(spike*1.2)).
-        memory: 219Mi
-        ephemeral-storage: 64Mi
+      # 2026-12-12: this block sat under admissionController.resources, which
+      # chart 3.10.0 ignores, so the pod ran on chart defaults (128Mi request,
+      # 384Mi limit, no ephemeral-storage). Live usage is 155 to 190Mi, so the
+      # old 219Mi limit would leave about 13% headroom on a fail-closed
+      # webhook. Limit 256Mi keeps 35% over the 190Mi peak.
+      resources:
+        requests:
+          cpu: 50m
+          memory: 184Mi
+          ephemeral-storage: 64Mi
+        limits:
+          memory: 256Mi
+          ephemeral-storage: 64Mi
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   backgroundController:
