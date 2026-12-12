@@ -23,7 +23,7 @@
       changed_when: false
 
     - name: Create the audit policy, log directory and log file
-      include_tasks: audit-prerequisites.yaml
+      include_tasks: tasks/audit-prerequisites.yaml
 
     - name: Remove the old audit drop-in, which k3s ignores
       file:
