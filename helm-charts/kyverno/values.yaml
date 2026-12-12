@@ -32,6 +32,11 @@ kyverno:
       enabled: true
       namespace: kyverno
   admissionController:
+    # 2026-12-12: one replica meant no pod could be created cluster-wide while
+    # it rescheduled, for example during an ai-00 outage, because the shared
+    # validating webhook fails closed. Two replicas keep admission up through
+    # one node loss. The chart prefers spreading them across nodes.
+    replicas: 2
     container:
       image:
         registry: dhi.io
