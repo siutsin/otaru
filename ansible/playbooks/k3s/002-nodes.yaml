@@ -75,6 +75,10 @@
       include_tasks: audit-prerequisites.yaml
       when: "'master' in group_names"
 
+    - name: Set the kubelet seccomp default on masters before k3s starts
+      include_tasks: kubelet-seccomp-prerequisites.yaml
+      when: "'master' in group_names"
+
     - name: Install k3s on master nodes with LB_API_SERVER_IP
       # Enable anonymous authentication
       # https://stackoverflow.com/questions/74603633/k3s-allow-unauthenticated-access-to-oidc-endpoints
@@ -168,6 +172,10 @@
       retries: 5
       delay: 10
       when: "'master' in group_names"
+
+    - name: Set the kubelet seccomp default on workers before k3s starts
+      include_tasks: kubelet-seccomp-prerequisites.yaml
+      when: "'worker' in group_names"
 
     - name: Install k3s on workers
       shell: |

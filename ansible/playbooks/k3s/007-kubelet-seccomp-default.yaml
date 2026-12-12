@@ -1,9 +1,10 @@
 ---
 # Flip the kubelet seccomp default on, one node at a time.
 # Writes seccompDefault: true into a kubelet config drop-in under
-# /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/ and restarts the k3s service, so the kubelet applies RuntimeDefault to
-# every pod that sets no seccomp profile. Turning the flag off later reverts
-# behaviour, because the kubelet default writes nothing into pod specs.
+# /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/ and restarts the k3s
+# service, so the kubelet applies RuntimeDefault to every pod that sets no
+# seccomp profile. Turning the setting off later reverts behaviour, because
+# the kubelet default writes nothing into pod specs.
 # Batch plan, smallest first: start with --limit raspberrypi-02.local, soak
 # and watch its workloads (Argo CD, Falco, Longhorn) before the next node.
 # Then the other two masters, then the workers. Masters run first, serial 1,
@@ -19,9 +20,9 @@
 # gets RuntimeDefault when it is next created. A k3s restart does not recreate
 # running containers, so the checks below pass on the old pods. After each
 # node, roll that node's workloads by hand and watch them before continuing.
-# The setting is deliberately not in 000-init-cluster.yaml or 002-nodes.yaml,
-# so a routine upgrade cannot flip every node at once. Add it there after all
-# six nodes are flipped.
+# All six nodes were flipped on 2026-12-12. 000-init-cluster.yaml and
+# 002-nodes.yaml now write the same drop-in before k3s starts, through
+# kubelet-seccomp-prerequisites.yaml, so a rebuilt node keeps the default.
 - hosts: master
   become: true
   gather_facts: false
@@ -56,17 +57,7 @@
       register: seccomp_old_block
 
     - name: Set the kubelet seccomp default in a kubelet config drop-in
-      # Drop-in directory documented for k3s v1.32 and later.
-      copy:
-        dest: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-seccomp-default.conf
-        content: |
-          apiVersion: kubelet.config.k8s.io/v1beta1
-          kind: KubeletConfiguration
-          seccompDefault: true
-        owner: root
-        group: root
-        mode: '0600'
-      register: seccomp_config
+      include_tasks: kubelet-seccomp-prerequisites.yaml
 
     - name: Restart k3s so the kubelet reads the new default
       systemd:
@@ -162,17 +153,7 @@
       register: seccomp_old_block
 
     - name: Set the kubelet seccomp default in a kubelet config drop-in
-      # Drop-in directory documented for k3s v1.32 and later.
-      copy:
-        dest: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-seccomp-default.conf
-        content: |
-          apiVersion: kubelet.config.k8s.io/v1beta1
-          kind: KubeletConfiguration
-          seccompDefault: true
-        owner: root
-        group: root
-        mode: '0600'
-      register: seccomp_config
+      include_tasks: kubelet-seccomp-prerequisites.yaml
 
     - name: Restart k3s-agent so the kubelet reads the new default
       systemd:

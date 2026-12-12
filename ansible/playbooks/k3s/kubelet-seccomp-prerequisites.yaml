@@ -1,0 +1,24 @@
+---
+# Make the kubelet apply RuntimeDefault to pods that set no seccomp profile.
+# Drop-in directory documented for k3s v1.32 and later. k3s reads it at first
+# start, so a fresh node needs the file before the k3s install. Registers
+# seccomp_config for the caller to decide on a restart.
+- name: Create the kubelet config drop-in directory
+  file:
+    path: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Set the kubelet seccomp default in a kubelet config drop-in
+  copy:
+    dest: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-seccomp-default.conf
+    content: |
+      apiVersion: kubelet.config.k8s.io/v1beta1
+      kind: KubeletConfiguration
+      seccompDefault: true
+    owner: root
+    group: root
+    mode: '0600'
+  register: seccomp_config
