@@ -4,8 +4,7 @@ metadata:
   name: trivy-operator
   namespace: trivy-operator
 spec:
-  # 2026-10-09: Kyverno require-pdb-for-deployment denies the operator
-  # Deployment without one. Upstream chart ships no PDB; hand-written here.
+  # Kyverno requires a PDB and the upstream chart ships none.
   minAvailable: 1
   selector:
     matchLabels:
