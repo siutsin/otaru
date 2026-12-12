@@ -6,8 +6,7 @@ metadata:
   namespace: {{ .Values.namespace }}
 spec:
   acme:
-    # Temporarily switch to the staging server when hitting the rate limits
-    # server: https://acme-staging-v02.api.letsencrypt.org/directory
+    # On rate limits, use https://acme-staging-v02.api.letsencrypt.org/directory
     server: https://acme-v02.api.letsencrypt.org/directory
     email: jet_quern_0g@icloud.com
     privateKeySecretRef:

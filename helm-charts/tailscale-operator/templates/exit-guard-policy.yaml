@@ -1,15 +1,10 @@
 {{- if and .Values.connector.enabled .Values.connector.exitNode }}
 {{- $image := index .Values "tailscale-operator" "proxyConfig" "image" }}
-# CEL migration of the legacy ClusterPolicy tailscale-exit-guard. Its two
-# mutate rules become two MutatingPolicies: a mutation holds no
-# per-mutation condition, so each rule keeps its own precondition as a
-# policy-level matchCondition. failurePolicy Ignore and admission-only
-# evaluation carry over from the legacy policy. The volumes mutation uses
-# ApplyConfiguration; the container mutation must use JSONPatch because
-# ApplyConfiguration cannot set atomic lists (command, capabilities
-# drop/add). Every JSONPatch value is wrapped in dyn(): the compiler
-# rejects a map literal whose values mix types, and dyn() makes them
-# uniformly dynamic.
+# Two MutatingPolicies because a mutation has no own condition, so each
+# precondition is a policy-level matchCondition. The container mutation uses
+# JSONPatch: ApplyConfiguration cannot set atomic lists (command,
+# capabilities). Every value is wrapped in dyn() because the compiler rejects
+# map literals with mixed value types.
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:
@@ -131,9 +126,6 @@ spec:
               })
             }}
           ]
-        # The process is a 15s iptables loop.
-        # Memory request and limit are 32Mi. Ephemeral-storage request is 32Mi, limit 64Mi.
-        # 2026-11-03: ephemeral limit raised from 32Mi -- the container sat at 100% of 32Mi,
-        # filled by its own guard loop's log output; a healthy replica uses ~0.2 MB.
-        # CPU request is 5m. No CPU limit.
+        # Resources for a 15s iptables loop. Ephemeral limit 32Mi -> 64Mi: the
+        # container filled 32Mi with its own log output (2026-11-03).
 {{- end }}

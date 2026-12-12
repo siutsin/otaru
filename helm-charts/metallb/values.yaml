@@ -10,11 +10,9 @@ metallb:
       memory: 128Mi
       ephemeral-storage: 64Mi
   _speakerMainResources: &speakerMainResources
-    # 2026-09-23: right-size the main speaker container on 30d Prometheus
-    # baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)); sidecars keep
-    # the shared anchor at 128/128.
-    # 2026-10-08: 30d spike ~92Mi vs 94Mi limit (98.2% — OOM risk); limit -> 111Mi (ceil(spike*1.2)).
-    # 2026-10-14: 30d spike ~94.0Mi; request 66->46Mi, limit -> 113Mi (ceil(spike*1.2)).
+    # Main speaker container only; sidecars keep the shared 128/128 anchor.
+    # 30d spike ~92Mi reached 98% of the old 94Mi limit; spike now ~94.0Mi,
+    # limit = ceil(spike*1.2) (2026-10-14).
     requests:
       cpu: 50m
       memory: 46Mi
@@ -22,7 +20,7 @@ metallb:
     limits:
       memory: 113Mi
       ephemeral-storage: 64Mi
-  # No BGP peers configured (L2Advertisement only) -- BGP backend unused.
+  # L2 only, no BGP peers.
   frrk8s:
     enabled: false
   speaker:
@@ -48,14 +46,13 @@ metallb:
       seccompProfile:
         type: RuntimeDefault
     resources:
-      # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
-      # 2026-10-08: 30d spike ~151Mi vs 153Mi limit (98.5% — OOM risk); limit -> 181Mi (ceil(spike*1.2)).
-      # 2026-10-14: 30d spike ~170.4Mi, limit 205Mi already equals ceil(spike*1.2); request 136->88Mi.
+      # 30d Prometheus baseline sizing (2026-10-14).
       requests:
         cpu: 50m
         memory: 88Mi
         ephemeral-storage: 64Mi
       limits:
-        # 2026-10-10: 30d spike ~170.4Mi vs 181Mi limit (94.1% - OOM risk, still climbing after the 2026-10-08 bump); limit -> 205Mi (ceil(spike*1.2)).
+        # Spike kept climbing: ~151Mi hit 98% of 153Mi, then ~170.4Mi hit 94%
+        # of 181Mi. Limit = ceil(spike*1.2).
         memory: 205Mi
         ephemeral-storage: 64Mi

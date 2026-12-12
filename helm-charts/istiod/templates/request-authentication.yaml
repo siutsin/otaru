@@ -4,9 +4,8 @@ metadata:
   name: ory-hydra
   namespace: {{ .Values.namespace }}
 spec:
-  # Selector-free in the root namespace: registers the issuer for the whole mesh.
-  # Validates a presented Ory token but does not require one;
-  # AuthorizationPolicies decide where JWTs are mandatory.
+  # Root namespace, no selector: applies mesh-wide. Validates a presented
+  # token but does not require one; AuthorizationPolicies decide that.
   jwtRules:
     - issuer: {{ .Values.oryHydra.issuer | quote }}
       jwksUri: {{ .Values.oryHydra.jwksUri | quote }}
