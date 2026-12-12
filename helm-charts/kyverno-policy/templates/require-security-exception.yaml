@@ -1,9 +1,5 @@
-# CEL migration of the legacy PolicyException in this file. The
-# grandfathered routes are one condition: the namespace and name pairs
-# the legacy match block listed, one pair per line.
-#
-# These pre-existing routes are explicitly grandfathered until each gains its
-# own Envoy Gateway SecurityPolicy. New routes cannot use an annotation bypass.
+# Grandfathered routes, one namespace and name pair per line, until each has
+# its own Envoy Gateway SecurityPolicy. New routes get no bypass.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

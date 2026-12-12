@@ -1,13 +1,5 @@
-# CEL migration of the legacy PolicyExceptions in this file. CEL
-# exceptions apply to a whole policy, not named rules; these four
-# excepted both rules of require-container-hardening, so the whole-policy
-# scope is exact. Each exception stays in the kyverno namespace: the
-# chart sets features.policyExceptions.namespace to kyverno, so only
-# exceptions in that namespace are honoured. The namespace and label
-# conditions below carry the scoping the legacy match block held.
-#
-# These workloads are platform-managed or require privileges incompatible with
-# the generic hardening policy. Keep the exception bounded to their namespaces.
+# Platform-managed workloads, or ones that need privileges the hardening
+# policy forbids. Keep each bounded to its namespace.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -22,8 +14,7 @@ spec:
       expression: >-
         object.metadata.namespace in ['istio-system', 'kube-system', 'longhorn-system', 'metallb-system']
 ---
-# Node exporter needs host-level access for node telemetry and cannot meet the
-# generic container-hardening policy. Limit this exception to its exact label.
+# Node exporter needs host-level access for node telemetry.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -40,10 +31,8 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'prometheus-node-exporter'
 ---
-# The tailscale gateway is a subnet router and exit node. It needs NET_ADMIN
-# and root to configure nftables and interfaces, so it cannot drop ALL
-# capabilities or forbid privilege escalation. Hardening it would break the
-# VPN. Limit this exception to the operator-managed gateway pods.
+# Subnet router and exit node: needs NET_ADMIN and root for nftables and
+# interfaces, so hardening would break the VPN. Gateway pods only.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -61,11 +50,8 @@ spec:
         object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource'].orValue('') == 'gateway-vip' &&
         object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource-type'].orValue('') == 'connector'
 ---
-# Falco runs a per-node eBPF driver and cannot drop ALL caps or forbid
-# privilege escalation. Least-privileged caps still breach the generic
-# hardening policy. Limit this exception to the falco namespace.
-# Note: sidekick pods in this namespace are covered too. Tighten with a
-# label selector when Falco proves noisy.
+# The eBPF driver cannot drop ALL caps or forbid privilege escalation. This
+# also covers sidekick pods; add a label selector if that proves noisy.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
