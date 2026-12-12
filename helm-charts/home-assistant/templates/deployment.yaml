@@ -47,8 +47,7 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
           resources:
-            # One-shot write of missing include files. Memory request equals
-            # limit. No CPU limit.
+            # One-shot write of missing include files.
             requests:
               cpu: 10m
               memory: 32Mi
@@ -62,11 +61,8 @@ spec:
       containers:
         - name: {{ .Values.name }}
           image: "{{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}"
-          # No runAsNonRoot: the image's s6-overlay init needs root (verified
-          # locally: it fails as non-root with "unable to setgid to root" /
-          # "unable to mkdir /run/s6"). allowPrivilegeEscalation false and dropped
-          # capabilities stay on top of root; confirmed the container still starts
-          # and serves HTTP.
+          # No runAsNonRoot: the s6-overlay init needs root ("unable to mkdir
+          # /run/s6"). The other hardening still applies.
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -104,12 +100,9 @@ spec:
               name: configuration
               subPath: configuration.yaml
           resources:
-            # 2026-10-29: after a restart the pod was OOMKilled (exit 137) four times in a
-            # row on ai-00. Startup needs ~385Mi (python3 anon ~314Mi + file ~70Mi), above
-            # the old 320Mi limit, so it only stayed up once VPA resized it in place.
-            # Sizing script, 30d: p50 327Mi, max 403Mi, so request = ceil(327/0.9) = 364Mi
-            # and limit = ceil(403*1.2) = 484Mi. The limit is what covers the ~385Mi startup
-            # peak. VPA still tunes both within 128Mi to 512Mi.
+            # OOMKilled (exit 137) four times on ai-00 after a restart (2026-10-29):
+            # startup needs ~385Mi, above the old 320Mi limit. 30d p50 327Mi, max
+            # 403Mi, so request 364Mi and limit 484Mi. VPA tunes within 128Mi to 512Mi.
             requests:
               cpu: "50m"
               memory: "364Mi"

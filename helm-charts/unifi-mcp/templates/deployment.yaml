@@ -9,9 +9,8 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
 spec:
-  # One replica: unifi-mcp keeps MCP sessions in memory per pod and has no
-  # stateless mode, so 2 replicas behind the gateway would break client
-  # batches (initialize lands on pod A, next call on pod B -> 404).
+  # One replica: MCP sessions live in pod memory, so a second pod would 404
+  # calls that follow an initialize on the first.
   replicas: 1
   strategy:
     type: Recreate
@@ -25,11 +24,8 @@ spec:
     spec:
       serviceAccountName: {{ .Values.name }}
       automountServiceAccountToken: false
-      # Upstream images (apps/*/Dockerfile) have no USER directive and run
-      # as root by default. Force a non-root UID and a read-only rootfs
-      # here at the pod level -- these are stateless HTTP servers with no
-      # persistent volume, so none of them need root or a writable image
-      # layer.
+      # Upstream images run as root (no USER). They are stateless, so force a
+      # non-root UID and a read-only rootfs.
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -88,9 +84,8 @@ spec:
             - name: {{ $key }}
               containerPort: {{ $c.port }}
               protocol: TCP
-          # FastMCP streamable-http only exposes /mcp (protocol-bound). There
-          # is no /healthz; HTTP probes always 404 and thrash the pod. TCP
-          # confirms the listener is up after UniFi login succeeds at startup.
+          # Only /mcp exists, so HTTP probes 404. TCP shows the listener is up
+          # after UniFi login.
           livenessProbe:
             tcpSocket:
               port: {{ $key }}

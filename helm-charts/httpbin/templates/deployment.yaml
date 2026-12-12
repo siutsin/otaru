@@ -38,22 +38,18 @@ spec:
           image: {{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}
           securityContext:
             runAsNonRoot: true
-            # kong/httpbin's "httpbin" user is a name, not a number, in the
-            # image metadata: kubelet cannot verify runAsNonRoot without a
-            # numeric UID (CreateContainerConfigError otherwise). Checked via
-            # kubectl exec: uid=10001(httpbin) gid=10001(httpbin).
+            # The image user "httpbin" is named, not numeric, so kubelet cannot
+            # verify runAsNonRoot (CreateContainerConfigError). UID 10001 from `id`.
             runAsUser: 10001
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
-              # kong/httpbin's python3 binary carries a cap_net_bind_service file
-              # capability so the non-root httpbin user can bind port 80.
-              # Dropping this breaks exec with "operation not permitted".
+              # python3 has a cap_net_bind_service file capability to bind port 80
+              # as non-root. Without it exec fails with "operation not permitted".
               add:
                 - NET_BIND_SERVICE
-            # Read-only root. gunicorn creates its worker heartbeat file in /tmp,
-            # so /tmp gets its own emptyDir.
+            # gunicorn writes its worker heartbeat file to /tmp, an emptyDir.
             readOnlyRootFilesystem: true
           ports:
             - containerPort: 8080

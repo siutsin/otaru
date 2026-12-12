@@ -17,7 +17,7 @@ authentication:
 image:
   # The image USER is blessuser (uid 999), so the hardening matches it instead of forcing a different user.
   repository: ghcr.io/browserless/chromium
-  # 2026-11-17: v2.63.2 bundles Chromium 159.0.8154.6 (Playwright 1.65.1), fixing exploited CVE-2026-125350; was 158.0.8127.18.
+  # v2.63.2 or later: its Chromium 159.0.8154.6 fixes the exploited CVE-2026-125350.
   tag: v2.66.0@sha256:8682b53d1709109055daa0a9f55e3d9253210c902749d696469ed90fcf357429
   pullPolicy: IfNotPresent
 
@@ -44,9 +44,8 @@ probes:
 shmSizeLimit: 2Gi
 
 resources:
-  # KRR 2026-11-08: 30d p50 ~456.8Mi, spike ~2292.5Mi. Request 4Gi -> 508Mi
-  # (ceil(p50/0.9)), limit 4Gi -> 2752Mi (ceil(spike*1.2)). The limit still
-  # absorbs the 2 GiB /dev/shm volume charged to the pod.
+  # 2026-11-08: 30d p50 ~456.8Mi, spike ~2292.5Mi; was 4Gi, now request 508Mi,
+  # limit 2752Mi. The limit also absorbs the 2 GiB /dev/shm charged to the pod.
   requests:
     cpu: 1000m
     memory: 508Mi

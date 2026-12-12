@@ -33,9 +33,8 @@ authentication:
     - mcp
 
 kubernetes-mcp-server:
-  # Two replicas across nodes (preferred podAntiAffinity below): the
-  # self-healing loop calls this MCP server every 30 minutes, so a single
-  # pod was a downtime window on every restart or node failure.
+  # Two replicas across nodes: the self-healing loop calls this every 30
+  # minutes, and one pod meant downtime on every restart.
   replicaCount: 2
   image:
     registry: quay.io
@@ -50,8 +49,7 @@ kubernetes-mcp-server:
   config:
     cluster_auth_mode: kubeconfig
     cluster_provider_strategy: in-cluster
-    # Stateless HTTP: no per-pod session state, so 2 replicas behind the
-    # gateway cannot break a client batch.
+    # No per-pod session state, so 2 replicas cannot break a client batch.
     stateless: true
   # Read-mostly agent SA; write access is limited to the rules below.
   rbac:
@@ -91,9 +89,8 @@ kubernetes-mcp-server:
       - name: agent
         roleRef:
           name: agent
-  # KRR 2026-07-18: 14d peak ~10m CPU / ~100Mi memory (both GOOD, safe downsize).
-  # The 100m CPU limit is a vendored-chart default; a values.yaml null does not
-  # remove a subchart-default key on merge (confirmed via helm template) -- left as is.
+  # 2026-07-18: 14d peak ~10m CPU, ~100Mi memory. The 100m CPU limit is a
+  # subchart default that a values null cannot remove, so it stays.
   resources:
     requests:
       cpu: 10m

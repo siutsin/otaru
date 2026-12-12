@@ -16,11 +16,8 @@ spec:
       - containerName: {{ .Values.name }}
         controlledResources: [memory]
         controlledValues: RequestsAndLimits
-        # 2026-08-25: VPA resized memory to 64Mi, then ~47Mi (its own target),
-        # causing repeated OOMKilled (exit 137) on new KEDA scale-out pods and
-        # stable long-running pods during a scale-out burst. Floor raised above
-        # the VPA's own observed upperBound (~93Mi) so it cannot resize back
-        # into the crash-looping range.
+        # VPA resized memory to 64Mi, then ~47Mi, and pods OOMKilled (exit 137)
+        # in a scale-out burst (2026-08-25). Floor sits above its upperBound (~93Mi).
         minAllowed:
           memory: 128Mi
         maxAllowed:

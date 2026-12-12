@@ -7,8 +7,7 @@ metadata:
     # Kyverno admits the Deployment only when this budget already exists.
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  # 2026-10-09: one replica. maxUnavailable 1 lets the descheduler evict
-  # the only pod. minAvailable 1 keeps disruptionsAllowed at 0.
+  # One replica: minAvailable 1 stops the descheduler evicting it.
   minAvailable: 1
   selector:
     matchLabels:
