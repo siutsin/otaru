@@ -5,7 +5,7 @@ metadata:
   name: onepassword-connect
   namespace: {{ $namespace }}
 spec:
-  # 2026-07-26: repo-wide PDB audit; vendored chart has no native podDisruptionBudget option.
+  # The vendored chart has no PDB option.
   minAvailable: 1
   selector:
     matchLabels:

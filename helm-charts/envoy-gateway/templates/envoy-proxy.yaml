@@ -13,19 +13,14 @@ spec:
           resources:
 {{ toYaml .Values.envoyProxy.resources | indent 12 }}
         pod:
-          # Ambient DNS capture intercepts outbound UDP/TCP 53 from the proxy
-          # and answers via cluster DNS, so Envoy's DNS UDPRoute/TCPRoute never
-          # reaches blocky. Opt the proxy pods out so north-south DNS on :53 is
-          # plain-proxied to blocky-dns.
+          # Ambient DNS capture would answer port 53 itself, so DNS routes
+          # would never reach blocky.
           annotations:
             ambient.istio.io/dns-capture: "false"
           affinity:
 {{ toYaml .Values.envoyProxy.affinity | indent 12 }}
-        # Envoy Gateway v1.8 has no first-class field for the
-        # shutdown-manager sidecar's resources (only its container image is
-        # configurable directly); a StrategicMerge patch on the rendered
-        # Deployment is the documented way to reach it. The same patch sets
-        # the read-only root filesystem, with a /tmp emptyDir for envoy.
+        # No first-class field for shutdown-manager resources; a patch is the
+        # documented way. It also sets read-only rootfs with /tmp for envoy.
         # https://gateway.envoyproxy.io/docs/tasks/operations/customize-envoyproxy/
         patch:
           type: StrategicMerge
@@ -51,11 +46,8 @@ spec:
                         sizeLimit: 16Mi
       envoyService:
         name: {{ .Values.service.name }}
-      # 2026-07-26: repo-wide PDB audit -- protects the 2-replica data-plane
-      # proxy from the descheduler's HighNodeUtilization eviction the same
-      # way as every other workload in this pass (see documentation/gotcha.md).
+      # Guards against descheduler eviction (see documentation/gotcha.md).
       envoyPDB:
         minAvailable: 1
-  # OpenTelemetry tracing: spans go to the Alloy collector in monitoring.
   telemetry:
 {{ toYaml .Values.envoyProxy.telemetry | indent 4 }}

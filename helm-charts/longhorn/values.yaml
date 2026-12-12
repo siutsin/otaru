@@ -3,22 +3,17 @@ namespace: longhorn-system
 
 longhorn:
   csi:
-    # 2026-10-05: deployer CrashLoopBackOff, Kyverno blocked detector pod.
-    # Skip detector with explicit root. Verified /var/lib/kubelet on k3s.
+    # Explicit root skips the detector pod, which Kyverno blocked
+    # (deployer CrashLoopBackOff, 2026-10-05). Verified on k3s.
     kubeletRootDir: /var/lib/kubelet
   longhornManager:
     serviceAnnotations:
       prometheus.io/scrape: "true"
       prometheus.io/port: "9500"
-    # KRR 2026-07-10: peak ~115m cpu / 403Mi mem over 14d; was unset.
-    # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
-    # 2026-10-22: manager on raspberrypi-01 OOMKilled (exit 137) ~4s after
-    # each start at 528Mi; steady state ~253Mi max over 1d, so the startup
-    # spike is the problem and it is unscraped. Limit 528Mi -> 768Mi.
-    # 2026-10-23: manager on ai-00 OOMKilled at 768Mi within ~1s of each
-    # start. Prometheus max for that pod was 169Mi and the 30d hourly max
-    # across managers was 377Mi, so the state-sync spike is still
-    # unscraped. Limit 768Mi -> 1536Mi (2x the failed limit).
+    # Startup state-sync spike is too short for Prometheus to scrape.
+    # OOMKilled (exit 137) within seconds of start at 528Mi (2026-10-22)
+    # and at 768Mi (2026-10-23, 30d max only 377Mi). Limit 1536Mi = 2x the
+    # last failed limit.
     resources:
       requests:
         cpu: 150m
@@ -27,10 +22,9 @@ longhorn:
       limits:
         memory: 1536Mi
         ephemeral-storage: 64Mi
-  # 2026-10-11: new in chart 1.13.0; upstream leaves resources null, which
-  # Kyverno require-workload-resources denies. Same binary as longhorn-manager
-  # (command: longhorn-manager -d global), so mirror its resources; new
-  # workload, no Prometheus baseline yet.
+  # Upstream leaves resources null, which Kyverno require-workload-resources
+  # denies. Same binary as longhorn-manager, so mirror its resources until a
+  # Prometheus baseline exists.
   longhornGlobalManager:
     resources:
       requests:
@@ -44,7 +38,7 @@ longhorn:
     jobEnabled: false
   persistence:
     defaultClass: false
-    # No PVC references this class -- everything uses longhorn-crypto-global.
+    # No PVC uses this class; all use longhorn-crypto-global.
     createStorageClass: false
   defaultSettings:
     allowCollectingLonghornUsageMetrics: false
@@ -54,58 +48,28 @@ longhorn:
     storageReservedPercentageForDefaultDisk: "0"
     snapshotMaxCount: "250"
     autoCleanupSnapshotWhenDeleteBackup: true
-    # 2026-09-26: engine-image pods on Pi nodes kept getting SIGKilled (exit
-    # 137) by the liveness probe -- the exec probe runs too slow on loaded
-    # Pis. Timeout 4s -> 10s, failure threshold 3 -> 5. Period stays 5s.
+    # The exec probe is slow on loaded Pis and killed engine-image pods
+    # (exit 137). Timeout 4s -> 10s, failure threshold 3 -> 5.
     engineImagePodLivenessProbeTimeout: "10"
     engineImagePodLivenessProbeFailureThreshold: "5"
-    # 2026-09-29: rebuilding the ~98GB Prometheus volume after a node reboot
-    # pinned raspberrypi-01 and -02 at 94-99% CPU (load 20+ on 4 cores, mostly
-    # kernel and softirq time) for over an hour and made Blocky readiness
-    # probes time out. Limit 2 -> 1 rebuild per node so one runs at a time.
-    # Does not lower the cost of a single rebuild.
+    # Rebuilding the ~98GB Prometheus volume pinned two Pis at 94-99% CPU
+    # for over an hour and timed out Blocky readiness probes (2026-09-29).
+    # One rebuild per node at a time; a single rebuild costs the same.
     concurrentReplicaRebuildPerNodeLimit: "1"
-    # Kyverno require-workload-resources (background scan) flagged these
-    # system-managed CSI components as missing memory and ephemeral-storage
-    # requests/limits. longhorn-manager creates them directly, so this
-    # Longhorn Setting (JSON keyed by component name) is the only supported
-    # way to size them. No KRR data yet, so lightweight sidecars reuse the
-    # gateway chart's shutdown-manager size; longhorn-csi-plugin (does actual
-    # mount/format work) gets more.
-    # 2026-07-11 incident: longhorn-csi-plugin OOMKilled (exit 137) through
-    # seven bumps, 64Mi -> 2Gi. Dead end: Longhorn has no setting to throttle
-    # concurrent mounts (only replica-rebuild, backup, engine-upgrade
-    # concurrency limits) and no per-volume memory formula (upstream issues
-    # longhorn/longhorn#12225 and #6645). Actual mechanism: every jellyfin
-    # PVC uses LUKS with the argon2i KDF; `cryptsetup luksDump` shows
-    # `Memory: 66264` (~65MiB) per unlock, so 13 concurrent unlocks cost
-    # ~845MiB on one node. Measured floor, not a guess -- limit set to 4Gi.
-    # Requests decoupled from limits on purpose: nodes already run at 91-99%
-    # memory requests committed, so reserving 512Mi as a request on every
-    # node (DaemonSet x 5) blocked scheduling elsewhere (teslamate CNPG
-    # replica: "0/5 nodes available: 5 Insufficient memory"). Steady-state is
-    # ~11-22Mi, so a limit-only ceiling costs nothing in steady-state
-    # reservation. Confirmed with the user; departs from this repo's usual
-    # requests-equal-limits convention.
-    # right-sizing 2026-08-06: ephemeral-storage 32Mi -> 48Mi on the
-    # longhorn-csi-plugin DaemonSet pod's three containers. Prometheus showed
-    # ~23.55Mi peak over 14d on raspberrypi-03 (73% of the old 32Mi limit);
-    # the exporter reports pod-level usage only, so the true per-container
-    # split is unknown -- bumped conservatively.
-    # 2026-09-26 right-sizing: the four lightweight CSI sidecars
-    # (attacher/provisioner/resizer/snapshotter) sit at ~31.5Mi p50 with a
-    # 30d max of 31.7Mi against the 32Mi memory limit (zero OOMKills so far,
-    # but ~1% headroom). Raise memory limit 32Mi -> 48Mi on those four only;
-    # requests stay 32Mi so DaemonSet scheduling is unchanged.
-    # 2026-10-10 right-sizing: 30d spikes at 95-99% of the 48Mi limit on the four lightweight
-    # CSI sidecars (attacher ~46.3, provisioner ~45.8, resizer ~47.3, snapshotter ~47.4Mi);
-    # liveness-probe at 98% of its 32Mi limit (spike ~31.4Mi). Limits -> 56/55/57/57Mi and
-    # 38Mi (ceil(spike*1.2)). Requests stay put so DaemonSet scheduling is unchanged.
-    # 2026-10-12 right-sizing: 30d spikes at 99.3-99.6% of the 10-10 limits
-    # (attacher ~55.7, resizer ~56.8, snapshotter ~56.6Mi). Limits -> 67/55/69/68Mi
-    # (ceil(spike*1.2)). Provisioner spike ~45.8Mi stays under 55Mi. Requests stay put.
-    # 2026-10-13 right-sizing: node-driver-registrar 30d spike ~28.2Mi at 88.1%
-    # of its 32Mi limit. Limit -> 34Mi (ceil(spike*1.2)). Request stays put.
+    # longhorn-manager creates these CSI pods, so this JSON setting is the
+    # only way to size them (Kyverno require-workload-resources).
+    # longhorn-csi-plugin: OOMKilled (exit 137) through seven bumps, 64Mi ->
+    # 2Gi (2026-07-11). Each LUKS argon2i unlock needs ~65MiB, so 13
+    # concurrent unlocks cost ~845MiB on one node; Longhorn cannot throttle
+    # mounts (longhorn/longhorn#12225, #6645). Limit 4Gi. Request stays 64Mi
+    # on purpose: nodes run at 91-99% memory requests and a 512Mi request on
+    # every node blocked scheduling. Steady state is ~11-22Mi. Agreed with the
+    # user as an exception to requests equal limits.
+    # Ephemeral storage 32Mi -> 48Mi on csi-plugin pod containers: 14d peak
+    # ~23.55Mi (73% of 32Mi), per-container split unknown.
+    # Sidecar memory limits are ceil(30d spike * 1.2) after spikes reached
+    # 88-99.6% of the old limits (2026-09-26 to 2026-10-13). Requests stay put
+    # so DaemonSet scheduling is unchanged.
     systemManagedCSIComponentsResourceLimits: >-
       {"csi-attacher":{"requests":{"cpu":"10m","memory":"32Mi","ephemeral-storage":"32Mi"},"limits":{"memory":"67Mi","ephemeral-storage":"32Mi"}},
       "csi-provisioner":{"requests":{"cpu":"10m","memory":"32Mi","ephemeral-storage":"32Mi"},"limits":{"memory":"55Mi","ephemeral-storage":"32Mi"}},

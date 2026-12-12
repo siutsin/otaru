@@ -4,9 +4,7 @@ metadata:
   name: barman-cloud
   namespace: cnpg-system
 spec:
-  # Single-replica Deployment with no native PDB option (hand-written
-  # manifest, not a Helm chart with a podDisruptionBudget value). Without
-  # this, descheduler eviction can take down the only replica; see
+  # Stops descheduler eviction of the only replica; see
   # documentation/gotcha.md ("Descheduler Eviction Storms Look Like
   # Self-Resolving Blips, One Check At A Time").
   minAvailable: 1

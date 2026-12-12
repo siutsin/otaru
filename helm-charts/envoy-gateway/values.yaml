@@ -1,6 +1,6 @@
 _shared:
   envoyGatewayResources: &envoyGatewayResources
-    # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
+    # 30d Prometheus baseline sizing.
     requests:
       cpu: 100m
       memory: 81Mi
@@ -9,9 +9,8 @@ _shared:
       memory: 136Mi
       ephemeral-storage: 64Mi
   envoyProxyResources: &envoyProxyResources
-    # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
-    # 2026-10-06: 30d p50 ~43Mi, spike ~96Mi; request 93Mi -> 49Mi, limit 116Mi unchanged.
-    # 2026-10-08: 30d spike ~112Mi vs 116Mi limit (96.3% — OOM risk); limit -> 135Mi (ceil(spike*1.2)).
+    # 30d p50 ~43Mi. Spike ~112Mi reached 96% of the old 116Mi limit,
+    # so limit = ceil(spike*1.2).
     requests:
       cpu: 100m
       memory: 49Mi
@@ -19,16 +18,10 @@ _shared:
     limits:
       memory: 135Mi
       ephemeral-storage: 128Mi
-  # KRR 2026-07-26: the original 10m CPU request (an arbitrary guess made
-  # when this container had no KRR data yet, see git history) was WARNING
-  # against a 14d peak of ~296m -- almost 30x under-provisioned. Memory was
-  # already GOOD at 32Mi/32Mi, but the same pass reported a ~100Mi peak, so
-  # bumped both together now that real data exists.
+  # CPU 300m: the old 10m guess was ~30x under the 14d peak of ~296m.
   shutdownManagerResources: &shutdownManagerResources
-    # 2026-09-23: raise limit only on 30d Prometheus spike (ceil(spike*1.2)); request unchanged.
-    # KRR 2026-09-29: 30d spike 107.7Mi (peak 2026-09-27; old 120Mi limit too
-    # close); limit ceil(107.7*1.2)=130Mi. Request 100Mi unchanged (2026-07-26
-    # guardrail: ~100Mi peak seen then).
+    # 30d spike 107.7Mi was too close to the old 120Mi limit, so limit =
+    # ceil(spike*1.2). Request stays 100Mi, the peak seen on 2026-07-26.
     requests:
       cpu: 300m
       memory: 100Mi
@@ -58,13 +51,8 @@ tls:
 serviceAllocation:
   selectorLabel: gateway.envoyproxy.io/owning-gateway-name
 
-# 2026-07-09: nuc-00's speaker logged "the specified interfaces used to
-# announce LB IP don't exist" for 192.168.10.51 whenever nuc-00 became the
-# announcing node, because nuc-00's NIC is eno1, not eth0 (Intel NUC naming
-# differs from the Raspberry Pis). The gateway VIP then had no working ARP
-# announcement from that node, making it unreachable from off-cluster clients
-# until leadership moved elsewhere. Split into per-node interfaces, mirroring
-# the working pattern already used for the API server VIP in
+# Per-node interfaces: nuc-00's NIC is eno1, not eth0. With eth0 only, the
+# VIP was unreachable whenever nuc-00 announced it. Same pattern as
 # helm-charts/metallb-vip/values.yaml.
 l2AnnouncementPolicy:
   advertisements:
@@ -96,18 +84,14 @@ envoy-gateway:
       safeUpgradePolicy:
         enabled: false
   global:
-    # The chart's eg.image helper only reads
-    # .Values.global.images.envoyGateway.image (or deployment.envoyGateway.image).
+    # The chart's eg.image helper reads only this path.
     images:
       envoyGateway:
         image: dhi.io/envoy-gateway:1.10.1@sha256:039a3ce1ef1841824c71a6f26a0525e415fb63edd0be212971b23d4bfc868e94
   podDisruptionBudget:
     minAvailable: 1
-  # 2026-10-06: the certgen pre-install/pre-upgrade hook Job ships with no
-  # resource requests and Kyverno require-workload-resources blocks it, which
-  # stalls the whole Application sync (seen on the 1.9.2 bump). One-shot job,
-  # so small requests are enough. The policy also demands memory and
-  # ephemeral-storage limits (attempt 1 with requests-only still denied).
+  # Upstream hook Job has no resources, so Kyverno require-workload-resources
+  # blocks it and stalls the whole sync. One-shot job, small values suffice.
   certgen:
     job:
       resources:
@@ -130,10 +114,8 @@ envoy-gateway:
             type: GatewayNamespace
 
 envoyProxy:
-  # 2026-07-07: single-replica Envoy data plane meant every public request
-  # (including WebGazer/blackbox uptime probes) depended on one pod with no
-  # failover. Bumped to 2 with anti-affinity so a brief hiccup on one node
-  # does not cause a visible gap for any app behind this shared gateway.
+  # Two replicas spread across nodes so one node hiccup does not drop
+  # public traffic or uptime probes.
   replicas: 2
   affinity:
     podAntiAffinity:
@@ -147,8 +129,8 @@ envoyProxy:
             topologyKey: kubernetes.io/hostname
   resources: *envoyProxyResources
   shutdownManagerResources: *shutdownManagerResources
-  # No sampling field: the default samples all requests. The live
-  # EnvoyProxy CRD predates overallSamplingFraction.
+  # No sampling field, so all requests are sampled; the live CRD predates
+  # overallSamplingFraction.
   telemetry:
     tracing:
       provider:

@@ -7,7 +7,6 @@ spec:
   maxUnavailable: 1
   selector:
     matchLabels:
-      # app.kubernetes.io/name added so Kyverno's require-pdb-for-deployment policy recognises this PDB.
-      # pod: cloudflared alone already matched every pod (see templates/deployment.yaml), so this only satisfies the policy check.
+      # Only for Kyverno PDB matching; `pod: cloudflared` already selects every pod.
       app.kubernetes.io/name: {{ .Values.name }}
       pod: cloudflared

@@ -15,19 +15,15 @@ connector:
   hostnamePrefix: otaru-gateway
   advertiseRoutes:
     - 192.168.10.0/24
-  # The gateway-vip connector is both subnet router and exit node.
-  # Two replicas for HA, spread across nodes by the ProxyClass below.
+  # Subnet router and exit node. ProxyClass spreads the replicas.
   exitNode: true
   replicas: 2
   proxyClass: exit-node-ha
-  # Pod resources for the gateway StatefulSet. The operator generates the pods,
-  # so ProxyClass is the only supported way to set resources on them.
-  # Fixes require-container-resource-requests-and-limits (audit).
-  # 2026-10-03: initial values from live usage (tailscale ~45Mi/18m, init tiny).
-  # No 30d history yet -- the right-sizing loop will refine them.
+  # The operator generates these pods, so ProxyClass is the only way to set
+  # their resources (Kyverno resource policy).
   podResources:
     tailscaleContainer:
-      # 2026-10-13: 30d spike ~142.3Mi vs 149Mi limit (95.5% — OOM risk); limit -> 171Mi (ceil(spike*1.2)).
+      # 30d spike ~142.3Mi reached 95.5% of the old 149Mi limit; limit = ceil(spike*1.2).
       requests:
         cpu: 50m
         memory: 64Mi
@@ -45,7 +41,7 @@ connector:
         ephemeral-storage: 32Mi
 
 tailscale-operator:
-  # Keep oauth.clientId empty. The chart would render a Secret from Helm values; ExternalSecret creates operator-oauth instead.
+  # Keep empty: ExternalSecret creates operator-oauth, not the chart.
   oauth:
     clientId: ""
     clientSecret: ""
@@ -60,11 +56,8 @@ tailscale-operator:
       tag: v1.106.4@sha256:0851bb0029d3bdf9f94ce94f7f407ab12a5392630effb39a7158d1b63dfcf78a
       pullPolicy: IfNotPresent
     resources:
-      # 2026-09-23: right-sized on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)). No CPU limit. Operator creates Connector TUN proxies at runtime.
-      # KRR 2026-09-26: 30d max 61.9Mi vs 69Mi limit (~90%, zero OOMKills) --
-      # spike crept past the 2026-09-23 baseline, so bump limit 69Mi -> 75Mi
-      # (ceil(spike*1.2)). Request 43Mi unchanged (p50 41.7Mi).
-      # 2026-10-13: 30d spike ~76.7Mi vs 84Mi limit (91.3% — OOM risk); limit -> 93Mi (ceil(spike*1.2)).
+      # Request from 30d p50 41.7Mi. 30d spike ~76.7Mi reached 91% of the old
+      # 84Mi limit; limit = ceil(spike*1.2).
       requests:
         cpu: 50m
         memory: 43Mi
@@ -73,8 +66,8 @@ tailscale-operator:
         memory: 93Mi
         ephemeral-storage: 64Mi
     securityContext:
-      # tsnet needs a writable home dir, so HOME=/tmp (see extraEnv).
-      # Read-only root stays off: the chart has no volume hook for a writable dir.
+      # Read-only root stays off: the chart has no volume hook for a writable
+      # dir, so tsnet uses HOME=/tmp (see extraEnv).
       allowPrivilegeEscalation: false
       capabilities:
         drop:

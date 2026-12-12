@@ -2,10 +2,9 @@ vpa:
   enabled: true
 
 _shared:
-  # 2026-08-03: ephemeral-storage 64Mi -> 96Mi. 14d peak hit ~49.9Mi (78% of the old limit); live pod at 70.95%.
-  # No evictions, but headroom was thin. VPA manages memory, not ephemeral-storage.
-  # 2026-10-23: memory 64Mi -> 80Mi. connect-api spiked to ~61Mi while the VPA target sat at ~35Mi,
-  # so kubelet rejected the in-place limit cut (ResizeError). 80Mi covers the spike x 1.2.
+  # Ephemeral 64Mi -> 96Mi: 14d peak ~49.9Mi, 78% of the old limit. VPA
+  # does not manage it. Memory 64Mi -> 80Mi: connect-api spiked to ~61Mi
+  # while the VPA target was ~35Mi (ResizeError); 80Mi = spike x 1.2.
   resources: &resources
     requests:
       cpu: 50m
@@ -23,13 +22,14 @@ _shared:
 
 connect:
   commonLabels:
-    # Bootstrap dependency for External Secrets: bypass the namespace waypoint so secret sync works before mesh policy is ready.
+    # Bootstrap dependency for External Secrets: skip the waypoint so sync
+    # works before mesh policy is ready.
     istio.io/use-waypoint: none
   connect:
     serviceAnnotations:
       mesh.otaru.io/non-ambient-endpoints: "true"
     podLabels:
-      # Bootstrap secret backend: keep local API/sync peer traffic outside ambient interception.
+      # Bootstrap secret backend: keep API and sync traffic out of ambient.
       istio.io/dataplane-mode: none
     api:
       resources: *resources

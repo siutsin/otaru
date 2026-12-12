@@ -7,29 +7,23 @@ spec:
   orphanedResources:
     warn: true
     ignore:
-      # Every namespace's implicit service-account root CA bundle, recreated
-      # by the API server rather than tracked in git.
+      # Created by the API server in every namespace.
       - group: ""
         kind: ConfigMap
         name: kube-root-ca.crt
-      # Kyverno background-scan output, regenerated continuously per
-      # namespace/cluster and never git-tracked.
+      # Kyverno background-scan output.
       - group: wgpolicyk8s.io
         kind: PolicyReport
       - group: wgpolicyk8s.io
         kind: ClusterPolicyReport
-      # cert-manager's transient ACME workflow objects: a CertificateRequest
-      # is created per issuance/renewal, an Order/Challenge per ACME
-      # handshake. Only the parent Certificate is git-tracked.
+      # Transient cert-manager ACME objects; only Certificates are in Git.
       - group: cert-manager.io
         kind: CertificateRequest
       - group: cert-manager.io
         kind: Order
       - group: cert-manager.io
         kind: Challenge
-      # Longhorn's internal per-volume runtime state, created and destroyed
-      # by longhorn-manager as volumes attach/detach/rebuild. Only the
-      # higher-level Node/Setting/RecurringJob CRs are git-tracked.
+      # Longhorn runtime state managed by longhorn-manager.
       - group: longhorn.io
         kind: Engine
       - group: longhorn.io

@@ -1,9 +1,7 @@
 _shared:
-  # 2026-09-23: each controller sized from its own 30d Prometheus baseline;
-  # split from the old shared anchor. Right-size formula:
-  # request=ceil(p50/0.9), limit=ceil(spike*1.2).
+  # Each controller sized from its own 30d Prometheus baseline.
   operatorResources: &operatorResources
-    # 2026-10-14: 30d spike ~111.5Mi vs 133Mi limit; request 67->50Mi, limit -> 134Mi (ceil(spike*1.2)).
+    # 30d spike ~111.5Mi (2026-10-14).
     requests:
       cpu: 50m
       memory: 50Mi
@@ -12,19 +10,18 @@ _shared:
       memory: 134Mi
       ephemeral-storage: 64Mi
   webhookResources: &webhookResources
-    # KRR 2026-09-27: 30d p50 35.4MiB (14d 35.4), max 131.9MiB — request 141MiB
-    # never approached in 30d; lower to ceil(p50/0.9)=40MiB, limit 154MiB unchanged.
-    # 2026-10-08: 30d spike ~148Mi vs 154Mi limit (96.4% — OOM risk); limit -> 179Mi (ceil(spike*1.2)).
+    # 30d p50 35.4MiB.
     requests:
       cpu: 50m
       memory: 40Mi
       ephemeral-storage: 64Mi
     limits:
-      # 2026-10-10: 30d spike ~157.6Mi vs 179Mi limit (88.0% - OOM risk, still climbing after the 2026-10-08 bump); limit -> 190Mi (ceil(spike*1.2)).
+      # Spike kept climbing: ~148Mi hit 96% of 154Mi, then ~157.6Mi hit 88%
+      # of 179Mi. Limit = ceil(spike*1.2).
       memory: 190Mi
       ephemeral-storage: 64Mi
   certControllerResources: &certControllerResources
-    # 2026-10-14: 30d spike ~114.3Mi vs 147Mi limit; request 92->58Mi, limit -> 138Mi (ceil(spike*1.2)).
+    # 30d spike ~114.3Mi (2026-10-14).
     requests:
       cpu: 50m
       memory: 58Mi
@@ -50,9 +47,7 @@ external-secrets:
     enabled: true
     minAvailable: 1
   webhook:
-    # 2026-07-12: one replica left zero redundancy for the validating
-    # webhook during cluster-wide pod restarts ("no endpoints available").
-    # Two replicas plus anti-affinity survives a single pod/node outage.
+    # One replica gave "no endpoints available" during cluster-wide restarts.
     replicaCount: 2
     podDisruptionBudget:
       enabled: true

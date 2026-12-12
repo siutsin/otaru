@@ -28,12 +28,12 @@ pod-identity-webhook:
                     - pod-identity-webhook
             topologyKey: kubernetes.io/hostname
   resources:
-    # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
+    # 30d Prometheus baseline sizing.
     requests:
       cpu: 10m
       memory: 41Mi
     limits:
-      # 2026-10-09: 30d spike ~39.9Mi vs 45Mi limit (88.7% — OOM risk); limit -> 48Mi (ceil(spike*1.2)).
+      # 30d spike ~39.9Mi reached 89% of the old 45Mi limit; limit = ceil(spike*1.2).
       memory: 48Mi
   securityContext:
     runAsNonRoot: true

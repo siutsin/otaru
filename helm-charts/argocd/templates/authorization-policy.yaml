@@ -16,9 +16,8 @@ metadata:
   namespace: {{ $.Values.namespace }}
 spec:
   action: ALLOW
-  # The Prometheus scrape reaches the pod through ztunnel, so this policy
-  # must continue to attach to the workload. The Service policy below is
-  # additionally required for waypoint-routed traffic and Kyverno coverage.
+  # Scrapes reach the pod via ztunnel, so keep this workload policy. The
+  # Service policy below covers waypoint traffic and Kyverno.
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .name }}

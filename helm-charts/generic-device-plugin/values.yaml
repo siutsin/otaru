@@ -2,9 +2,8 @@ name: generic-device-plugin
 namespace: generic-device-plugin
 
 image:
-  # Estate rebuild of the same upstream commit: the upstream image carries
-  # critical and high-severity flaws in its 2023 Go build, with no fixed
-  # upstream image of this source.
+  # Rebuild of the same upstream commit: the upstream 2023 Go build has
+  # critical and high CVEs and no fixed image.
   repository: ghcr.io/siutsin/images/generic-device-plugin
   tag: 2a30fdce45cd8abe4cf8d705b656824fd9dd3a0f@sha256:c750348991f79dedb7d43afe46f57745bf57983917016081ea68f59537228643
 

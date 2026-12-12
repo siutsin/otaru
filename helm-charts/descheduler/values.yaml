@@ -10,13 +10,8 @@ descheduler:
     tag: 0.37.0@sha256:d2c95be11073b4925adf486258957774b3666587c7ebb45dcab80c5cc238ecfb
   kind: Deployment
   resources:
-    # KRR 2026-07-05: live peak ~100Mi working set; 256Mi request was never approached.
-    # KRR 2026-07-18: 14d peak ~10m CPU / ~100Mi memory (both GOOD, safe
-    # downsize). KRR also flags the 500m CPU limit as unnecessary, but it is
-    # inherited from the vendored chart's own default (this file never sets
-    # it) and a plain values.yaml `null` does not remove a subchart-default
-    # key on merge (confirmed via `helm template`) -- left as is rather than
-    # fighting the chart with a hackier override.
+    # 14d peak ~10m CPU and ~100Mi memory. The 500m CPU limit is the chart
+    # default; `null` here does not remove a subchart default on merge.
     requests:
       cpu: 10m
       memory: 100Mi
@@ -37,12 +32,9 @@ descheduler:
             args:
               podRestartThreshold: 100
               includingInitContainers: true
-          # Added 2026-07-14: repave Deployment-owned pods every 2 days so
-          # they periodically pick up node patches and don't accumulate
-          # slow memory creep. Scoped to ReplicaSet-owned pods only (a
-          # Deployment-managed pod's immediate ownerReference kind is
-          # ReplicaSet, not Deployment) so CronJob/Job pods, StatefulSets
-          # (CNPG, Longhorn), and DaemonSets are never touched by this.
+          # Repave Deployment pods every 2 days to pick up node patches and
+          # shed memory creep. The owner kind is ReplicaSet, so Jobs,
+          # StatefulSets and DaemonSets are never touched.
           - name: PodLifeTime
             args:
               maxPodLifeTimeSeconds: 172800 # 2 days

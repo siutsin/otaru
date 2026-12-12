@@ -4,7 +4,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
   labels:
-    # The Envoy Gateway controller manages ingress dataplanes and webhooks; keep the controller namespace outside ambient mesh interception.
+    # Controller runs webhooks and manages dataplanes; keep it out of the mesh.
     istio.io/dataplane-mode: none
   name: {{ .Values.controllerNamespace }}
 ---

@@ -5,8 +5,7 @@ labels:
   istio.io/ingress-use-waypoint: "true"
 
 namespaces:
-  # Intentional: managed workload namespaces are enrolled in ambient mesh so
-  # mTLS can be observed in PERMISSIVE mode before tightening enforcement.
+  # Ambient by default; exceptions below give the reason.
   - name: argocd
   - name: blocky
   - name: browserless

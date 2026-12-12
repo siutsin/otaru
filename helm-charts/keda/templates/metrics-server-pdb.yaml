@@ -4,8 +4,7 @@ metadata:
   name: keda-operator-metrics-apiserver
   namespace: keda
 spec:
-  # 2026-07-26: repo-wide PDB audit. The vendored chart's native PDB option
-  # only covers the operator -- metricServer has none, so hand-written here.
+  # The chart's PDB option covers only the operator.
   minAvailable: 1
   selector:
     matchLabels:

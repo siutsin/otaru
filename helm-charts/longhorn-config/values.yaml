@@ -4,12 +4,9 @@ namespace: longhorn-system
 settings:
   allow-collecting-longhorn-usage-metrics: "false"
 
-# Per-node Longhorn disk settings. Use a stable disk name (`default`) so rebuilds
-# get the same Node CR shape from Git instead of FSID-derived default-disk-<hex>.
-#
-# storageReservedGiB: space held back on each node for the OS, kubelet, container
-# images, and logs. Longhorn subtracts this from schedulable capacity. Tune per
-# physical SSD size rather than using the global percentage default.
+# Stable disk name `default` so rebuilds match Git, not default-disk-<hex>.
+# storageReservedGiB: space kept for the OS, kubelet, images and logs, tuned
+# per SSD instead of the global percentage.
 nodes:
   raspberrypi-00:
     allowScheduling: true

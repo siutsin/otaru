@@ -1,11 +1,8 @@
-# Namespace where the PersistentVolumeClaims will be created
+# Namespace for the PersistentVolumeClaims.
 namespace: ""
 
-# Volume definitions
-# Each key in the volumes map represents a volume name
-# The value contains the volume configuration
+# Map of volume name to configuration.
 volumes: {}
-  # Example volume configuration:
   # example-volume:
   #   size: "2Gi"
   #   sizeBytes: "2147483648"
