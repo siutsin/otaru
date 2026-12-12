@@ -92,14 +92,29 @@ Never size below a past-incident guardrail recorded in the
 resource block's inline comment.
 Do not set CPU limits unless the user explicitly asks for them.
 Set explicit ephemeral-storage requests and limits with suitable values for the workload.
-Whenever you change a resource request or limit, add an inline comment in the
-resource block stating the observed symptom and the reason for the new value.
-This covers CPU, memory, and ephemeral-storage bumps, whether triggered by an
-OOMKill, CPU throttling, disk-pressure eviction, or capacity headroom. Record
-the trigger, for example the exit code and the workload that caused it, and why
-the previous value was too low.
+Whenever you change a resource request or limit (CPU, memory, or
+ephemeral-storage), add an inline comment of at most two lines in the resource
+block: the trigger (for example the OOMKill exit code and workload), the old
+value, and the new value. Replace the previous comment rather than appending.
 
 **Markdown**: fix linting violations directly, never disable markdownlint rules.
+
+## Comments
+
+Write comments sparingly. Code and config show what; a comment gives only
+the reason a reader cannot see.
+
+- Keep to one to three lines. Move longer write-ups to
+  `documentation/gotcha.md` and point to them.
+- Do not restate the next line, narrate history or PR numbers, or leave
+  commented-out config. Git holds history.
+- Do not repeat a comment across sibling files. Explain once, at the
+  source.
+- Keep: non-obvious reasons, incident guardrails with the trigger and
+  numbers, security and exception rationale, ordering needs, `shortcut:`
+  markers, and any tool-parsed directive.
+- No decorative separators or banners. Use short plain British English.
+- When editing a block, tighten its comments. Do not add to a bloated one.
 
 ## Cluster Access
 
