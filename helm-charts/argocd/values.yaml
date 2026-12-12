@@ -5,14 +5,10 @@ integrations:
 argo-cd:
   global:
     addPrometheusAnnotations: true
-  # 2026-10-06: the redis secret-init pre-upgrade hook Job ships with no
-  # resource requests and Kyverno require-workload-resources (Enforce) blocks
-  # it, which stalls the whole Application sync (seen on the argo-cd 10.9.3
-  # bump). One-shot job, so small requests are enough; the policy also
-  # requires memory and ephemeral-storage limits.
+  # Upstream hook Job has no resources, so Kyverno require-workload-resources
+  # blocks it and stalls the whole sync. One-shot job, small values suffice.
   redisSecretInit:
-    # The chart default sets runAsNonRoot without a UID, so the policy reads
-    # it as root. 999 matches the other Argo CD pods.
+    # Chart sets runAsNonRoot without a UID, which the policy reads as root.
     containerSecurityContext:
       runAsUser: 999
     resources:
@@ -25,16 +21,9 @@ argo-cd:
         ephemeral-storage: 32Mi
   _shared:
     controllerResources: &controllerResources
-      # Limit 2Gi: sync spikes queue many repo comparisons on the one
-      # controller pod, so extra replicas do not cut its peak memory.
-      #
-      # 2026-07-30 (overcommit): request 1280Mi, ~40% above the 7d/14d
-      # working-set peak of ~909Mi. Wider margin because this pod runs
-      # replicas: 1: an eviction stalls GitOps reconciliation for all
-      # Applications until it reschedules and rebuilds its full watch cache.
-      # Limit stays 2Gi so OOM-kill protection on a real sync-spike is
-      # unchanged (governed by the limit, not the request).
-      # 2026-09-23: right-size request on 30d Prometheus baseline (request=ceil(p50/0.9)); limit stays 2Gi.
+      # Limit 2Gi: sync spikes queue many repo comparisons on the single
+      # controller, and extra replicas do not cut its peak. Request is the
+      # 30d baseline. Eviction stalls GitOps for every Application.
       requests:
         cpu: 250m
         memory: 736Mi
@@ -42,10 +31,8 @@ argo-cd:
       limits:
         memory: 2Gi
         ephemeral-storage: 256Mi
-    # 2026-09-23: server and applicationset-controller are split out of the
-    # old shared anchor and sized on their own 30d Prometheus baselines.
+    # server, applicationset and redis: 30d Prometheus baseline sizing.
     serverResources: &serverResources
-      # 2026-09-23: right-size (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
       requests:
         cpu: 100m
         memory: 117Mi
@@ -54,7 +41,6 @@ argo-cd:
         memory: 149Mi
         ephemeral-storage: 128Mi
     applicationsetControllerResources: &applicationsetControllerResources
-      # 2026-09-23: right-size (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
       requests:
         cpu: 100m
         memory: 109Mi
@@ -63,7 +49,6 @@ argo-cd:
         memory: 153Mi
         ephemeral-storage: 128Mi
     redisResources: &redisResources
-      # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
       requests:
         cpu: 50m
         memory: 67Mi
@@ -93,12 +78,12 @@ argo-cd:
     secret:
       createSecret: false
     params:
-      # Keep repo-server concurrency bounded; Helm renders can spike memory during cold-cache bursts.
+      # Helm renders spike memory during cold-cache bursts.
       reposerver.parallelism.limit: 2
-      # Allow cold-cache manifest generation queues to drain before controllers mark comparison as Unknown.
+      # Let cold-cache render queues drain before comparison turns Unknown.
       controller.repo.server.timeout.seconds: 180
-      # Ambient HBONE encrypts east-west traffic; app-layer TLS on repo-server:8081 conflicts
-      # with waypoint interception and caused handshake EOF when argocd-repo-server-tls existed.
+      # Ambient HBONE already encrypts traffic; repo-server TLS conflicts
+      # with waypoint interception and caused handshake EOF.
       reposerver.disable.tls: true
       controller.repo.server.plaintext: true
       server.repo.server.plaintext: true
@@ -174,16 +159,11 @@ argo-cd:
     secretInit:
       enabled: false
   repoServer:
-    # 2026-08-13: argo-cd 10.2.3+ defaults --client-ca-path to a non-empty
-    # path (/app/config/reposerver/mtls/client-ca.crt) even with no mTLS
-    # secret, and repo-server rejects it together with --disable-tls
-    # outright (argoproj/argo-cd#26715): CrashLoopBackOff on every pod.
-    # Tried and failed: ARGOCD_REPO_SERVER_CLIENT_CA_PATH="" env var does
-    # NOT work and caused a live CrashLoopBackOff after merge --
-    # util/env.StringFromEnv drops empty values, so "" silently falls back
-    # to the non-empty default (upstream's own
-    # argocd-cmd-params-cm.yaml example has the same bug). Only an explicit
-    # CLI flag works, since pflag treats a passed argument as authoritative.
+    # argo-cd 10.2.3+ defaults --client-ca-path to a non-empty path, which
+    # repo-server rejects with --disable-tls: CrashLoopBackOff
+    # (argoproj/argo-cd#26715). Only an explicit empty flag works. Setting
+    # ARGOCD_REPO_SERVER_CLIENT_CA_PATH="" does not: empty env values fall
+    # back to the default and broke live pods.
     extraArgs:
       - --client-ca-path=
     metrics:
@@ -203,19 +183,10 @@ argo-cd:
       behavior:
         scaleDown:
           stabilizationWindowSeconds: 60
-    # KRR 2026-07-12: 14d peak 380Mi vs 768Mi request/limit (WARNING, ~2x
-    # headroom); downsized to 512Mi, ~35% margin over peak for cold-cache
-    # render spikes (see reposerver.parallelism.limit above).
-    # KRR 2026-07-18: PR #2842 removed the arm64 nodeSelector (mispinned
-    # digest fixed), so applied the 1678m CPU rec: nuc-00 at 47% CPU
-    # requests (2115m free of 4000m), RollingUpdate surge peaks ~3563m/4000m
-    # (89%).
-    # 2026-07-18 hotfix: 1678m stopped fitting within hours (nuc-00 free CPU
-    # fell to ~363m; pod Pending 80+ min on FailedScheduling). Reduced to
-    # 700m, fits on raspberrypi-00/01/03 (~800-965m free each).
-    # 2026-09-22: relaxed req==limit (user-approved). Request 170Mi (spiky,
-    # live ~88Mi; 14d KRR peak 380Mi covered by the 512Mi limit).
-    # 2026-09-23: right-sized on 30d Prometheus baseline (request=ceil(p50/0.9)).
+    # CPU 700m: a 1678m request left the pod Pending 80+ min on
+    # FailedScheduling; 700m fits on the Pis. Memory request below limit
+    # (user-approved): spiky, 14d peak 380Mi fits the 512Mi limit, which
+    # keeps ~35% margin for cold-cache render spikes.
     resources:
       requests:
         cpu: 700m
@@ -322,12 +293,10 @@ argo-cd:
           runAsUser: 999
         image: ghcr.io/siutsin/images/go-jsonnet:v0.22.0@sha256:ba1dec51b39d9d7db45a70314629bfd0d0011474cd6c2b6c735c92df8924017b
         resources:
-          # 2026-09-23: right-size on 30d Prometheus baseline (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
           requests:
             cpu: 100m
             memory: 75Mi
-            # 2026-07-06: 14d pod peak ~286Mi exceeded the 256Mi limit (96.6%);
-            # bumped to 512Mi for headroom.
+            # 14d peak ~286Mi exceeded the old 256Mi limit.
             ephemeral-storage: 512Mi
           limits:
             memory: 117Mi
