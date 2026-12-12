@@ -6,6 +6,11 @@ metadata:
 spec:
   statefulSet:
     pod:
+      # Pod level, so require-seccomp-profile passes without an exception.
+      # The privileged containers run Unconfined whatever it says.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       annotations:
         # guard.sh stays in memory. The value is the rendered ConfigMap
         # hash, so a script or route change rolls the proxy Pods.

@@ -2,6 +2,9 @@ namespace: kube-system
 
 istio-cni:
   profile: ambient
+  # Explicit so require-seccomp-profile passes without an exception.
+  seccompProfile:
+    type: RuntimeDefault
   cniBinDir: /var/lib/rancher/k3s/data/cni
   cniConfDir: /var/lib/rancher/k3s/agent/etc/cni/net.d
   resources:

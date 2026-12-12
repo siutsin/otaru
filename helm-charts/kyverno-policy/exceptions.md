@@ -17,8 +17,8 @@ fields live here as a dated list, not as `PolicyException` objects.
 ## What this list does not cover
 
 The three field policies (`require-seccomp-profile`, `require-run-as-non-root`,
-`require-read-only-root`) do have per-field `PolicyException` objects: 47 in
-total (10 seccomp, 21 run-as-non-root, 16 read-only-root), indexed
+`require-read-only-root`) do have per-field `PolicyException` objects: 45 in
+total (8 seccomp, 21 run-as-non-root, 16 read-only-root), indexed
 below. This list records only the fields no policy
 validates. One workload can appear in both records. Where it
 does, this list names only the unvalidated field, and the `PolicyException`
@@ -109,7 +109,7 @@ file with its count, so the full set is reviewed in one place.
 
 | File                                           | Policy                                           | Count | Status                                                      |
 | ---------------------------------------------- | ------------------------------------------------ | ----- | ----------------------------------------------------------- |
-| `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 10    | mixed, see below                                            |
+| `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 8     | mixed, see below                                            |
 | `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 21    | mixed, see below                                            |
 | `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 16    | mixed, see below                                            |
 | `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
@@ -153,14 +153,14 @@ bundles are added. The pre-delete `longhorn-uninstall` Job is covered by the
 run-as-non-root exception only, so deleting the longhorn app needs read-only
 and seccomp exceptions for it first.
 
-`istio-cni-node-seccomp-profile` is temporary: remove it once the `istio-cni`
-chart values set seccompProfile RuntimeDefault, the pods have rolled and they
-are healthy. Apart from the temporary Longhorn entries in the table above, the
-other seccomp exceptions are standing, for different reasons: falco runs an
-explicit Unconfined profile, longhorn-csi-plugin, instance-manager,
-engine-image, longhorn-manager and ts-gateway have privileged main containers
-that ignore the profile, and ztunnel has no chart setting for a profile and gets
-RuntimeDefault from the kubelet default.
+The `istio-cni` chart values and the `ts-gateway` ProxyClass now set
+seccompProfile RuntimeDefault, so those two have no seccomp exception. Apart
+from the temporary Longhorn entries in the table above, the other seccomp
+exceptions are standing, for different reasons: falco runs an explicit
+Unconfined profile, longhorn-csi-plugin, instance-manager, engine-image and
+longhorn-manager have privileged main containers that ignore the profile, and
+ztunnel has no chart setting for a profile and gets RuntimeDefault from the
+kubelet default.
 
 Every other per-field exception is standing: the workload needs root, a
 writable root filesystem or an Unconfined profile for its function.
