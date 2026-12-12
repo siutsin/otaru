@@ -101,6 +101,23 @@ the previous value was too low.
 
 **Markdown**: fix linting violations directly, never disable markdownlint rules.
 
+## Comments
+
+Write comments sparingly. Code and config show what; a comment gives only
+the reason a reader cannot see.
+
+- Keep to one to three lines. Move longer write-ups to
+  `documentation/gotcha.md` and point to them.
+- Do not restate the next line, narrate history or PR numbers, or leave
+  commented-out config. Git holds history.
+- Do not repeat a comment across sibling files. Explain once, at the
+  source.
+- Keep: non-obvious reasons, incident guardrails with the trigger and
+  numbers, security and exception rationale, ordering needs, `shortcut:`
+  markers, and any tool-parsed directive.
+- No decorative separators or banners. Use short plain British English.
+- When editing a block, tighten its comments. Do not add to a bloated one.
+
 ## Cluster Access
 
 KEDA SQS scalers use operator IRSA, not workload identity. See
