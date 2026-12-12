@@ -1,7 +1,10 @@
 # Kyverno policy exceptions: fields no policy validates
 
-Date: 2026-12-10. Source: cluster security review, 2026-12-09. Live specs re-checked
-2026-12-10; every entry below matched the live spec.
+Date: 2026-12-10, seccomp notes updated 2026-12-12. Source: cluster security
+review, 2026-12-09. Live specs re-checked 2026-12-10; every entry below matched
+the live spec. The kubelet seccomp default is on for all six nodes since
+2026-12-12. It writes nothing into pod specs, so the seccomp Deny policy still
+needs the profile in the spec.
 
 ## Why this list exists
 
@@ -150,10 +153,14 @@ bundles are added. The pre-delete `longhorn-uninstall` Job is covered by the
 run-as-non-root exception only, so deleting the longhorn app needs read-only
 and seccomp exceptions for it first.
 
-`istio-cni-node-seccomp-profile` is temporary: remove it when RuntimeDefault
-is tested on one node and set through the `istio-cni` chart values. Apart from
-the temporary Longhorn entries in the table above, the other seccomp
-exceptions are standing.
+`istio-cni-node-seccomp-profile` is temporary: remove it once the `istio-cni`
+chart values set seccompProfile RuntimeDefault, the pods have rolled and they
+are healthy. Apart from the temporary Longhorn entries in the table above, the
+other seccomp exceptions are standing, for different reasons: falco runs an
+explicit Unconfined profile, longhorn-csi-plugin, instance-manager,
+engine-image, longhorn-manager and ts-gateway have privileged main containers
+that ignore the profile, and ztunnel has no chart setting for a profile and gets
+RuntimeDefault from the kubelet default.
 
 Every other per-field exception is standing: the workload needs root, a
 writable root filesystem or an Unconfined profile for its function.
