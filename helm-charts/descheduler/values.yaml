@@ -7,7 +7,7 @@ descheduler:
       type: RuntimeDefault
   image:
     repository: dhi.io/descheduler
-    tag: 0.37.0@sha256:22c4baa4dd6cfae1d1c97ad27869de647e72c175b92a4e2f6e86e155c6c1a3df
+    tag: 0.37.0@sha256:d2c95be11073b4925adf486258957774b3666587c7ebb45dcab80c5cc238ecfb
   kind: Deployment
   resources:
     # KRR 2026-07-05: live peak ~100Mi working set; 256Mi request was never approached.
