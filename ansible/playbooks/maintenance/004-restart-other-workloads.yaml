@@ -11,14 +11,11 @@
       delay: 10
       until: namespaces.rc == 0
 
-    # One namespace at a time: restart, then wait. Restarting every namespace
-    # at once lets the scheduler stack LUKS-backed pods (jellyfin, zot)
-    # on one node. Each LUKS unlock costs ~65MiB in longhorn-csi-plugin, and the
-    # mount storm OOMKilled it on raspberrypi-01 (2026-11-27, exit 137 at the
-    # 4Gi limit, node at 99% CPU). A stuck rollout must not block the
-    # remaining namespaces. The wait is 15m because the model server needs
-    # about 8m to load its model (its startup probe allows 18m); a 5m wait
-    # reported a healthy rollout as stuck (2026-11-27).
+    # One namespace at a time. All at once stacked LUKS-backed pods (jellyfin,
+    # zot) on one node; each unlock costs ~65MiB in longhorn-csi-plugin, which
+    # OOMKilled it on raspberrypi-01 (2026-11-27, exit 137 at 4Gi, 99% CPU).
+    # A stuck rollout must not block the rest. 15m wait: the model server
+    # loads in ~8m (startup probe 18m), and 5m flagged a healthy rollout.
     - name: Restart deployments and statefulsets in other namespaces, one at a time
       shell: |
         kubectl rollout restart deployments,statefulsets -n {{ item }} &&
@@ -33,8 +30,7 @@
       set_fact:
         stuck_workload_namespaces: "{{ deploy_sts_rollout_result.results | selectattr('rc', 'defined') | selectattr('rc', 'ne', 0) | map(attribute='item') | list }}"
 
-    # This is the last play of the restart chain, so it carries the one
-    # failure for every play.
+    # Last play of the restart chain: it carries the failure for every play.
     - name: Fail if any rollout did not complete
       fail:
         msg: >-

@@ -1,11 +1,9 @@
 #!/bin/bash
 
-# Source common library
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/common.sh"
 
-# Configuration
 CHARTS_DIR="${1:-./helm-charts}"
 JOBS="${2:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 PARALLEL="${3:-true}"
@@ -14,12 +12,10 @@ RETRY_DELAY_SECONDS="${RETRY_DELAY_SECONDS:-2}"
 TEMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/helm-update.XXXXXX")
 RESULTS_FILE="${TEMP_DIR}/results"
 
-# Check if helm is installed
 if ! command_exists helm; then
     exit_with_error "Helm is not installed or not in PATH"
 fi
 
-# Check if charts directory exists
 if ! directory_exists "$CHARTS_DIR"; then
     exit_with_error "Charts directory '$CHARTS_DIR' does not exist"
 fi
@@ -97,7 +93,6 @@ cleanup() {
 
 trap cleanup EXIT
 
-# Find all Chart.yaml files
 chart_files=()
 while IFS= read -r -d '' chart; do
     chart_files+=("$chart")
@@ -108,12 +103,10 @@ if [ "${#chart_files[@]}" -eq 0 ]; then
     exit 0
 fi
 
-# Count total charts
 total_charts=${#chart_files[@]}
 log_success "Found $total_charts chart(s) to update"
 echo ""
 
-# Initialize counters
 success_count=0
 failure_count=0
 
@@ -161,7 +154,6 @@ count_results() {
     fi
 }
 
-# Function to update a single chart (works for both sequential and parallel)
 update_chart() {
     local chart="$1"
     local display_index="${2:-}"
@@ -178,8 +170,7 @@ update_chart() {
     chart_name=$(basename "$chart_dir")
 
     while true; do
-        # Retry transient repository and download failures instead of failing
-        # the full run on a single connection reset.
+        # Retry transient repository and download failures.
         helm_output=$(helm dependency update --skip-refresh "$chart_dir" 2>&1)
         helm_exit_code=$?
 
@@ -212,11 +203,9 @@ update_chart() {
     echo -e "${progress_prefix}$result_msg"
 }
 
-# Process charts
-# Temporarily disable exit on error for chart processing
+# Count chart failures instead of exiting on the first one.
 set +e
 
-# Initialize results file for all modes
 rm -f "$RESULTS_FILE"
 
 if [ "$PARALLEL" = "true" ]; then
@@ -234,7 +223,6 @@ else
     done
 fi
 
-# Re-enable exit on error
 set -e
 
 count_results

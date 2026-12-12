@@ -94,11 +94,9 @@ EOT
     local.needs_cloudflare ? "provider \"cloudflare\" {}" : "",
     # Credentials: GITHUB_TOKEN
     local.needs_github ? "provider \"github\" {}" : "",
-    # Credentials: TAILSCALE_OAUTH_CLIENT_ID, TAILSCALE_OAUTH_CLIENT_SECRET
-    # (TAILSCALE_TAILNET optional; defaults to the credential's own tailnet)
+    # Credentials: TAILSCALE_OAUTH_CLIENT_ID, TAILSCALE_OAUTH_CLIENT_SECRET, optional TAILSCALE_TAILNET
     local.needs_tailscale ? "provider \"tailscale\" {}" : "",
-    # Credentials: UNIFI_USERNAME, UNIFI_PASSWORD. The controller URL is not a
-    # credential -- it comes from tfconfig (unifi.controller.api_url) below, not env.
+    # Credentials: UNIFI_USERNAME, UNIFI_PASSWORD. The URL comes from tfconfig.
     local.needs_unifi ? <<-EOT
 provider "unifi" {
   api_url = "${local.unifi_api_url}"
@@ -108,13 +106,11 @@ EOT
   ]))
 }
 
-# Configure Terragrunt to use OpenTofu instead of Terraform
 terraform_binary = "tofu"
 
-# Provider credentials are read from the process environment (see documentation/secrets.md).
-# Do not interpolate secrets into this generate block -- they would land in
-# .terragrunt-cache. tfconfig-sourced non-secret config (e.g. unifi.controller.api_url)
-# is the one exception; it is not credential material.
+# Credentials come from the environment (see documentation/secrets.md). Never
+# interpolate secrets here: they would land in .terragrunt-cache. Non-secret
+# tfconfig values such as unifi.controller.api_url are fine.
 generate "provider" {
   path      = "provider.tf"
   if_exists = "overwrite"

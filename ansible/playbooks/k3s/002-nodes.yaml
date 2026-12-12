@@ -44,9 +44,7 @@
       run_once: true
 
     - name: Configure kube-scheduler to spread via LeastAllocated
-      # LeastAllocated is the kube-scheduler default. It prefers the node
-      # with the most free CPU and memory. MostAllocated packs onto the
-      # fullest node. See documentation/gotcha.md.
+      # Spread onto the node with most free CPU and memory. See documentation/gotcha.md.
       copy:
         dest: /etc/rancher/k3s/scheduler-config.yaml
         content: |
@@ -80,16 +78,12 @@
       when: "'master' in group_names"
 
     - name: Install k3s on master nodes with LB_API_SERVER_IP
-      # Enable anonymous authentication
-      # https://stackoverflow.com/questions/74603633/k3s-allow-unauthenticated-access-to-oidc-endpoints
-      # All API server arguments need to be passed using the `kube-apiserver-arg` flag
-      # https://docs.k3s.io/cli/server#customized-flags-for-kubernetes-processes
-      # https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/
-      # https://github.com/aws/amazon-eks-pod-identity-webhook/blob/master/SELF_HOSTED_SETUP.md
-      # INSTALL_K3S_VERSION pins each master to the version master 1 runs, as the
-      # worker install does. Without it the stable channel upgrades the control
-      # plane (v1.36 to v1.37 on 2026-11-28). The installer restarts k3s when the
-      # unit changes, so run this with --limit, one master at a time, to keep etcd quorum.
+      # Anonymous auth exposes the OIDC endpoints unauthenticated, for the self-hosted
+      # EKS pod identity webhook: https://github.com/aws/amazon-eks-pod-identity-webhook/blob/master/SELF_HOSTED_SETUP.md
+      # INSTALL_K3S_VERSION pins masters to master 1's version, else the stable
+      # channel upgrades the control plane (v1.36 to v1.37 on 2026-11-28).
+      # The installer restarts k3s when the unit changes, so run with --limit,
+      # one master at a time, to keep etcd quorum.
       shell: |
         curl -sfL https://get.k3s.io | \
           INSTALL_K3S_VERSION={{ hostvars['localhost']['k3s_release_version'] }} \

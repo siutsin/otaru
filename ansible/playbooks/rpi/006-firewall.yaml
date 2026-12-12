@@ -33,9 +33,7 @@
 # | 4784 | UDP   | `firewall_bfd_peers`     | optional BFD echo |
 # | 7784 | UDP   | `firewall_bfd_peers`     | optional BFD multi-hop |
 #
-# This playbook is intentionally repetitive. The rule blocks are grouped by
-# purpose so the reason for each open port is visible without decoding a large
-# data structure.
+# Intentionally repetitive: one task per port keeps each reason visible.
 - hosts: k3s_cluster
   become: true
   gather_facts: false
@@ -45,14 +43,12 @@
     firewall_pod_cidr: 10.42.0.0/16
     firewall_local_network_cidr: 192.168.0.0/16
 
-    # Non-node admin/client networks. UniFi Teleport is included because it is
-    # used as an admin path. Keep the node subnet separate so rules that already
-    # allow `firewall_node_cidr` do not duplicate it.
+    # Non-node admin networks. The node subnet stays separate to avoid duplicate rules.
     firewall_admin_cidrs:
       - 192.168.2.0/24  # UniFi Teleport
       - 192.168.4.0/24
 
-    # SSH and LUKS unlock should work from both admin clients and the node LAN.
+    # SSH and LUKS unlock from admin clients and the node LAN.
     firewall_management_cidrs: "{{ firewall_admin_cidrs + [firewall_node_cidr] }}"
 
     # default/kubernetes Service LoadBalancer VIP for the k3s API server.
@@ -68,24 +64,14 @@
     - include_tasks: pre_tasks/wait-for-ssh.yaml
 
   tasks:
-    ###########################################################################
     # Base UFW setup
-    ###########################################################################
-
     - name: Install UFW
       apt:
         name: ufw
         state: present
 
-    ###########################################################################
     # Management access
-    ###########################################################################
-
     - name: Allow SSH from management networks
-      # Examples:
-      # - ufw allow proto tcp from 192.168.2.0/24 to any port 22
-      # - ufw allow proto tcp from 192.168.4.0/24 to any port 22
-      # - ufw allow proto tcp from 192.168.10.0/24 to any port 22
       command: >-
         ufw allow proto tcp from {{ item }} to any port 22
         comment "SSH administration"
@@ -94,10 +80,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_ssh_result.stdout"
 
     - name: Allow LUKS unlock port from management networks on encrypted-root nodes
-      # Examples:
-      # - ufw allow proto tcp from 192.168.2.0/24 to any port 1024
-      # - ufw allow proto tcp from 192.168.4.0/24 to any port 1024
-      # - ufw allow proto tcp from 192.168.10.0/24 to any port 1024
       command: >-
         ufw allow proto tcp from {{ item }} to any port 1024
         comment "LUKS dropbear unlock"
@@ -106,13 +88,8 @@
       register: firewall_allow_luks_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_luks_result.stdout"
 
-    ###########################################################################
     # Common traffic on every k3s node
-    ###########################################################################
-
     - name: Allow flannel WireGuard between nodes
-      # Example:
-      # ufw allow proto udp from 192.168.10.0/24 to any port 51820
       command: >-
         ufw allow proto udp from {{ firewall_node_cidr }} to any port 51820
         comment "flannel wireguard-native"
@@ -120,8 +97,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_flannel_result.stdout"
 
     - name: Allow MetalLB memberlist TCP between nodes
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 7946
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 7946
         comment "MetalLB memberlist TCP"
@@ -129,8 +104,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_metallb_tcp_result.stdout"
 
     - name: Allow MetalLB memberlist UDP between nodes
-      # Example:
-      # ufw allow proto udp from 192.168.10.0/24 to any port 7946
       command: >-
         ufw allow proto udp from {{ firewall_node_cidr }} to any port 7946
         comment "MetalLB memberlist UDP"
@@ -138,8 +111,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_metallb_udp_result.stdout"
 
     - name: Allow avahi/mDNS from local LANs
-      # Example:
-      # ufw allow proto udp from 192.168.0.0/16 to any port 5353
       command: >-
         ufw allow proto udp from {{ firewall_local_network_cidr }} to any port 5353
         comment "avahi mDNS from local LANs"
@@ -147,8 +118,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_mdns_result.stdout"
 
     - name: Allow kubelet from node subnet
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 10250
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 10250
         comment "kubelet from nodes"
@@ -156,8 +125,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_kubelet_nodes_result.stdout"
 
     - name: Allow kubelet from pod CIDR
-      # Example:
-      # ufw allow proto tcp from 10.42.0.0/16 to any port 10250
       command: >-
         ufw allow proto tcp from {{ firewall_pod_cidr }} to any port 10250
         comment "kubelet from pods"
@@ -165,8 +132,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_kubelet_pods_result.stdout"
 
     - name: Allow node-exporter from node subnet
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 9100
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 9100
         comment "node-exporter from nodes"
@@ -174,8 +139,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_node_exporter_nodes_result.stdout"
 
     - name: Allow node-exporter from pod CIDR
-      # Example:
-      # ufw allow proto tcp from 10.42.0.0/16 to any port 9100
       command: >-
         ufw allow proto tcp from {{ firewall_pod_cidr }} to any port 9100
         comment "node-exporter from pods"
@@ -183,8 +146,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_node_exporter_pods_result.stdout"
 
     - name: Allow MetalLB speaker metrics from node subnet
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 9120
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 9120
         comment "MetalLB speaker metrics from nodes"
@@ -192,8 +153,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_speaker_metrics_nodes_result.stdout"
 
     - name: Allow MetalLB speaker metrics from pod CIDR
-      # Example:
-      # ufw allow proto tcp from 10.42.0.0/16 to any port 9120
       command: >-
         ufw allow proto tcp from {{ firewall_pod_cidr }} to any port 9120
         comment "MetalLB speaker metrics from pods"
@@ -201,8 +160,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_speaker_metrics_pods_result.stdout"
 
     - name: Allow frr-k8s metrics from node subnet
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 9140
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 9140
         comment "frr-k8s metrics from nodes"
@@ -210,8 +167,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_frr_k8s_metrics_nodes_result.stdout"
 
     - name: Allow frr-k8s metrics from pod CIDR
-      # Example:
-      # ufw allow proto tcp from 10.42.0.0/16 to any port 9140
       command: >-
         ufw allow proto tcp from {{ firewall_pod_cidr }} to any port 9140
         comment "frr-k8s metrics from pods"
@@ -219,8 +174,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_frr_k8s_metrics_pods_result.stdout"
 
     - name: Allow FRR metrics from node subnet
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 9141
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 9141
         comment "FRR metrics from nodes"
@@ -228,21 +181,14 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_frr_metrics_nodes_result.stdout"
 
     - name: Allow FRR metrics from pod CIDR
-      # Example:
-      # ufw allow proto tcp from 10.42.0.0/16 to any port 9141
       command: >-
         ufw allow proto tcp from {{ firewall_pod_cidr }} to any port 9141
         comment "FRR metrics from pods"
       register: firewall_allow_frr_metrics_pods_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_frr_metrics_pods_result.stdout"
 
-    ###########################################################################
     # Control-plane-only traffic
-    ###########################################################################
-
     - name: Allow Kubernetes API from node subnet on control-plane nodes
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 6443
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 6443
         comment "Kubernetes API from nodes"
@@ -251,8 +197,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_api_nodes_result.stdout"
 
     - name: Allow Kubernetes API from pod CIDR on control-plane nodes
-      # Example:
-      # ufw allow proto tcp from 10.42.0.0/16 to any port 6443
       command: >-
         ufw allow proto tcp from {{ firewall_pod_cidr }} to any port 6443
         comment "Kubernetes API from pods"
@@ -261,9 +205,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_api_pods_result.stdout"
 
     - name: Allow Kubernetes API from admin networks on control-plane nodes
-      # Examples:
-      # ufw allow proto tcp from 192.168.2.0/24 to any port 6443
-      # ufw allow proto tcp from 192.168.4.0/24 to any port 6443
       command: >-
         ufw allow proto tcp from {{ item }} to any port 6443
         comment "Kubernetes API from admin networks"
@@ -273,8 +214,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_api_admin_result.stdout"
 
     - name: Allow etcd client traffic between control-plane nodes
-      # Example:
-      # ufw allow proto tcp from 192.168.10.60 to any port 2379
       command: >-
         ufw allow proto tcp from {{ item }} to any port 2379
         comment "etcd client traffic"
@@ -284,8 +223,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_etcd_client_result.stdout"
 
     - name: Allow etcd peer traffic between control-plane nodes
-      # Example:
-      # ufw allow proto tcp from 192.168.10.60 to any port 2380
       command: >-
         ufw allow proto tcp from {{ item }} to any port 2380
         comment "etcd peer traffic"
@@ -294,13 +231,8 @@
       register: firewall_allow_etcd_peer_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_etcd_peer_result.stdout"
 
-    ###########################################################################
     # Host-networked singleton services
-    ###########################################################################
-
     - name: Allow MetalLB FRR statuscleaner webhook from control-plane nodes
-      # Example:
-      # ufw allow proto tcp from 192.168.10.60 to any port 19443
       command: >-
         ufw allow proto tcp from {{ item }} to any port 19443
         comment "MetalLB FRR statuscleaner webhook"
@@ -308,13 +240,8 @@
       register: firewall_allow_statuscleaner_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_statuscleaner_result.stdout"
 
-    ###########################################################################
     # LoadBalancer VIPs and health checks
-    ###########################################################################
-
     - name: Allow gateway LoadBalancer health check from node subnet
-      # Example:
-      # ufw allow proto tcp from 192.168.10.0/24 to any port 31808
       command: >-
         ufw allow proto tcp from {{ firewall_node_cidr }} to any port 31808
         comment "gateway LoadBalancer health check"
@@ -322,11 +249,7 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_gateway_health_nodes_result.stdout"
 
     - name: Allow routed k3s API LoadBalancer VIP traffic from admin networks
-      # Examples:
-      # - ufw route allow proto tcp from 192.168.2.0/24 to 192.168.10.50 port 443
-      # - ufw route allow proto tcp from 192.168.4.0/24 to 192.168.10.50 port 443
-      # Routed default remains allow for CNI and Longhorn forwarding; enforce
-      # strict pre-DNAT VIP source filtering upstream if required.
+      # Not a strict pre-DNAT source filter while routed default is allow.
       command: >-
         ufw route allow proto tcp from {{ item }} to {{ firewall_k3s_api_lb_ip }}
         port 443 comment "k3s API LoadBalancer VIP from admin networks"
@@ -335,8 +258,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_api_vip_route_result.stdout"
 
     - name: Allow routed gateway HTTPS VIP traffic from anywhere
-      # Example:
-      # ufw route allow proto tcp from any to 192.168.10.51 port 443
       command: >-
         ufw route allow proto tcp from any to {{ firewall_gateway_lb_ip }}
         port 443 comment "gateway HTTPS VIP"
@@ -344,8 +265,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_gateway_https_route_result.stdout"
 
     - name: Allow routed gateway DNS TCP VIP traffic from anywhere
-      # Example:
-      # ufw route allow proto tcp from any to 192.168.10.51 port 53
       command: >-
         ufw route allow proto tcp from any to {{ firewall_gateway_lb_ip }}
         port 53 comment "gateway DNS TCP VIP"
@@ -353,8 +272,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_gateway_dns_tcp_route_result.stdout"
 
     - name: Allow routed gateway DNS UDP VIP traffic from anywhere
-      # Example:
-      # ufw route allow proto udp from any to 192.168.10.51 port 53
       command: >-
         ufw route allow proto udp from any to {{ firewall_gateway_lb_ip }}
         port 53 comment "gateway DNS UDP VIP"
@@ -362,21 +279,14 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_gateway_dns_udp_route_result.stdout"
 
     - name: Allow routed Home Assistant Shelly CoAP UDP VIP traffic from anywhere
-      # Example:
-      # ufw route allow proto udp from any to 192.168.10.51 port 5683
       command: >-
         ufw route allow proto udp from any to {{ firewall_gateway_lb_ip }}
         port 5683 comment "Home Assistant Shelly CoAP UDP VIP"
       register: firewall_allow_gateway_coap_route_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_gateway_coap_route_result.stdout"
 
-    ###########################################################################
     # Optional BFD peers
-    ###########################################################################
-
     - name: Allow optional BFD control port from configured peers
-      # Example when firewall_bfd_peers contains 192.168.10.10:
-      # ufw allow proto udp from 192.168.10.10 to any port 3784
       command: >-
         ufw allow proto udp from {{ item }} to any port 3784
         comment "optional BFD control peer"
@@ -386,8 +296,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_bfd_control_result.stdout"
 
     - name: Allow optional BFD echo port from configured peers
-      # Example when firewall_bfd_peers contains 192.168.10.10:
-      # ufw allow proto udp from 192.168.10.10 to any port 4784
       command: >-
         ufw allow proto udp from {{ item }} to any port 4784
         comment "optional BFD echo peer"
@@ -397,8 +305,6 @@
       changed_when: "'Skipping adding existing rule' not in firewall_allow_bfd_echo_result.stdout"
 
     - name: Allow optional BFD multi-hop port from configured peers
-      # Example when firewall_bfd_peers contains 192.168.10.10:
-      # ufw allow proto udp from 192.168.10.10 to any port 7784
       command: >-
         ufw allow proto udp from {{ item }} to any port 7784
         comment "optional BFD multi-hop peer"
@@ -407,10 +313,7 @@
       register: firewall_allow_bfd_multihop_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_bfd_multihop_result.stdout"
 
-    ###########################################################################
     # Prune legacy broad rules
-    ###########################################################################
-
     - name: Read UFW added rules before pruning broad rules
       command: ufw show added
       register: firewall_added_rules_before_prune
@@ -447,192 +350,144 @@
       changed_when: false
 
     - name: Remove broad SSH rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 22/tcp
       command: ufw delete allow 22/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 22/tcp( |$)')
       register: firewall_delete_broad_ssh_result
       changed_when: firewall_delete_broad_ssh_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad LUKS unlock rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 1024/tcp
       command: ufw delete allow 1024/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 1024/tcp( |$)')
       register: firewall_delete_broad_luks_result
       changed_when: firewall_delete_broad_luks_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad etcd client rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 2379/tcp
       command: ufw delete allow 2379/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 2379/tcp( |$)')
       register: firewall_delete_broad_etcd_client_result
       changed_when: firewall_delete_broad_etcd_client_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad etcd peer rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 2380/tcp
       command: ufw delete allow 2380/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 2380/tcp( |$)')
       register: firewall_delete_broad_etcd_peer_result
       changed_when: firewall_delete_broad_etcd_peer_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad Kubernetes API rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 6443/tcp
       command: ufw delete allow 6443/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 6443/tcp( |$)')
       register: firewall_delete_broad_api_result
       changed_when: firewall_delete_broad_api_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad flannel WireGuard rule after scoped replacement exists
-      # Example:
-      # ufw delete allow 51820/udp
       command: ufw delete allow 51820/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 51820/udp( |$)')
       register: firewall_delete_broad_flannel_result
       changed_when: firewall_delete_broad_flannel_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad MetalLB memberlist TCP rule after scoped replacement exists
-      # Example:
-      # ufw delete allow 7946/tcp
       command: ufw delete allow 7946/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 7946/tcp( |$)')
       register: firewall_delete_broad_metallb_tcp_result
       changed_when: firewall_delete_broad_metallb_tcp_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad MetalLB memberlist UDP rule after scoped replacement exists
-      # Example:
-      # ufw delete allow 7946/udp
       command: ufw delete allow 7946/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 7946/udp( |$)')
       register: firewall_delete_broad_metallb_udp_result
       changed_when: firewall_delete_broad_metallb_udp_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad node-exporter rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 9100/tcp
       command: ufw delete allow 9100/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 9100/tcp( |$)')
       register: firewall_delete_broad_node_exporter_result
       changed_when: firewall_delete_broad_node_exporter_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad MetalLB speaker metrics rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 9120/tcp
       command: ufw delete allow 9120/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 9120/tcp( |$)')
       register: firewall_delete_broad_speaker_metrics_result
       changed_when: firewall_delete_broad_speaker_metrics_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad frr-k8s metrics rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 9140/tcp
       command: ufw delete allow 9140/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 9140/tcp( |$)')
       register: firewall_delete_broad_frr_k8s_metrics_result
       changed_when: firewall_delete_broad_frr_k8s_metrics_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad FRR metrics rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 9141/tcp
       command: ufw delete allow 9141/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 9141/tcp( |$)')
       register: firewall_delete_broad_frr_metrics_result
       changed_when: firewall_delete_broad_frr_metrics_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad kubelet rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 10250/tcp
       command: ufw delete allow 10250/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 10250/tcp( |$)')
       register: firewall_delete_broad_kubelet_result
       changed_when: firewall_delete_broad_kubelet_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad statuscleaner webhook rule after scoped replacement exists
-      # Example:
-      # ufw delete allow 19443/tcp
       command: ufw delete allow 19443/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 19443/tcp( |$)')
       register: firewall_delete_broad_statuscleaner_result
       changed_when: firewall_delete_broad_statuscleaner_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad gateway health check rule after scoped replacement exists
-      # Example:
-      # ufw delete allow 31808/tcp
       command: ufw delete allow 31808/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 31808/tcp( |$)')
       register: firewall_delete_broad_gateway_health_result
       changed_when: firewall_delete_broad_gateway_health_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad gateway DNS TCP host rule after routed replacement exists
-      # Example:
-      # ufw delete allow 53/tcp
       command: ufw delete allow 53/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 53/tcp( |$)')
       register: firewall_delete_broad_gateway_dns_tcp_result
       changed_when: firewall_delete_broad_gateway_dns_tcp_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad gateway DNS UDP host rule after routed replacement exists
-      # Example:
-      # ufw delete allow 53/udp
       command: ufw delete allow 53/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 53/udp( |$)')
       register: firewall_delete_broad_gateway_dns_udp_result
       changed_when: firewall_delete_broad_gateway_dns_udp_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad gateway HTTP host rule after routed replacement exists
-      # Example:
-      # ufw delete allow 80/tcp
       command: ufw delete allow 80/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 80/tcp( |$)')
       register: firewall_delete_broad_gateway_http_result
       changed_when: firewall_delete_broad_gateway_http_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad gateway HTTPS host rule after routed replacement exists
-      # Example:
-      # ufw delete allow 443/tcp
       command: ufw delete allow 443/tcp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 443/tcp( |$)')
       register: firewall_delete_broad_gateway_https_result
       changed_when: firewall_delete_broad_gateway_https_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad Home Assistant Shelly CoAP host rule after routed replacement exists
-      # Example:
-      # ufw delete allow 5683/udp
       command: ufw delete allow 5683/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 5683/udp( |$)')
       register: firewall_delete_broad_gateway_coap_result
       changed_when: firewall_delete_broad_gateway_coap_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad BFD control rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 3784/udp
       command: ufw delete allow 3784/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 3784/udp( |$)')
       register: firewall_delete_broad_bfd_control_result
       changed_when: firewall_delete_broad_bfd_control_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad BFD echo rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 4784/udp
       command: ufw delete allow 4784/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 4784/udp( |$)')
       register: firewall_delete_broad_bfd_echo_result
       changed_when: firewall_delete_broad_bfd_echo_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad BFD multi-hop rule after scoped replacements exist
-      # Example:
-      # ufw delete allow 7784/udp
       command: ufw delete allow 7784/udp
       when: firewall_added_rules_before_prune.stdout is search('(?m)^ufw allow 7784/udp( |$)')
       register: firewall_delete_broad_bfd_multihop_result
       changed_when: firewall_delete_broad_bfd_multihop_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove stale BFD control peers
-      # Example when 192.168.10.10 was removed from firewall_bfd_peers:
-      # ufw delete allow proto udp from 192.168.10.10 to any port 3784
       command: >-
         ufw delete allow proto udp from {{ item }} to any port 3784
       loop: "{{ firewall_stale_bfd_control_peers }}"
@@ -640,8 +495,6 @@
       changed_when: firewall_delete_stale_bfd_control_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove stale BFD echo peers
-      # Example when 192.168.10.10 was removed from firewall_bfd_peers:
-      # ufw delete allow proto udp from 192.168.10.10 to any port 4784
       command: >-
         ufw delete allow proto udp from {{ item }} to any port 4784
       loop: "{{ firewall_stale_bfd_echo_peers }}"
@@ -649,8 +502,6 @@
       changed_when: firewall_delete_stale_bfd_echo_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove stale BFD multi-hop peers
-      # Example when 192.168.10.10 was removed from firewall_bfd_peers:
-      # ufw delete allow proto udp from 192.168.10.10 to any port 7784
       command: >-
         ufw delete allow proto udp from {{ item }} to any port 7784
       loop: "{{ firewall_stale_bfd_multihop_peers }}"
@@ -658,8 +509,6 @@
       changed_when: firewall_delete_stale_bfd_multihop_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove broad routed k3s API VIP rule after scoped replacement exists
-      # Example:
-      # ufw route delete allow proto tcp from any to 192.168.10.50 port 443
       command: >-
         ufw route delete allow proto tcp from any to {{ firewall_k3s_api_lb_ip }}
         port 443
@@ -673,8 +522,6 @@
       changed_when: firewall_delete_broad_api_vip_route_result.stdout is search(firewall_rule_delete_changed_pattern)
 
     - name: Remove routed gateway HTTP VIP rule after cleartext listener removal
-      # Example:
-      # ufw route delete allow proto tcp from any to 192.168.10.51 port 80
       command: >-
         ufw route delete allow proto tcp from any to {{ firewall_gateway_lb_ip }}
         port 80
@@ -687,10 +534,7 @@
       register: firewall_delete_gateway_http_vip_route_result
       changed_when: firewall_delete_gateway_http_vip_route_result.stdout is search(firewall_rule_delete_changed_pattern)
 
-    ###########################################################################
     # Final defaults and enablement
-    ###########################################################################
-
     - name: Read UFW default incoming policy
       command: grep '^DEFAULT_INPUT_POLICY=' /etc/default/ufw
       register: firewall_default_incoming_policy_result
@@ -698,8 +542,6 @@
       failed_when: firewall_default_incoming_policy_result.rc not in [0, 1]
 
     - name: Set UFW default incoming policy
-      # Example:
-      # ufw default deny incoming
       command: ufw default deny incoming
       when: firewall_default_incoming_policy_result.stdout is not search('DEFAULT_INPUT_POLICY="?DROP"?')
       register: firewall_default_incoming_result
@@ -712,8 +554,6 @@
       failed_when: firewall_default_outgoing_policy_result.rc not in [0, 1]
 
     - name: Set UFW default outgoing policy
-      # Example:
-      # ufw default allow outgoing
       command: ufw default allow outgoing
       when: firewall_default_outgoing_policy_result.stdout is not search('DEFAULT_OUTPUT_POLICY="?ACCEPT"?')
       register: firewall_default_outgoing_result
@@ -726,11 +566,7 @@
       failed_when: firewall_default_forward_policy_result.rc not in [0, 1]
 
     - name: Set UFW default routed policy for Kubernetes pod networking
-      # Example:
-      # ufw default allow routed
-      # Keep routed traffic allowed for CNI and Longhorn pod/service forwarding.
-      # Host INPUT remains denied by default. UFW route rules are not a closed
-      # allowlist while routed default is allow.
+      # CNI and Longhorn forwarding need routed allow. Host INPUT stays denied.
       command: ufw default allow routed
       when: firewall_default_forward_policy_result.stdout is not search('DEFAULT_FORWARD_POLICY="?ACCEPT"?')
       register: firewall_default_routed_result
@@ -743,8 +579,6 @@
       failed_when: firewall_log_level_result.rc not in [0, 1]
 
     - name: Enable low-volume UFW logging
-      # Example:
-      # ufw logging low
       command: ufw logging low
       when: firewall_log_level_result.stdout != 'LOGLEVEL=low'
       register: firewall_logging_result
@@ -756,8 +590,6 @@
       changed_when: false
 
     - name: Enable UFW when inactive
-      # Example:
-      # ufw --force enable
       command: ufw --force enable
       when: "'Status: active' not in firewall_status_before_enable.stdout"
       register: firewall_enable_result

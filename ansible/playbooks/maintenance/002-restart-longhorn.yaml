@@ -3,11 +3,9 @@
   connection: local
 
   tasks:
-    # The chart sets longhorn-manager to maxUnavailable 100%, which suits
-    # upgrades but restarts every manager at once. They then race on shared
-    # Settings at start ("the object has been modified") and the CSI plugin
-    # loses its manager mid-start. Replace managers one node at a time and
-    # wait for each. A failure here must not stop the later steps.
+    # The chart's maxUnavailable 100% restarts every manager at once; they race
+    # on shared Settings and the CSI plugin loses its manager mid-start. So
+    # replace managers one node at a time. A failure must not stop later steps.
     - name: Restart longhorn-manager pods one at a time
       shell: |
         for pod in $(kubectl get pods -n longhorn-system -l app=longhorn-manager -o name); do
@@ -56,8 +54,7 @@
       delay: 10
       until: deploy_rollout_result.rc == 0
 
-    # Completed Longhorn hook or cron pods can share the broad chart label.
-    # Wait only for the long-running components this task cares about.
+    # Completed hook or cron pods share the chart label, so wait on named components.
     - name: Wait for pods in longhorn-system to be running - longhorn-driver-deployer, longhorn-manager, longhorn-ui
       command: kubectl wait --for=condition=Ready pods -n longhorn-system --timeout=5m -l 'app in (longhorn-driver-deployer,longhorn-manager,longhorn-ui)'
       changed_when: false

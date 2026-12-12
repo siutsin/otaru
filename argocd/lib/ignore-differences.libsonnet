@@ -1,7 +1,5 @@
-// ignoreDifferences sets for the applications in manifest.jsonnet.
-// Each entry hides a named divergence between the rendered manifest and
-// the live object: fields the API, a controller or an operator defaults
-// or writes after apply, which never appear in the rendered manifest.
+// ignoreDifferences for manifest.jsonnet: fields the API, a controller or an
+// operator defaults or writes after apply, absent from the rendered manifest.
 
 local divisorJqPath = '.spec.template.spec.containers[].env[].valueFrom.resourceFieldRef.divisor';
 
@@ -71,10 +69,9 @@ local alertmanagerSsaDefaults = [{ group: 'apps', kind: 'StatefulSet', name: 'mo
   '.spec.volumeClaimTemplates[]?.spec.volumeMode',
 ] }];
 
-// zot subchart + ServerSideApply: kube defaults, the null pod-template
-// annotations and the reloader env entry differ from the rendered manifest.
-// The workload takes its whole config from the mounted Secret, so the only
-// env entry is the one reloader injects.
+// zot subchart + ServerSideApply: kube defaults, null pod-template annotations
+// and the reloader env entry differ. Config comes from the mounted Secret, so
+// reloader's is the only env entry.
 local zotStatefulsetSsaDefaults = [{ group: 'apps', kind: 'StatefulSet', name: 'zot', namespace: 'zot', jqPathExpressions: [
   '.spec.persistentVolumeClaimRetentionPolicy',
   '.spec.podManagementPolicy',
@@ -120,8 +117,7 @@ local cnpgClusterOperatorDefaults = [{ group: 'postgresql.cnpg.io', kind: 'Clust
 {
   cnpgClusterOperatorDefaults: cnpgClusterOperatorDefaults,
 
-  // Per-application sets, grouped by the domain of the application list
-  // that uses them.
+  // Grouped by the application list domain that uses them.
   entries: {
     bootstrap: {
       metallb: crdConversionCABundle('bgppeers.metallb.io'),

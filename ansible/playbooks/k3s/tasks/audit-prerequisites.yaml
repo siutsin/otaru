@@ -1,9 +1,6 @@
 ---
-# Files the apiserver needs before it starts with the audit flags. Included by
-# 000-init-cluster.yaml and 002-nodes.yaml ahead of the k3s install, and by
-# 006-audit-logging.yaml. The audit flags live in the k3s service unit
-# (--kube-apiserver-arg), written by the install playbooks. A flag that points
-# at a missing policy file stops the apiserver from starting.
+# Files the audit flags need. Run before the k3s install: an audit flag that
+# points at a missing policy file stops the apiserver from starting.
 - name: Copy the audit policy
   copy:
     dest: /etc/rancher/k3s/audit-policy.yaml

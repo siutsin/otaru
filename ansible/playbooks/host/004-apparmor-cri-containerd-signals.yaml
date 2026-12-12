@@ -3,21 +3,15 @@
   become: true
   gather_facts: true
 
-  # On Ubuntu 26.04, container processes carry the containerd default
-  # profile stacked with unconfined
-  # (cri-containerd.apparmor.d//&unconfined). The stock profile only allows
-  # signals to the plain label, so same-label signals are denied. On the
-  # affected node the denials ran to hundreds in minutes, and two database
-  # replicas sat in recovery for hours at the same time.
-  #
-  # containerd only generates its default profile when none with that name
-  # is loaded, so shipping the stock profile plus one stacked-label signal
-  # rule in /etc/apparmor.d is enough. The gate is the OS release, not a
-  # hostname. Drop this play and its file when this OS line stops stacking
-  # the label, or when the upstream template gains a stacked-label rule.
-  # Until then, re-check the shipped copy against the stock template on
-  # every k3s or containerd upgrade: this file shadows the stock text a
-  # new version would generate.
+  # Ubuntu 26.04 stacks the containerd profile with unconfined
+  # (cri-containerd.apparmor.d//&unconfined), and the stock profile denies
+  # same-label signals to it. This caused hundreds of denials in minutes and
+  # two database replicas stuck in recovery for hours.
+  # containerd only generates its profile when none is loaded, so we ship the
+  # stock profile plus one stacked-label rule, gated on OS release.
+  # Drop this when the OS stops stacking or upstream adds the rule. Until then,
+  # re-check the copy against the stock template on every k3s or containerd
+  # upgrade, as it shadows what a new version would generate.
   tasks:
     - name: Install the CRI AppArmor profile with the stacked-label signal rule
       copy:

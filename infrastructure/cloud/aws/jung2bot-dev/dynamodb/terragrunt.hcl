@@ -6,10 +6,8 @@ terraform {
   source = "${get_parent_terragrunt_dir()}//modules/aws-dynamodb"
 }
 
-# Provisioned, like prod, so dev can exercise onScaleUp. That calls UpdateTable
-# with a provisioned throughput, which DynamoDB rejects on an on-demand table.
-# Capacity stays at the module minimum of 1, inside the always-free allowance,
-# with a ceiling of 10 so autoscaling can return the table to 1 afterwards.
+# Provisioned like prod so dev can test onScaleUp (UpdateTable fails on
+# on-demand). Minimum 1 stays in the free tier; maximum 10 lets it scale back.
 inputs = {
   tables = {
     chatIds = {

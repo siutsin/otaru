@@ -2,9 +2,7 @@
 - hosts: rpi5
   become: true
 
-  # Apply brcmfmac module options to fix Wi-Fi association failures on RPi5.
-  # Disables firmware-assisted roaming and firmware-side SAE/SWSUP so that
-  # wpa_supplicant handles authentication in WPA2 mode.
+  # Fix RPi5 Wi-Fi association failures: let wpa_supplicant handle WPA2 auth.
   # See documentation/gotcha.md - RPi5 Wi-Fi Stuck in Association Loop.
   tasks:
     - name: Configure brcmfmac module options
