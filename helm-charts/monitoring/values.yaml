@@ -2,12 +2,11 @@ name: monitoring
 namespace: monitoring
 
 vpa:
-  # 2026-09-23: recommendations only (updateMode Off in templates/vpa.yaml).
-  # Stateful monitoring workloads must not be auto-evicted on resize;
-  # recommendations feed the manual sizing PRs.
+  # Recommendations only (updateMode Off): stateful workloads must not be
+  # auto-evicted on resize. Feeds the manual sizing PRs.
   enabled: true
 
-# Longhorn Volume CR for the dynamically provisioned Prometheus PVC (name = bound PV).
+# Longhorn Volume CR for the Prometheus PVC (name = bound PV).
 # Lookup: kubectl -n monitoring get pvc monitoring-prometheus-server -o jsonpath='{.spec.volumeName}'
 prometheusLonghornVolume:
   enabled: true
@@ -64,8 +63,7 @@ prometheus:
       static_configs:
         - targets:
             - monitoring-tempo.monitoring.svc.cluster.local:3200
-    # Endpoints discovery scrapes the pod directly, because the
-    # metrics grant sits on the zot workload, not the Service.
+    # Scrape the pod via endpoints: the metrics grant is on the zot workload, not the Service.
     - job_name: zot
       kubernetes_sd_configs:
         - role: endpoints
@@ -83,16 +81,11 @@ prometheus:
   configmapReload:
     prometheus:
       image:
-        # 2026-11-18: v0.95.2 fixes CVE-2026-78661 / CVE-2026-97045
-        # (x/net 0.61.0 -> 0.62.0; score 7.5, Trivy severity UNKNOWN).
-        # Multi-arch incl. arm64, unlike v0.95.1 (amd64-only). The digest
-        # field is the effective pin (chart renders repository@digest):
-        # it must be the tag's OCI index digest from the registry
-        # (Docker-Content-Digest for the tag, HEAD-verified 200). Any
-        # other digest source can 404 at pull time — the first pin of
-        # this bump did exactly that.
-        # Drop this override once a chart default ships a multi-arch
-        # reloader again.
+        # v0.95.2 fixes CVE-2026-78661 and CVE-2026-97045 and is multi-arch
+        # (v0.95.1 is amd64 only). The digest field is the effective pin and
+        # must be the tag's OCI index digest (Docker-Content-Digest, HEAD 200);
+        # another digest 404'd at pull time. Drop once the chart default is
+        # multi-arch again.
         repository: quay.io/prometheus-operator/prometheus-config-reloader
         tag: v0.95.2@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
         digest: sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
@@ -102,8 +95,7 @@ prometheus:
           memory: 32Mi
           ephemeral-storage: 64Mi
         limits:
-          # 2026-10-10: 30d spike ~41.6Mi vs 45Mi limit (92.4% - OOM risk); limit -> 50Mi (ceil(spike*1.2)).
-          # KRR 2026-10-12: 30d spike ~47.8Mi vs 50Mi limit (95.6% - OOM risk); limit -> 58Mi (ceil(spike*1.2)).
+          # 2026-10-12: 30d spike ~47.8Mi vs 50Mi limit (95.6%, OOM risk); limit -> 58Mi (ceil(spike*1.2)).
           memory: 58Mi
           ephemeral-storage: 64Mi
       containerSecurityContext:
@@ -117,39 +109,20 @@ prometheus:
       tag: 3.16.0@sha256:c21d13e0839a96c805ac4e7f7175f788e29bf83e041dde17c3a9cbb304aa1c0d
     deploymentAnnotations:
       secret.reloader.stakater.com/reload: blackbox-scrape-config
-    # 2026-07-25: no PDB, so the descheduler evicted the sole
-    # prometheus-server replica for HighNodeUtilization ~every 5 min for
-    # over an hour (raspberrypi-03), never loading its TSDB -- live 503s.
-    # Same fix as umami (#2917), home-assistant (#2918), and the
-    # changedetection/teslamate/unifi-mcp bundle (#2919); the
-    # subchart exposes PDB natively.
+    # 2026-07-25: without a PDB the descheduler (HighNodeUtilization) evicted
+    # the sole replica every ~5 min for over an hour; TSDB never loaded, 503s.
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
     resources:
-      # KRR 2026-07-05: live peak ~3.16Gi working set; prior 3Gi bump (#2309) was still ~40Mi short.
-      # KRR 2026-07-22: CPU CRITICAL -- 14d peak only ~155m against the 800m
-      # request (series count grew, not compute cost); reduced to 200m.
-      # KRR 2026-07-22 (reverted): bumped memory to 3840Mi for the WARNING
-      # (14d peak ~3675Mi vs 3264Mi), but no node had that much free
-      # requested-memory (nuc-00, least-committed, had ~3536Mi) --
-      # FailedScheduling took prometheus down. Reverted to 3264Mi; real
-      # headroom deferred to a later cycle.
-      # KRR 2026-07-31: completing the deferred upsize (14d peak ~3730Mi).
-      # Pod had relocated to raspberrypi-00 (~867Mi free, ~466Mi needed)
-      # after overcommit/VPA changes freed headroom. Bumped to 3730Mi.
-      # 2026-09-22: relax req==limit (user-approved). Steady use ~2092Mi;
-      # 2026-09-23: right-size on 30d baseline; request 2652Mi, limit 4335Mi
-      # (limit raised for retention growth).
-      # 2026-10-08: 30d spike ~3974Mi vs 4335Mi limit (91.7% — OOM risk); limit -> 4770Mi (ceil(spike*1.2)).
-      # KRR 2026-10-11: 30d spike ~4202.1Mi vs 4770Mi limit (88.1% — OOM risk, still climbing after the 2026-10-08 bump); limit -> 5043Mi (ceil(spike*1.2)). Request stays 2652Mi.
-      # 2026-10-26: this pod's rollout landed on raspberrypi-01 at the 2652Mi
-      # request and was at ~2.5Gi two minutes later; the node ran out of
-      # memory and the kernel OOM killed a Longhorn process. Request ->
-      # 3683Mi (live VPA lower bound, 3861399057 bytes on 2026-10-26), so
-      # the scheduler must find that much unrequested memory before it
-      # places the pod. Limit -> 5818Mi (30d spike ~4848Mi x 1.2, the repo
-      # sizing rule); the old 5043Mi limit sat at 96% of that spike.
+      # Request below limit is user-approved (2026-09-22).
+      # CPU 200m (2026-07-22): 14d peak ~155m vs the old 800m request.
+      # Guardrail 2026-07-22: a 3840Mi request fit no node (FailedScheduling
+      # took Prometheus down). Check free requested memory before raising it.
+      # 2026-10-26: at the old 2652Mi request the pod landed on raspberrypi-01,
+      # hit ~2.5Gi in two minutes and the node OOM killed a Longhorn process.
+      # Request -> 3683Mi (VPA lower bound) so the scheduler reserves it.
+      # Limit -> 5818Mi (30d spike ~4848Mi x 1.2); old 5043Mi was 96% of it.
       requests:
         cpu: 200m
         memory: 3683Mi
@@ -167,7 +140,7 @@ prometheus:
       labels:
         recurring-job-group.longhorn.io/backup: enabled
         recurring-job-group.longhorn.io/trim: enabled
-    # Live 2026-07-05: ~8.3GiB on disk at 7d retention (~1.2GiB/day). 30d ≈ 36GiB TSDB; 100GB cap matches PVC budget.
+    # ~1.2GiB/day (2026-07-05), so 30d is ~36GiB; 100GB cap matches the PVC.
     retentionSize: 100GB
     retention: 30d
     extraSecretMounts:
@@ -180,9 +153,7 @@ prometheus:
     image:
       repository: dhi.io/alertmanager
       tag: 0.35.1@sha256:4765e67937c5736cb9a5d6745216ccb966107af14d8188b13fe969d37f7fd093
-    # 2026-07-25: no PDB existed, found during a repo-wide audit after
-    # the same gap caused real outages for umami, home-assistant, and
-    # prometheus-server the same day (see documentation/gotcha.md).
+    # PDB guards against descheduler eviction storms (documentation/gotcha.md).
     podDisruptionBudget:
       minAvailable: 1
     resources:
@@ -203,15 +174,12 @@ prometheus:
       size: 1Gi
     config:
       enabled: false
-    # 2026-09-30: alertmanager subchart 2.0.0 (prometheus chart 29.33.0)
-    # enables the config reloader by default. It watches /etc/alertmanager,
-    # which does not exist here (config comes from the secret mount below),
-    # so the sidecar exited 1 and crash-looped. It also has no
-    # resources, which Kyverno flags. Restore the previous behaviour.
+    # The default reloader sidecar watches /etc/alertmanager, which does not
+    # exist here (config is a secret mount), so it crash-looped. It also
+    # lacks resources, which Kyverno flags.
     configmapReload:
       enabled: false
-    # Stakater Reloader restarts Alertmanager when the mounted secret or
-    # templates ConfigMap changes, replacing the disabled sidecar.
+    # Replaces the sidecar: restart on secret or templates ConfigMap change.
     statefulSet:
       annotations:
         reloader.stakater.com/auto: "true"
@@ -239,9 +207,7 @@ prometheus:
       tag: 2.21.0@sha256:e60dbca6a7bc92b9a57755534fcd44465620fff09db1cdab3636f9fdfa2aa2b7
     metricLabelsAllowlist:
       - persistentvolumeclaims=[storage-alerts]
-    # 2026-07-25: no PDB existed, found during a repo-wide audit after
-    # the same gap caused real outages for umami, home-assistant, and
-    # prometheus-server the same day (see documentation/gotcha.md).
+    # PDB guards against descheduler eviction storms (documentation/gotcha.md).
     podDisruptionBudget:
       minAvailable: 1
     resources:
@@ -254,8 +220,7 @@ prometheus:
         memory: 112Mi
         ephemeral-storage: 64Mi
   prometheus-node-exporter:
-    # Required: image.tag carries a digest suffix, which is not valid semver
-    # for the chart's version-gated args.
+    # Required: the digest suffix on image.tag is not semver for the version-gated args.
     version: "1.12.1"
     image:
       registry: dhi.io
@@ -274,9 +239,7 @@ prometheus:
     image:
       repository: dhi.io/pushgateway
       tag: 1.11.5@sha256:90905f5fd4ac1c6597a2bb50ce9097646822b497a15df8be927bc7204910bb6e
-    # 2026-07-25: no PDB existed, found during a repo-wide audit after
-    # the same gap caused real outages for umami, home-assistant, and
-    # prometheus-server the same day (see documentation/gotcha.md).
+    # PDB guards against descheduler eviction storms (documentation/gotcha.md).
     podDisruptionBudget:
       minAvailable: 1
     resources:
@@ -322,9 +285,8 @@ prometheus:
                 sum by (namespace, pod) (
                   container_memory_working_set_bytes{job="kubernetes-nodes-cadvisor", pod!="", container!="", container!="POD"}
                 )
-        # ONZACK Standard Cluster Monitoring (grafana.com/dashboards/17404) recording rules.
-        # Source: github.com/onzack/grafana-dashboards prometheus/recording-rules.
-        # otaru adaptations: unlabeled nodes get role=worker; node-exporter job is kubernetes-service-endpoints.
+        # ONZACK dashboard 17404 recording rules (github.com/onzack/grafana-dashboards).
+        # Adapted: unlabelled nodes get role=worker; node-exporter job is kubernetes-service-endpoints.
         - name: onzack-cluster-common
           rules:
             - record: instance:kube_node_role
@@ -418,8 +380,7 @@ prometheus:
               expr: sum by (instance,node,role) (rate(node_network_transmit_drop_total[5m]) * on(instance) group_left(node,role) instance:kube_node_role)
         - name: onzack-cluster-container
           rules:
-            # cAdvisor on this cluster labels the node as `instance` (hostname), not `node`.
-            # Map instance→node before joining instance:kube_node_role on(node).
+            # cAdvisor labels the node as `instance`, so map it to `node` before the join.
             - record: container_cpu_usage_seconds_total:sum_rate5m:namespace
               expr: |
                 sum by (namespace,node,role) (
@@ -508,9 +469,7 @@ prometheus:
                 title: Cluster node not ready
                 summary: "{{ $labels.node }}"
                 description: "This node has been NotReady for over 5 minutes. Workloads on it may be evicted."
-            # 2026-10-26: raspberrypi-01 fell to 139Mi available before its
-            # node OOM and nothing alerted on memory. 512Mi warns while the
-            # node is still reachable.
+            # 2026-10-26: a node fell to 139Mi before a silent OOM; 512Mi warns while it is reachable.
             - alert: NodeMemoryAvailableLow
               expr: node_memory_MemAvailable_bytes < 512 * 1024 * 1024
               for: 5m
@@ -520,10 +479,8 @@ prometheus:
                 title: Node available memory below 512Mi
                 summary: "{{ $labels.node }}"
                 description: "This node has had under 512Mi of available memory for over 5 minutes. A growing workload on it can trigger a kernel OOM kill. Check the largest pods on the node."
-            # 2026-10-26: the raspberrypi-01 node OOM killed 7 processes
-            # (node_vmstat_oom_kill 424 -> 431) with no alert. The window is
-            # 30m because that node's exporter was unreachable for 29m
-            # during the incident; a 15m window sees no step.
+            # 30m window: in the 2026-10-26 node OOM the exporter was
+            # unreachable for 29m, so a 15m window saw no step.
             - alert: NodeOOMKill
               expr: increase(node_vmstat_oom_kill[30m]) > 0
               labels:
@@ -550,9 +507,8 @@ prometheus:
                 title: External endpoint health check failing
                 summary: "{{ $labels.instance }}"
                 description: "The HTTPS health probe has failed for over 5 minutes. Check the service, ingress, and TLS."
-            # 2026-10-13: fluent-bit shipped zero lines for 3.5 days after an image swap and
-            # nothing noticed — no loki_* series were scraped. Normal flow is ~80 lines/s
-            # around the clock; the loki canary alone is ~6/s, so 20/s separates them.
+            # 2026-10-13: fluent-bit shipped nothing for 3.5 days unnoticed.
+            # Normal flow is ~80 lines/s, the canary alone ~6/s; 20/s splits them.
             - alert: LokiIngestionStopped
               expr: sum(rate(loki_distributor_lines_received_total[30m])) < 20 or absent(loki_distributor_lines_received_total)
               for: 30m
@@ -562,8 +518,7 @@ prometheus:
                 title: Log ingestion into Loki has stopped
                 summary: "Loki is receiving almost no log lines"
                 description: "Ingestion has been below 20 lines/s for over 30 minutes. Check the fluent-bit DaemonSet and the Loki pods."
-            # The syslog stream is a trickle by nature, so a rate floor cannot
-            # catch its receiver dying; watch for the source metric itself.
+            # Syslog is a trickle, so a rate floor cannot catch it; watch the series instead.
             - alert: SyslogIngestSilent
               expr: absent(loki_source_syslog_entries_total)
               for: 30m
@@ -573,10 +528,8 @@ prometheus:
                 title: Syslog ingest has gone silent
                 summary: "Alloy reports no syslog source"
                 description: "The loki_source_syslog_entries_total series has been absent for over 30 minutes, so the syslog listener in Alloy has stopped or Prometheus stopped scraping it. LAN devices sending syslog (UniFi first) are logging into the void."
-            # Floor tuned from real data (2026-11-08): the quiet-period 30m
-            # rate measures 0.52 to 0.69 spans/s, so the 1 span/s floor
-            # fired on a healthy pipeline. 0.3 spans/s still catches a
-            # full stop, with absent().
+            # 2026-11-08: quiet periods run 0.52 to 0.69 spans/s, so a 1/s
+            # floor fired when healthy. 0.3/s plus absent() catches a stop.
             - alert: TempoIngestionStopped
               expr: sum(rate(tempo_distributor_spans_received_total[30m])) < 0.3 or absent(tempo_distributor_spans_received_total)
               for: 1h
@@ -607,9 +560,8 @@ prometheus:
                 title: Zot registry scrape target missing
                 summary: "zot in zot"
                 description: "Prometheus has no scrape target for the zot service. Check the zot StatefulSet and service."
-            # 2026-10-20: the gateway-wide 5xx ratio over 7 days is ~0.0073
-            # percent, so 5 percent sits far above baseline. The rate floor
-            # keeps low-traffic noise from firing the ratio.
+            # 7d gateway 5xx baseline is ~0.0073 percent (2026-10-20). The
+            # rate floor stops low-traffic noise firing the ratio.
             - alert: ZotErrorRateHigh
               expr: |
                 (
@@ -626,11 +578,9 @@ prometheus:
                 title: Zot registry error rate high
                 summary: "zot in zot"
                 description: "Over 5 percent of zot registry requests returned a 5xx response in the last 10 minutes. Check the zot pod logs."
-            # 2026-10-20: the gateway exposes denied requests per listener
-            # only, with no per-route label, and the baseline is ~2 denials
-            # in 30 days across the whole gateway. Containerd falls back to
-            # upstream when the route denies a pull, so denials here would
-            # otherwise hide as a silent cache bypass.
+            # Denials are per listener only; baseline ~2 in 30 days (2026-10-20).
+            # Containerd falls back to upstream on a denied pull, so this
+            # catches an otherwise silent cache bypass.
             - alert: ZotRouteRequestsDenied
               expr: |
                 sum(increase(envoy_http_rbac_denied{envoy_http_conn_manager_prefix="https-10443"}[15m])) >= 5
@@ -645,9 +595,7 @@ prometheus:
                 description: "The internal gateway denied at least 5 requests in 15 minutes, or the denied-request series is missing. Check the zot route SecurityPolicy client CIDRs first."
         - name: storage
           rules:
-            # PVCs labelled storage-alerts=disabled are excluded: they are filled by
-            # design and expanded on demand, so a level alert on them would be
-            # permanent noise.
+            # Skips PVCs labelled storage-alerts=disabled: full by design, expanded on demand.
             - alert: StoragePVCUsageHigh
               expr: |
                 (
@@ -734,9 +682,7 @@ prometheus:
 
 prometheus-blackbox-exporter:
   fullnameOverride: blackbox
-  # 2026-07-25: no PDB existed, found during a repo-wide audit after
-  # the same gap caused real outages for umami, home-assistant, and
-  # prometheus-server the same day (see documentation/gotcha.md).
+  # PDB guards against descheduler eviction storms (documentation/gotcha.md).
   podDisruptionBudget:
     minAvailable: 1
   resources:
@@ -751,11 +697,7 @@ prometheus-blackbox-exporter:
 yace:
   fullnameOverride: monitoring-yace
   nameOverride: yace
-  # 2026-09-22: single-replica workload with no PDB, flagged by Kyverno
-  # require-pdb-for-deployment and exposed to the descheduler
-  # HighNodeUtilization eviction-storm pattern (see
-  # documentation/gotcha.md). The subchart exposes a native PDB option,
-  # same pattern as the blackbox entry above (2026-07-25).
+  # PDB guards against descheduler eviction storms (documentation/gotcha.md).
   podDisruptionBudget:
     enabled: true
   irsa:
@@ -782,8 +724,7 @@ yace:
         - ALL
     readOnlyRootFilesystem: true
     runAsNonRoot: true
-    # 2026-08-25: YACE declares the named BusyBox user `nobody`, so kubelet
-    # could not verify runAsNonRoot and left the pod in CreateContainerConfigError.
+    # The image's named user `nobody` fails the runAsNonRoot check (CreateContainerConfigError).
     runAsUser: 65534
   # Initial budget for one exporter that polls six CloudWatch metrics each minute.
   resources:
@@ -879,11 +820,8 @@ k8s-ephemeral-storage-metrics:
     tag: 1.22.1@sha256:ca3f1cc259cd762e2afde0fef4f65a02d1a51ecc33806a44a75cdbfc64aa5c2c
     imagePullPolicy: IfNotPresent
   resources:
-    # KRR 2026-09-29: correct the 2026-09-28 downsize — it read the
-    # loki-results-cache "exporter" container series (30d p50 10.3Mi, max
-    # 18.5Mi), but this subchart's only container is "metrics" (30d p50
-    # 36.9Mi, max 57.3Mi). Request ceil(36.9/0.9)=42Mi; limit
-    # ceil(57.3*1.2)=69Mi unchanged.
+    # Size from the "metrics" container series, not loki-results-cache's
+    # "exporter" (a 2026-09-28 downsize read the wrong one). 30d p50 36.9Mi.
     requests:
       cpu: 50m
       memory: 42Mi
@@ -892,22 +830,17 @@ k8s-ephemeral-storage-metrics:
       # 2026-10-10: 30d spike ~65.5Mi vs 69Mi limit (94.9% - OOM risk); limit -> 79Mi (ceil(spike*1.2)).
       memory: 79Mi
       ephemeral-storage: 64Mi
-  # Trial: read-only root. The chart renders no volumes, so no /tmp mount
-  # is possible here; the workload only calls the API server and kubelet.
+  # Trial: read-only root with no /tmp (chart has no volumes); it only calls the API server and kubelet.
   containerSecurityContext:
     readOnlyRootFilesystem: true
 
 grafana:
-  # 2026-07-25: no PDB existed, found during a repo-wide audit after
-  # the same gap caused real outages for umami, home-assistant, and
-  # prometheus-server the same day (see documentation/gotcha.md).
+  # PDB guards against descheduler eviction storms (documentation/gotcha.md).
   podDisruptionBudget:
     minAvailable: 1
-  # 2026-10-29: chart 10.5.15 exposes no startupProbe for the main
-  # container, so the liveness budget must cover startup. The old
-  # ~160s budget killed the 13.2.5 pod four times that day: the
-  # fresh-database migration replay (SQLite on emptyDir) outran it
-  # on a loaded node. 60s delay + 24 x 10s gives a ~5 min budget.
+  # No startupProbe in the chart, so liveness must cover startup. A ~160s
+  # budget killed the pod 4 times on 2026-10-29 during the fresh SQLite
+  # migration replay. 60s + 24 x 10s gives ~5 min.
   livenessProbe:
     httpGet:
       path: /api/health
@@ -916,20 +849,15 @@ grafana:
     periodSeconds: 10
     timeoutSeconds: 30
     failureThreshold: 24
-  # 2026-10-10: image 12.3.1 -> 12.3.6 for 8 trivy critical CVEs, incl.
-  # CVE-2026-27876. Chart 10.5.15 is the latest release and still bundles
-  # 12.3.1, so pin the image directly.
+  # Pinned directly: the chart bundles an older Grafana with critical CVEs.
   image:
     repository: grafana/grafana
     tag: 13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
   resources:
-    # Keep memory at 512Mi: dashboard use pushed Grafana against the 128Mi limit and caused probe failures.
-    # ephemeral-storage 2026-07-06: 14d peak ~50Mi vs 64Mi limit (80.6% via ephemeral_storage_container_limit_percentage) -- bumped to 128Mi.
-    # ephemeral-storage 2026-10-22: Grafana 13.2.4 startup writes (fresh SQLite
-    # database, Bleve unified-storage index, bundled plugin extracts) pass 128Mi;
-    # the kubelet evicted every pod within ~90s -- raised to 1Gi.
-    # 2026-09-22: relax req==limit (user-approved). Steady use ~96Mi; keep
-    # the 512Mi limit for dashboard bursts. Request 348Mi (2026-09-23: right-sized).
+    # Memory limit 512Mi: dashboard use hit the old 128Mi limit and failed probes.
+    # Request below limit is user-approved (2026-09-22).
+    # Ephemeral 1Gi (2026-10-22): startup writes (SQLite, Bleve index, plugin
+    # extracts) passed 128Mi and the kubelet evicted every pod within ~90s.
     requests:
       cpu: 50m
       memory: 348Mi
@@ -937,8 +865,7 @@ grafana:
     limits:
       memory: 512Mi
       ephemeral-storage: 1Gi
-  # Trial: read-only root. /var/lib/grafana stays writable on its emptyDir;
-  # /tmp gets its own emptyDir. Startup writes land under /var/lib/grafana.
+  # Trial: read-only root. /var/lib/grafana and /tmp are writable emptyDirs.
   containerSecurityContext:
     readOnlyRootFilesystem: true
   extraEmptyDirMounts:
@@ -949,8 +876,7 @@ grafana:
     tag: 8.23.0@sha256:11e64e28c5f58c8d93ee95fcf22ac055f48b0bc440e0ce7d8013bbb5ad6aa8ac
   downloadDashboards:
     resources: *smallResources
-    # Overrides the chart default map, so the defaults are repeated. The
-    # script only writes under /var/lib/grafana, which is a mounted volume.
+    # Replaces the chart default map, so defaults are repeated. Writes only to the /var/lib/grafana volume.
     securityContext:
       allowPrivilegeEscalation: false
       capabilities:
@@ -967,10 +893,8 @@ grafana:
     datasources.yaml:
       apiVersion: 1
       datasources:
-        # uid matches hardcoded dashboard targets (PBFA97CFB590B2093).
-        # timeInterval must match the Prometheus scrape_interval (1m); at the
-        # 15s default $__rate_interval collapses to ~1m and rate()/increase()
-        # get <2 samples, so Activity/heatmap panels show "No data".
+        # uid matches hardcoded dashboard targets. timeInterval must match the
+        # 1m scrape interval, or rate() gets under 2 samples and panels show "No data".
         - name: Prometheus
           type: prometheus
           uid: PBFA97CFB590B2093
@@ -1012,11 +936,10 @@ grafana:
   grafana.ini:
     panels:
       disable_sanitize_html: true
-    # 2026-10-24: the connector signs in with a Hydra JWT for client `muse`.
-    # Stored service account tokens die with the ephemeral database.
-    # expect_claims pins the issuer, subject and client id, so no other
-    # Hydra client passes. Grafana fetches the signing keys from the
-    # public gateway address, so no in-cluster grant is needed.
+    # The connector signs in with a Hydra JWT for client `muse`, because service
+    # account tokens die with the ephemeral database. expect_claims pins
+    # issuer, subject and client id so no other Hydra client passes. JWKS
+    # comes via the public gateway, so no in-cluster grant is needed.
     auth.jwt:
       enabled: true
       header_name: Authorization
@@ -1032,7 +955,7 @@ loki:
   deploymentMode: SingleBinary
   lokiCanary:
     image:
-      # 2026-10-23: chart default (the chart appVersion, 3.6.12) scans 0 crit / 20 high; 3.6.19 scans clean. Drop when the chart appVersion passes 3.6.19.
+      # Chart default (3.6.12) scans 20 high; drop once the chart appVersion passes 3.6.19.
       tag: 3.6.19@sha256:43f68b496f2cdf49177dfa1136cc962afbf43f45ed34393ec345dab3701b0e88
     resources:
       requests:
@@ -1065,16 +988,11 @@ loki:
       # Loki is written to directly by non-ambient fluent-bit; keep ingestion off the ambient dataplane.
       istio.io/dataplane-mode: none
     resources:
-      # KRR 2026-07-05: live peak ~583Mi working set; 512Mi request (#2567) left ~70Mi headroom.
-      # 2026-09-07: Loki wedged ~7h at 606/608Mi (99.7%). Not OOMKilled --
-      # the Go runtime GC held it just under the limit, starving CPU: /ready
-      # probe timed out x75, pushes 1m+ and 500'd, in-process gRPC
-      # connections dropped, app Degraded. Raised to 1Gi for real headroom.
-      # 2026-09-22: relax req==limit (user-approved). Steady use ~680Mi.
-      # 2026-09-23: right-size on 30d baseline; request 649Mi, limit 1047Mi
-      # (limit raised for ingestion bursts).
-      # 2026-11-03: 30d peak 1044.6Mi is 99.8% of the 1047Mi limit; limit =
-      # ceil(peak x 1.2) = 1254Mi. Request unchanged (p50-derived).
+      # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi without an
+      # OOMKill (GC thrash, /ready timeouts, push 500s). Keep real headroom.
+      # Request below limit is user-approved (2026-09-22).
+      # 2026-11-03: 30d peak 1044.6Mi was 99.8% of the 1047Mi limit;
+      # limit -> 1254Mi (ceil(peak x 1.2)).
       requests:
         cpu: 100m
         memory: 649Mi
@@ -1102,11 +1020,11 @@ loki:
       seccompProfile:
         type: RuntimeDefault
     image:
-      # 2026-10-23: chart default 1.6.39-alpine scans 2 crit / 9 high; 1.6.45-alpine scans clean. Drop when the chart default passes 1.6.45-alpine.
+      # Chart default 1.6.39-alpine scans 2 critical; drop once it passes 1.6.45-alpine.
       tag: 1.6.45-alpine@sha256:6d687bc26426d092694743054fc674fc54d3c161fefa1ad20b54192f8580a8c1
   memcachedExporter:
     image:
-      # 2026-10-23: chart default v0.15.4 scans 1 crit / 41 high; v0.18.0 scans clean. Drop when the chart default passes v0.18.0.
+      # Chart default v0.15.4 scans 1 critical; drop once it passes v0.18.0.
       tag: v0.18.0@sha256:1458b31d4cae1a6618e85c8d31ecc49c4ebdcee3c8530be8d80d93e8792c4a58
     resources:
       requests:
@@ -1118,11 +1036,10 @@ loki:
         ephemeral-storage: 64Mi
   sidecar:
     image:
-      # 2026-11-21: pin past the chart default 2.5.0 (critical OpenSSL findings); 2.14.3 fixes the 2 critical certifi findings in 2.14.1. Drop this override when the chart default passes 2.14.3.
+      # Chart default 2.5.0 has critical OpenSSL findings; drop once it passes 2.14.3.
       tag: 2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880
     resources:
-      # KRR 2026-09-28: 30d p50 ~75Mi, max ~90Mi (loki-sc-rules container).
-      # Request 83Mi (ceil(p50/0.9)); limit unchanged for rule-eval bursts.
+      # 2026-09-28: 30d p50 ~75Mi, max ~90Mi (loki-sc-rules); limit kept for rule-eval bursts.
       requests:
         cpu: 50m
         memory: 83Mi
@@ -1131,21 +1048,17 @@ loki:
         memory: 128Mi
         ephemeral-storage: 64Mi
     rules:
-      # Rule files must land under the ruler store's fake tenant dir (auth
-      # is off, so the tenant is always fake). The default /rules is the
-      # mapper staging dir, not the store, so files there never load.
+      # Must be the store's tenant dir (auth off, so tenant "fake"); the default
+      # /rules is mapper staging and never loads.
       folder: /loki-rules/fake
   memberlist:
     service:
       publishNotReadyAddresses: true
   loki:
-    # The chart renders this block onto every Loki pod, so it covers the
-    # single-binary StatefulSet and the canary DaemonSet.
+    # Applies to every Loki pod, including the canary DaemonSet.
     podSecurityContext:
       seccompProfile:
         type: RuntimeDefault
-    # Chart 7.3.0 defaults this tag to 3.6.11 while its appVersion is 3.6.12;
-    # pin 3.6.12 here until the chart default catches up.
     image:
       repository: grafana/loki
       tag: 3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
@@ -1175,23 +1088,17 @@ loki:
       volume_enabled: true
     rulerConfig:
       enable_api: true
-      # Alertmanager for ruler alerts; no estate value sets this today, so
-      # ruler alerts otherwise go nowhere. Default route is the telegram
-      # receiver.
+      # Without this, ruler alerts go nowhere.
       alertmanager_url: http://monitoring-alertmanager.monitoring.svc.cluster.local:9093
-      # Mapper staging must not share the rule store dir: the mapper deletes
-      # stale files under rule_path on sync. /tmp is a writable emptyDir.
+      # Must differ from the store dir: the mapper deletes stale files here on sync.
       rule_path: /tmp/rules
       storage:
-        # Local store dir, shared with the sidecar volume via the folder
-        # above. The default leaves this empty, so the store falls back to
-        # the filesystem rules dir, which the sidecar never writes.
+        # Shared with the sidecar folder above; the empty default reads a dir the sidecar never writes.
         local:
           directory: /loki-rules
     storage:
       type: filesystem
 
-  # Zero-out replica counts of other deployment modes
   backend:
     replicas: 0
   read:
@@ -1223,7 +1130,7 @@ fluent-bit:
     repository: dhi.io/fluent-bit
     tag: 5.2.1@sha256:cd359114cf78754add5292bbc3d52ba903e6ea6f72222f58877c2a1be782e011
   podLabels:
-    # fluent-bit runs host log collection on every node; keep host-facing log shipping outside ambient mesh interception.
+    # Host log shipper on every node; keep it out of ambient mesh interception.
     istio.io/dataplane-mode: none
   initContainers:
     - name: remove-legacy-tail-db
@@ -1270,17 +1177,14 @@ fluent-bit:
       memory: 78Mi
       ephemeral-storage: 64Mi
   securityContext:
-    # 2026-10-13: the hardened image defaults to nonroot (65532), which cannot read the nodes'
-    # root-owned container logs — ingestion stopped silently after the image swap. Pin root.
+    # Root: the image's nonroot user cannot read node logs; ingestion stopped silently on 2026-10-13.
     runAsUser: 0
     runAsGroup: 0
     allowPrivilegeEscalation: false
     capabilities:
       drop:
         - ALL
-    # Trial: read-only root. Tail DB already lives on the fluent-bit-state
-    # emptyDir; /tmp gets its own emptyDir. The init container keeps a
-    # writable /var/log mount to delete the legacy tail DB file.
+    # Trial: read-only root. Tail DB and /tmp are on emptyDirs.
     readOnlyRootFilesystem: true
   tolerations:
     - key: node-role.kubernetes.io/control-plane
@@ -1335,29 +1239,22 @@ fluent-bit:
 alloy:
   global:
     podSecurityContext:
-      # Same UID as the config-reloader sidecar in this pod (upstream
-      # default); the alloy image sets no USER, so pin it here.
+      # The image sets no USER; match the reloader sidecar UID.
       runAsNonRoot: true
       runAsUser: 65534
       seccompProfile:
         type: RuntimeDefault
   image:
     repository: grafana/alloy
-    # The digest goes in its own field, not in the tag: the chart builds
-    # the app version label from the tag, and @sha256 makes it invalid.
+    # Digest in its own field: the chart builds a label from the tag, and @sha256 breaks it.
     tag: v1.22.1
     digest: sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
   configReloader:
-    # 2026-11-18: v0.95.2 fixes CVE-2026-78661 / CVE-2026-97045
-    # (x/net 0.61.0 -> 0.62.0; score 7.5). The digest field is the
-    # effective pin (chart renders repository@digest when set); it
-    # must be the tag's OCI index digest from the registry
-    # (Docker-Content-Digest for the tag, HEAD-verified 200).
+    # Same reloader pin as prometheus.configmapReload above.
     image:
       tag: v0.95.2@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
       digest: sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
-    # 2026-10-13: Kyverno denied the Deployment because the chart default for
-    # the reloader sidecar sets requests only; add limits and ephemeral-storage.
+    # Kyverno denied the chart default, which sets requests only.
     resources:
       requests:
         cpu: 10m
@@ -1400,18 +1297,15 @@ alloy:
       capabilities:
         drop:
           - ALL
-      # Trial: read-only root. Traces-only OTLP gateway with no disk-backed
-      # components; /tmp gets its own emptyDir.
+      # Trial: read-only root; no disk-backed components, /tmp is an emptyDir.
       readOnlyRootFilesystem: true
     mounts:
       extra:
         - name: tmp
           mountPath: /tmp
     resources:
-      # KRR 2026-10-22: 30d peak 253.2Mi is 98.9% of the old 256Mi limit;
-      # p50 71.2Mi. Request = ceil(p50 / 0.9), limit = ceil(peak x 1.2).
-      # 2026-11-03: 30d peak 291.3Mi is 95.8% of the 304Mi limit; limit =
-      # ceil(peak x 1.2) = 350Mi. Request unchanged.
+      # 2026-11-03: 30d peak 291.3Mi was 95.8% of the 304Mi limit;
+      # limit -> 350Mi (ceil(peak x 1.2)). Request from p50 71.2Mi.
       requests:
         cpu: 50m
         memory: 80Mi
@@ -1519,8 +1413,7 @@ tempo:
     reportingEnabled: false
     retention: 168h
     resources:
-      # 2026-10-13: initial sizing for a new workload, no baseline yet.
-      # Right-size from Prometheus after a week of traces.
+      # 2026-10-13: initial sizing, no baseline yet; right-size from Prometheus.
       requests:
         cpu: 100m
         memory: 256Mi
@@ -1534,23 +1427,17 @@ tempo:
         drop:
           - ALL
       # Trial: upstream says read-only root fails, no reason given. /var/tempo
-      # stays writable on its PVC; /tmp gets its own emptyDir. If the rollout
-      # still fails, capture the failing write before deciding.
+      # (PVC) and /tmp stay writable. On failure, capture the write first.
       readOnlyRootFilesystem: true
     extraVolumeMounts:
       - name: tmp
         mountPath: /tmp
-    # 2026-11-27: after a restart the live-store replays its WAL and /ready
-    # stays 503 ("Starting: 1") for longer than the default 3 failures at 10s
-    # (about 60s on a Raspberry Pi). The liveness probe killed the container
-    # in a loop (3 restarts in 5m). Allow 5m before it restarts the container.
+    # 2026-11-27: WAL replay keeps /ready at 503 past the default 30s, so
+    # liveness killed it in a loop (3 restarts in 5m). Allow 5m.
     livenessProbe:
       failureThreshold: 30
-  # Pod level. 2026-11-27: after a restart the kubelet recursively chowned the
-  # whole trace volume (fsGroup) for 8+ minutes on a Raspberry Pi
-  # (VolumePermissionChangeInProgress), holding the pod in ContainerCreating
-  # and stalling the maintenance rollout. OnRootMismatch skips the walk once
-  # the volume root already has the right group.
+  # Pod level. 2026-11-27: the fsGroup chown of the trace volume held the pod
+  # in ContainerCreating for 8+ min and stalled maintenance. OnRootMismatch skips it.
   securityContext:
     fsGroupChangePolicy: OnRootMismatch
     seccompProfile:
@@ -1561,5 +1448,5 @@ tempo:
   persistence:
     enabled: true
     storageClassName: longhorn-crypto-global
-    # Traces are disposable learning data: no Longhorn backup group, unlike Loki.
+    # Traces are disposable: no Longhorn backup group.
     size: 20Gi

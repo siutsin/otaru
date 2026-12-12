@@ -8,22 +8,16 @@ metadata:
     app.kubernetes.io/component: loki
     loki_rule: "1"
 data:
-  # Ruler rule group for Falco stdout lines. The loki-sc-rules sidecar picks
-  # this up by the loki_rule label and writes it under the ruler store's fake
-  # tenant dir; the ruler loads it from there.
-  # fluent-bit stores each record as JSON, so the query extracts the log
-  # field first. Only Warning and above page: Notice and Informational matches
-  # (host setuid, mounts) fire on routine events. The metric alert
-  # FalcoRuleFired overlaps until this one is proven; remove it then.
+  # Falco ruler group, loaded by the loki-sc-rules sidecar via the loki_rule label.
+  # fluent-bit records are JSON, so the query extracts the log field first.
+  # Only Warning and above page: Notice and Informational fire on routine
+  # host events. FalcoRuleFired overlaps until this is proven; remove it then.
   # Line shape (Falco text output, suggested fields appended):
   #   14:00:01.352394289: Error <rule message> | evt_type=... command=... terminal=0 ... container_name=... k8s_pod_name=... k8s_ns_name=...
-  # The stream labels name the Falco pod, not the violator, so each regexp
-  # stage extracts one violator field and label_format overwrites the stream
-  # labels with them (extracted clashing labels arrive as *_extracted).
-  # A stage that does not match leaves the line unchanged, so lines without
-  # k8s fields (host-level events) keep the Falco pod labels.
-  # The rule name itself is not in the line, so the rule label carries the
-  # rule's output message instead.
+  # Stream labels name the Falco pod, so regexp stages pull the violator
+  # fields and label_format overwrites them (clashes arrive as *_extracted).
+  # Host events without k8s fields keep the Falco pod labels. The rule name
+  # is not in the line, so the rule label carries the output message.
   falco.yaml: |
     groups:
       - name: falco
