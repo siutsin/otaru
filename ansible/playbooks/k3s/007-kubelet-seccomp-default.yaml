@@ -1,7 +1,7 @@
 ---
 # Flip the kubelet seccomp default on, one node at a time.
-# Writes kubelet-arg seccomp-default=true into /etc/rancher/k3s/config.yaml
-# and restarts the k3s service, so the kubelet applies RuntimeDefault to
+# Writes seccompDefault: true into a kubelet config drop-in under
+# /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/ and restarts the k3s service, so the kubelet applies RuntimeDefault to
 # every pod that sets no seccomp profile. Turning the flag off later reverts
 # behaviour, because the kubelet default writes nothing into pod specs.
 # Batch plan, smallest first: start with --limit raspberrypi-02.local, soak
@@ -40,24 +40,39 @@
         [ "$(k3s kubectl get nodes -l node-role.kubernetes.io/control-plane=true --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }')" = "3" ]
       changed_when: false
 
-    - name: Set the kubelet seccomp default in the k3s config file
+    - name: Check whether the k3s config file exists
+      stat:
+        path: /etc/rancher/k3s/config.yaml
+      register: k3s_config_file
+
+    - name: Remove the ignored kubelet-arg block from the k3s config file
+      # k3s ignores kubelet-arg for fields that live in the kubelet config
+      # file, so an earlier version of this playbook set nothing.
       blockinfile:
         path: /etc/rancher/k3s/config.yaml
-        create: true
         marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
-        block: |
-          kubelet-arg:
-          - "seccomp-default=true"
+        state: absent
+      when: k3s_config_file.stat.exists
+      register: seccomp_old_block
+
+    - name: Set the kubelet seccomp default in a kubelet config drop-in
+      # Drop-in directory documented for k3s v1.32 and later.
+      copy:
+        dest: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-seccomp-default.conf
+        content: |
+          apiVersion: kubelet.config.k8s.io/v1beta1
+          kind: KubeletConfiguration
+          seccompDefault: true
         owner: root
         group: root
-        mode: '0644'
+        mode: '0600'
       register: seccomp_config
 
     - name: Restart k3s so the kubelet reads the new default
       systemd:
         name: k3s
         state: restarted
-      when: seccomp_config.changed
+      when: seccomp_config.changed or (seccomp_old_block.changed | default(false))
 
     - name: Check k3s is active
       command: systemctl is-active k3s
@@ -65,12 +80,14 @@
       changed_when: false
       failed_when: k3s_active.stdout != 'active'
 
-    - name: Check the kubelet started with the seccomp default
-      # k3s logs the full kubelet command line at start.
+    - name: Check the running kubelet has the seccomp default on
       shell: |
-        journalctl -u k3s --no-pager | grep 'Running kubelet' | tail -1 | grep -q 'seccomp-default=true'
+        k3s kubectl get --raw "/api/v1/nodes/{{ inventory_hostname.split('.')[0] }}/proxy/configz" | grep -q '"seccompDefault":true'
+      register: seccomp_live
+      until: seccomp_live.rc == 0
+      retries: 12
+      delay: 10
       changed_when: false
-      when: seccomp_config.changed
 
     - name: Check all nodes are Ready
       shell: k3s kubectl get nodes --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }'
@@ -129,24 +146,39 @@
       changed_when: false
       delegate_to: "{{ groups['master'][0] }}"
 
-    - name: Set the kubelet seccomp default in the k3s config file
+    - name: Check whether the k3s config file exists
+      stat:
+        path: /etc/rancher/k3s/config.yaml
+      register: k3s_config_file
+
+    - name: Remove the ignored kubelet-arg block from the k3s config file
+      # k3s ignores kubelet-arg for fields that live in the kubelet config
+      # file, so an earlier version of this playbook set nothing.
       blockinfile:
         path: /etc/rancher/k3s/config.yaml
-        create: true
         marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
-        block: |
-          kubelet-arg:
-          - "seccomp-default=true"
+        state: absent
+      when: k3s_config_file.stat.exists
+      register: seccomp_old_block
+
+    - name: Set the kubelet seccomp default in a kubelet config drop-in
+      # Drop-in directory documented for k3s v1.32 and later.
+      copy:
+        dest: /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/10-seccomp-default.conf
+        content: |
+          apiVersion: kubelet.config.k8s.io/v1beta1
+          kind: KubeletConfiguration
+          seccompDefault: true
         owner: root
         group: root
-        mode: '0644'
+        mode: '0600'
       register: seccomp_config
 
     - name: Restart k3s-agent so the kubelet reads the new default
       systemd:
         name: k3s-agent
         state: restarted
-      when: seccomp_config.changed
+      when: seccomp_config.changed or (seccomp_old_block.changed | default(false))
 
     - name: Check k3s-agent is active
       command: systemctl is-active k3s-agent
@@ -154,12 +186,15 @@
       changed_when: false
       failed_when: k3s_agent_active.stdout != 'active'
 
-    - name: Check the kubelet started with the seccomp default
-      # k3s logs the full kubelet command line at start.
+    - name: Check the running kubelet has the seccomp default on
       shell: |
-        journalctl -u k3s-agent --no-pager | grep 'Running kubelet' | tail -1 | grep -q 'seccomp-default=true'
+        k3s kubectl get --raw "/api/v1/nodes/{{ inventory_hostname.split('.')[0] }}/proxy/configz" | grep -q '"seccompDefault":true'
+      register: seccomp_live
+      until: seccomp_live.rc == 0
+      retries: 12
+      delay: 10
       changed_when: false
-      when: seccomp_config.changed
+      delegate_to: "{{ groups['master'][0] }}"
 
     - name: Check all nodes are Ready
       shell: k3s kubectl get nodes --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }'
