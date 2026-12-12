@@ -78,9 +78,8 @@ spec:
         - operation:
             ports:
               - "9093"
-    # 2026-10-18: falcosidekick is disabled, so nothing in the falco
-    # namespace posts alerts today. The open alerts path stays for a
-    # future sidekick; give it a principal rule when it is enabled.
+    # Open path kept for a future falcosidekick (disabled today); give it a
+    # principal rule when enabled.
     - to:
         - operation:
             paths:

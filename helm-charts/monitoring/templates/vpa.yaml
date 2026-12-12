@@ -1,10 +1,7 @@
 {{- if .Values.vpa.enabled }}
-# 2026-09-23: VPA in Off mode (recommendations only) for the stateful
-# monitoring workloads. Auto mode would evict and restart Prometheus, Loki,
-# and Grafana on every resize; recommendations feed manual sizing PRs.
-# minAllowed floors sit at the right-sized requests, so VPA is a growth
-# radar -- shrinkage stays with the periodic manual review. Guardrails
-# mirror the inline incident comments in values.yaml.
+# Off mode: Auto would restart Prometheus, Loki and Grafana on every resize.
+# minAllowed floors sit at the sized requests, so VPA only flags growth.
+# Guardrails mirror the incident comments in values.yaml.
 apiVersion: autoscaling.k8s.io/v1
 kind: VerticalPodAutoscaler
 metadata:
@@ -25,8 +22,7 @@ spec:
         minAllowed:
           memory: 3683Mi
         maxAllowed:
-          # Retention growth headroom. Above ~4Gi verify node scheduling
-          # headroom first -- 2026-07-22: 3840Mi failed to schedule.
+          # Above ~4Gi check node headroom first: 3840Mi failed to schedule (2026-07-22).
           memory: 6144Mi
       - containerName: prometheus-server
         controlledResources: [cpu]
@@ -58,8 +54,7 @@ spec:
         minAllowed:
           memory: 348Mi
         maxAllowed:
-          # Matches the 512Mi limit guardrail (2026-07-25: dashboard use
-          # pushed Grafana against 128Mi and caused probe failures).
+          # Matches the 512Mi limit guardrail (128Mi failed probes under dashboard use).
           memory: 512Mi
       - containerName: grafana
         controlledResources: [cpu]
@@ -89,11 +84,10 @@ spec:
         controlledResources: [memory]
         controlledValues: RequestsAndLimits
         minAllowed:
-          # 2026-09-07: Loki wedged for ~7h at 606/608Mi, just under the
-          # limit -- never recommend below the right-sized 649Mi request.
+          # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi; never go below 649Mi.
           memory: 649Mi
         maxAllowed:
-          # Ingestion burst headroom above the 1047Mi limit.
+          # Ingestion burst headroom above the limit.
           memory: 2048Mi
       - containerName: loki
         controlledResources: [cpu]
