@@ -44,16 +44,16 @@ kyverno:
         tag: 1.20.0@sha256:8742502e4683cfc762263168fe545ec762b2f6e5dfd28cddcfd14479f4ccc0e0
       # 2026-12-12: this block sat under admissionController.resources, which
       # chart 3.10.0 ignores, so the pod ran on chart defaults (128Mi request,
-      # 384Mi limit, no ephemeral-storage). Live usage is 155 to 190Mi, so the
-      # old 219Mi limit would leave about 13% headroom on a fail-closed
-      # webhook. Limit 256Mi keeps 35% over the 190Mi peak.
+      # 384Mi limit, no ephemeral-storage). The 30d peak is 247Mi, so the old
+      # 219Mi limit would have OOM-killed a fail-closed webhook. Limit 300Mi
+      # is ceil(spike * 1.2).
       resources:
         requests:
           cpu: 50m
           memory: 184Mi
           ephemeral-storage: 64Mi
         limits:
-          memory: 256Mi
+          memory: 300Mi
           ephemeral-storage: 64Mi
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
