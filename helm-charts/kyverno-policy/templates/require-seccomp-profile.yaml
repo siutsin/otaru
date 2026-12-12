@@ -44,6 +44,9 @@ spec:
   matchConditions:
     - name: not-pod-update
       expression: "!(request.operation == 'UPDATE' && object.kind == 'Pod')"
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
     - name: allContainers
       expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
