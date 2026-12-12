@@ -121,7 +121,7 @@ spec:
                 dyn({"name": dyn("exit-guard-run"), "mountPath": dyn("/run")})
               ]),
               "securityContext": dyn({
-                "allowPrivilegeEscalation": dyn(true),
+                "allowPrivilegeEscalation": dyn(false),
                 "readOnlyRootFilesystem": dyn(true),
                 "capabilities": dyn({"drop": dyn(["ALL"]), "add": dyn(["NET_ADMIN"])})
               }),
