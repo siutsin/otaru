@@ -1,6 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/common.sh"
 
 if ! command_exists git; then
@@ -24,7 +25,7 @@ fi
 log_info "Deleting all remote tags..."
 FAILED_TAGS=""
 for tag in $TAGS; do
-  if ! git push origin --delete refs/tags/$tag; then
+  if ! git push origin --delete refs/tags/"$tag"; then
     FAILED_TAGS="$FAILED_TAGS $tag"
   fi
 done
