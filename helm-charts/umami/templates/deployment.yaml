@@ -30,18 +30,16 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             runAsNonRoot: true
-            # Image's non-root user ("nextjs") is named, not numeric. Kubelet
-            # cannot verify runAsNonRoot from a name alone, so without an
-            # explicit runAsUser the rollout stuck at CreateContainerConfigError.
+            # The image user "nextjs" is named, not numeric, so kubelet cannot
+            # verify runAsNonRoot (CreateContainerConfigError).
             runAsUser: 1001
             runAsGroup: 65533
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
-            # Read-only root. The app writes /tmp, the Prisma cache and config
-            # under /home/nextjs, and the jiti cache under /app/node_modules,
-            # so each gets its own emptyDir.
+            # The app writes /tmp, /home/nextjs (Prisma cache and config) and
+            # /app/node_modules (jiti cache), so each is an emptyDir.
             readOnlyRootFilesystem: true
           env:
             - name: TZ

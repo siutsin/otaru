@@ -27,10 +27,8 @@ spec:
                 capabilities:
                   drop:
                     - ALL
-                  # 2026-08-27: the final `pkill -TERM postgres` stops the
-                  # sidecar postmaster (postgres user) so the pod exits;
-                  # that needs KILL. #3112 dropped it with ALL, so the Job
-                  # hung at 1/2 and the app showed Degraded.
+                  # KILL lets the final `pkill -TERM postgres` stop the sidecar
+                  # postmaster. Without it the Job hung at 1/2 (2026-08-27).
                   add:
                     - KILL
               command: ["/bin/sh", "-c"]
@@ -79,9 +77,8 @@ spec:
                   echo "Restored pg_dump from ${S3_URI}/${LATEST_BACKUP}..."
 
                   echo "Verifying pg_dump with query: ${VERIFY_QUERY}"
-                  # 2026-10-24: fail before the prune below when the count is not a positive
-                  # number, so an empty dump cannot rotate out the last good backups; the
-                  # pkill lets the pod exit. A failed query lands in the same branch.
+                  # Fail before the prune when the count is not a positive number (or the
+                  # query fails), so an empty dump cannot rotate out the last good backups.
                   VERIFY_COUNT=$(psql -tAc "${VERIFY_QUERY}") || VERIFY_COUNT=""
                   case "${VERIFY_COUNT}" in
                     ''|*[!0-9]*|0)
@@ -151,16 +148,10 @@ spec:
 
             - name: postgres-sidecar
               image: postgres:{{ .Values.backup.database.postgresVersion }}-alpine
-              # 2026-08-25: PR #3112 dropped ALL capabilities here, but this
-              # container runs the stock postgres entrypoint, which
-              # chowns/chmods its data dir as root then setuids to the
-              # postgres user -- that needs CHOWN/DAC_OVERRIDE/FOWNER/
-              # SETGID/SETUID. Without them the entrypoint failed ("chmod:
-              # ... Operation not permitted", "failed switching to
-              # 'postgres'"), postgres never started, and the Job hit
-              # BackoffLimitExceeded (first run after #3112, 2026-08-25
-              # 12:00 UTC). The sibling container only runs psql/pg_isready
-              # as a client and never setuids, so it keeps dropping ALL.
+              # The stock postgres entrypoint chowns its data dir as root, then
+              # setuids to postgres. Without these capabilities it failed and the
+              # Job hit BackoffLimitExceeded (2026-08-25). The client container
+              # never setuids, so it keeps dropping ALL.
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
