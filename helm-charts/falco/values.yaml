@@ -7,7 +7,7 @@ falco:
   image:
     registry: dhi.io
     repository: falco
-    tag: 0.45.2@sha256:b5fbd3cfddd0cb981b5c92520d369fc009d830e069c272e55914090418879a1f
+    tag: 0.45.2@sha256:e7c0ab2df047896dc054b35a2336262700e41f50564a7bd8939db78f7d8494d4
   driver:
     # CO-RE eBPF, no per-kernel build. Fits k3s nodes with BTF.
     kind: modern_ebpf
