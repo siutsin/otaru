@@ -1,11 +1,11 @@
 {{- if .Values.seccompMutatingPolicies.enabled }}
 # Phase 0 of the cluster security plan (2026-12-09): explicit seccompProfile
-# Unconfined. Falco needs it: without it the kubelet seccomp default gives
-# the main container RuntimeDefault, which blocks bpf(2). Falco gets it on
-# the main container only, the falcoctl-artifact-follow sidecar and
-# falcoctl-artifact-install init container are left alone. The Longhorn
-# csi-plugin and instance-manager also get it at pod level, but their
-# containers are privileged and run Unconfined whatever the profile says.
+# Unconfined for Falco. Without it the kubelet seccomp default gives the main
+# container RuntimeDefault, which blocks bpf(2). Falco gets it on the main
+# container only, the falcoctl-artifact-follow sidecar and
+# falcoctl-artifact-install init container are left alone.
+# The Longhorn pods need nothing: their containers are privileged and run
+# Unconfined whatever the profile says.
 # failurePolicy Fail: a missed mutation blocks admission instead of silently
 # breaking Falco.
 # Match labels are pinned from the live pods (2026-12-09).
@@ -39,24 +39,18 @@ spec:
         resources:
           - pods
   matchConditions:
-    - name: breaker-pod
+    - name: falco-pod
       expression: >-
-        (object.metadata.namespace == 'longhorn-system' &&
-        (object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-csi-plugin' ||
-        object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager')) ||
-        (object.metadata.namespace == 'falco' &&
-        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco')
+        object.metadata.namespace == 'falco' &&
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'
     - name: seccomp-not-already-set
       expression: >-
-        object.metadata.namespace == 'falco' ?
-        (object.spec.?securityContext.?seccompProfile.?type.orValue('') == '' &&
-        !object.spec.containers.exists(c, c.name == 'falco' && c.?securityContext.?seccompProfile.?type.orValue('') != '')) :
-        object.spec.?securityContext.?seccompProfile.?type.orValue('') == ''
+        object.spec.?securityContext.?seccompProfile.?type.orValue('') == '' &&
+        !object.spec.containers.exists(c, c.name == 'falco' && c.?securityContext.?seccompProfile.?type.orValue('') != '')
   mutations:
     - patchType: ApplyConfiguration
       applyConfiguration:
         expression: >-
-          object.metadata.namespace == 'falco' ?
           Object{
             spec: Object.spec{
               containers: [
@@ -69,15 +63,6 @@ spec:
                   }
                 }
               ]
-            }
-          } :
-          Object{
-            spec: Object.spec{
-              securityContext: Object.spec.securityContext{
-                seccompProfile: Object.spec.securityContext.seccompProfile{
-                  type: "Unconfined"
-                }
-              }
             }
           }
 {{- end }}
