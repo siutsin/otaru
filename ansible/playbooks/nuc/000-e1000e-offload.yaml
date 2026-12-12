@@ -3,10 +3,8 @@
   become: true
   gather_facts: false
 
-  # Disable segmentation and receive offloads on the Intel 82579V NIC to work
-  # around the e1000e "Detected Hardware Unit Hang" TX-queue stall. The hang
-  # took nuc-00 NotReady on 2026-06-28: the NIC stopped transmitting while the
-  # OS kept running, so the kubelet could not reach the API server.
+  # Disable offloads to avoid the e1000e "Detected Hardware Unit Hang" TX stall
+  # that took nuc-00 NotReady on 2026-06-28.
   # See documentation/gotcha.md - e1000e Detected Hardware Unit Hang.
   tasks:
     - name: Configure e1000e offload link options
@@ -29,12 +27,9 @@
 
   handlers:
     - name: Reapply udev link settings for eno1
-      # Reload the .link file for the durable path (applied at device init on
-      # boot), then set the offloads explicitly with ethtool. A hot udev
-      # re-trigger on an already-initialised device does not reliably apply
-      # TCPSegmentationOffload, so a live run (e.g. make setup without a reboot)
-      # would otherwise leave tso on. Toggling these features does not bounce
-      # the carrier, so this is safe on the node's only network path.
+      # The .link file applies at boot. A live udev re-trigger does not reliably
+      # turn tso off, so ethtool sets it too. This does not bounce the carrier,
+      # so it is safe on the node's only network path.
       shell: |
         udevadm control --reload
         udevadm trigger --action=add /sys/class/net/eno1

@@ -3,12 +3,9 @@
   become: true
   gather_facts: false
 
-  # Ubuntu defaults already run unattended-upgrades daily for the release
-  # and security pockets. This adds the updates pocket and turns on
-  # removal of unused dependencies, so nodes pick up bug-fix and kernel
-  # updates without a manual apt run. Automatic reboot stays off on
-  # purpose: reboots go through maintenance.yaml, which drains nodes one
-  # at a time.
+  # Add the updates pocket and unused dependency removal to Ubuntu's daily
+  # unattended-upgrades. Automatic reboot stays off: reboots go through
+  # maintenance.yaml, which drains nodes one at a time.
   tasks:
     - name: Configure unattended-upgrades origins and autoremove
       copy:

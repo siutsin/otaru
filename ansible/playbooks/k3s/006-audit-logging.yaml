@@ -1,13 +1,9 @@
 ---
-# Audit logging for the k3s apiserver.
-# The audit flags are in the k3s service unit (--kube-apiserver-arg), written by
-# 000-init-cluster.yaml and 002-nodes.yaml. A drop-in under config.yaml.d does
-# not work: the unit already passes --kube-apiserver-arg on the command line,
-# and that list replaces the one from the config file.
-# This playbook makes sure the policy file and log file exist, removes the old
-# drop-in, and checks each control-plane node. It restarts k3s one node at a
-# time, raspberrypi-02 first and raspberrypi-00 last, so etcd keeps quorum, but
-# only when the policy file changed.
+# k3s apiserver audit logging. The flags live in the service unit written by
+# 000-init-cluster.yaml and 002-nodes.yaml: a config.yaml.d drop-in does not
+# work, as the unit's --kube-apiserver-arg list replaces the config file's.
+# Restarts k3s only when the policy changed, one node at a time,
+# raspberrypi-02 first and raspberrypi-00 last, so etcd keeps quorum.
 - hosts: master
   become: true
   gather_facts: false
@@ -64,10 +60,8 @@
       failed_when: etcd_ready.stdout != 'ok'
 
     - name: Wait until Argo CD shows every Application Synced and Healthy
-      # The external-secrets app reproducibly fails to sync the
-      # clustersecretstores/secretstores CRDs ("metadata.annotations:
-      # Too long"). That failure alone does not block the rollout
-      # while both CRDs stay Established.
+      # external-secrets CRD sync fails ("metadata.annotations: Too long").
+      # Tolerated while both CRDs stay Established.
       shell: |
         set -e
         apps=$(k3s kubectl get applications -n argocd \

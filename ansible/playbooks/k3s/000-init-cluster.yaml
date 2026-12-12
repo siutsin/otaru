@@ -12,9 +12,7 @@
 
   tasks:
     - name: Configure kube-scheduler to spread via LeastAllocated
-      # LeastAllocated is the kube-scheduler default. It prefers the node
-      # with the most free CPU and memory. MostAllocated packs onto the
-      # fullest node. See documentation/gotcha.md.
+      # Spread onto the node with most free CPU and memory. See documentation/gotcha.md.
       copy:
         dest: /etc/rancher/k3s/scheduler-config.yaml
         content: |
@@ -48,12 +46,8 @@
       when: "'master' in group_names and inventory_hostname == groups['master'][0]"
 
     - name: Install k3s on the first master node
-      # Enable anonymous authentication
-      # https://stackoverflow.com/questions/74603633/k3s-allow-unauthenticated-access-to-oidc-endpoints
-      # All API server arguments need to be passed using the `kube-apiserver-arg` flag
-      # https://docs.k3s.io/cli/server#customized-flags-for-kubernetes-processes
-      # https://kubernetes.io/docs/reference/command-line-tools-reference/kube-apiserver/
-      # https://github.com/aws/amazon-eks-pod-identity-webhook/blob/master/SELF_HOSTED_SETUP.md
+      # Anonymous auth exposes the OIDC endpoints unauthenticated, for the self-hosted
+      # EKS pod identity webhook: https://github.com/aws/amazon-eks-pod-identity-webhook/blob/master/SELF_HOSTED_SETUP.md
       shell: |
         curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL={{ K3S_CHANNEL }} INSTALL_K3S_SKIP_DOWNLOAD=false sh -s - \
           --cluster-init \

@@ -3,17 +3,14 @@
   become: true
   gather_facts: false
 
-  # Read-only diagnostic account for the Muse AI assistant. Key login only.
-  # `password: '*'` writes `*` to /etc/shadow: no password can match, yet the
-  # account is not locked (a `!` lock can make sshd refuse key login).
-  # Groups give journal and kernel log reads without sudo. There is no `sudo`
-  # group and no kubeconfig access. Do not add `systemctl`, `journalctl` or
-  # `ss` to the sudoers file: their sudo forms can spawn a root shell, delete
-  # the journal or write files as root.
-  # Every sudoers entry names its full argument list: an entry without one
-  # lets sudo run the command with any arguments. The key line below turns
-  # off PTY, agent and X11 forwarding, and keeps port forwarding enabled
-  # because this account carries SSH jumps.
+  # Read-only diagnostic account for the Muse AI assistant, key login only.
+  # `password: '*'` matches no password but does not lock the account (a `!`
+  # lock can make sshd refuse key login). Groups give log reads without sudo;
+  # no `sudo` group, no kubeconfig. Never add `systemctl`, `journalctl` or `ss`
+  # to sudoers: their sudo forms can spawn a root shell or write as root.
+  # Each sudoers entry names its full argument list, else any arguments pass.
+  # The key line disables PTY, agent and X11 forwarding but keeps port
+  # forwarding, as this account carries SSH jumps.
   vars:
     muse_sudo_commands:
       - /usr/bin/dmesg ""

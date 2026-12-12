@@ -36,9 +36,8 @@
       notify:
         - Reload systemd and start promisc-mode service
 
-    # workarounds for permissions issues with /etc/netplan/50-cloud-init.yaml
-    # for some reason, even sudo doesn't work, so we have to copy the file to the home directory,
-    # set the permissions, modify the file, and then move it back
+    # Editing /etc/netplan/50-cloud-init.yaml in place fails even with sudo,
+    # so copy it out, edit it, and move it back.
     - name: Copy netplan config to home directory
       command: cp "{{ rpi_netplan_file }}" "{{ rpi_netplan_work_file }}"
       become: true

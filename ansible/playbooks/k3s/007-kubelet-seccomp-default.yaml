@@ -1,24 +1,13 @@
 ---
-# Flip the kubelet seccomp default on, one node at a time.
-# Writes seccompDefault: true into a kubelet config drop-in under
-# /var/lib/rancher/k3s/agent/etc/kubelet.conf.d/ and restarts the k3s
-# service, so the kubelet applies RuntimeDefault to every pod that sets no
-# seccomp profile. Turning the setting off later reverts behaviour, because
-# the kubelet default writes nothing into pod specs.
-# Batch plan, smallest first: start with --limit raspberrypi-02.local, soak
-# and watch its workloads (Argo CD, Falco, Longhorn) before the next node.
-# Then the other two masters, then the workers. Masters run first, serial 1,
-# reverse inventory order so raspberrypi-02 restarts first and
-# raspberrypi-00 last and etcd keeps quorum. Workers restart k3s-agent
-# instead of k3s. Run workers one at a time with --limit and flip ai-00 last,
-# because it is the least stable node; inventory order would reach it second.
-# Only the service restarts, never the node, so no LUKS unlock is involved. A
-# node restarts only when its config changed.
-# A k3s restart does not recreate running containers, so after each node roll
-# that node's workloads by hand and watch them before continuing.
-# All six nodes were flipped on 2026-12-12. 000-init-cluster.yaml and
-# 002-nodes.yaml now write the same drop-in before k3s starts, through
-# tasks/kubelet-seccomp-prerequisites.yaml, so a rebuilt node keeps the default.
+# Turn on kubelet seccompDefault (RuntimeDefault for pods with no profile) via a
+# kubelet.conf.d drop-in, one node at a time. Turning it off reverts cleanly.
+# Order: raspberrypi-02 first and soak, then the other masters (serial 1,
+# reverse inventory so raspberrypi-00 is last and etcd keeps quorum), then
+# workers one at a time with --limit, ai-00 last as the least stable node.
+# Only k3s or k3s-agent restarts, never the node, so no LUKS unlock. Running
+# containers are not recreated: roll each node's workloads by hand before the next.
+# 000-init-cluster.yaml and 002-nodes.yaml write the same drop-in, so rebuilt
+# nodes keep the default.
 - hosts: master
   become: true
   gather_facts: false
@@ -74,10 +63,8 @@
       failed_when: etcd_ready.stdout != 'ok'
 
     - name: Wait until Argo CD shows every Application Synced and Healthy
-      # The external-secrets app reproducibly fails to sync the
-      # clustersecretstores/secretstores CRDs ("metadata.annotations:
-      # Too long"). That failure alone does not block the rollout
-      # while both CRDs stay Established.
+      # external-secrets CRD sync fails ("metadata.annotations: Too long").
+      # Tolerated while both CRDs stay Established.
       shell: |
         set -e
         apps=$(k3s kubectl get applications -n argocd \
@@ -158,10 +145,8 @@
       delegate_to: "{{ groups['master'][0] }}"
 
     - name: Wait until Argo CD shows every Application Synced and Healthy
-      # The external-secrets app reproducibly fails to sync the
-      # clustersecretstores/secretstores CRDs ("metadata.annotations:
-      # Too long"). That failure alone does not block the rollout
-      # while both CRDs stay Established.
+      # external-secrets CRD sync fails ("metadata.annotations: Too long").
+      # Tolerated while both CRDs stay Established.
       shell: |
         set -e
         apps=$(k3s kubectl get applications -n argocd \
