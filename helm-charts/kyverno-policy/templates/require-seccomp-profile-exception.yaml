@@ -1,15 +1,18 @@
 # Per-field PolicyExceptions against require-seccomp-profile (cluster
-# security review plan, section 9). Each workload below runs explicit
-# seccompProfile type Unconfined for a genuine reason, so it is excepted
-# from the RuntimeDefault check. Proposed 2026-12-10, pending acceptance
-# of the standing exceptions in plan section 9. All exceptions live in
-# the kyverno namespace: the chart sets features.policyExceptions.namespace
-# to kyverno, so only exceptions in that namespace are honoured.
-# Match labels are pinned from the live pods and controllers, 2026-12-10.
+# security review plan, section 9). The policy denies a pod that does not
+# set seccompProfile RuntimeDefault in its spec, and it cannot see the
+# kubelet default. Each workload below is excepted for one of three
+# reasons: falco and one instance-manager pod run an explicit Unconfined
+# profile; the privileged containers run Unconfined whatever the profile
+# says; ztunnel and istio-cni set no profile and get RuntimeDefault from
+# the kubelet default. All exceptions live in the kyverno namespace: the
+# chart sets features.policyExceptions.namespace to kyverno, so only
+# exceptions in that namespace are honoured. Match labels are pinned from
+# the live pods and controllers, 2026-12-10.
 #
-# The Longhorn csi-plugin mounts volumes, and the default profile denies
-# mount(2). The plugin DaemonSet carries no app label, so this matches on
-# the workload name, which covers the DaemonSet and its pods.
+# The Longhorn csi-plugin is privileged and mounts volumes. The plugin
+# DaemonSet carries no app label, so this matches on the workload name,
+# which covers the DaemonSet and its pods.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -25,9 +28,9 @@ spec:
     - name: csi-plugin-name
       expression: object.metadata.name.startsWith('longhorn-csi-plugin')
 ---
-# The engine and replica processes the instance-manager spawns perform
-# mounts, which the default profile denies. Instance-managers are bare
-# pods created by longhorn-manager, so this matches on the pod label.
+# The instance-manager is privileged and its engine and replica processes
+# perform mounts. Instance-managers are bare pods created by
+# longhorn-manager, so this matches on the pod label.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -64,8 +67,7 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'
 ---
-# Privileged Longhorn engine image. It mounts volumes like the plugin,
-# and the default profile denies mount(2).
+# Privileged Longhorn engine image. It mounts volumes like the plugin.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

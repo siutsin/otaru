@@ -120,8 +120,9 @@ requireReadOnlyRootPolicy:
   enabled: true
 
 # 2026-12-09: Phase 0 of the cluster security plan. Two MutatingPolicies
-# that write seccomp profiles onto Longhorn manager-created pods and the
-# workloads the kubelet seccomp default would break. One flag for the pair.
+# that write seccomp profiles onto Longhorn manager-created pods and set
+# Unconfined on Falco, which the kubelet seccomp default would break. One
+# flag for the pair.
 seccompMutatingPolicies:
   enabled: true
 
