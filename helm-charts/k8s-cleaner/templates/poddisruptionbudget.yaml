@@ -4,8 +4,7 @@ metadata:
   name: k8s-cleaner
   namespace: {{ .Values.namespace }}
 spec:
-  # 2026-07-26: repo-wide PDB audit (documentation/gotcha.md). The vendored
-  # gianlucam76/k8s-cleaner chart has no native podDisruptionBudget option.
+  # The vendored chart has no PDB option.
   minAvailable: 1
   selector:
     matchLabels:

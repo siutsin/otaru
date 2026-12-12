@@ -8,7 +8,7 @@ kiali-server:
   auth:
     strategy: anonymous
   login_token:
-    # Stable non-secret value to keep Helm renders deterministic for anonymous read-only Kiali.
+    # Not a secret: Kiali is anonymous read-only. Keeps renders stable.
     signing_key: "public-anonymous-readonly-stable-signing-key"
   deployment:
     image_name: dhi.io/kiali
@@ -25,8 +25,7 @@ kiali-server:
       limits:
         memory: 160Mi
         ephemeral-storage: 64Mi
-    # security_context replaces the chart default wholesale, so this repeats
-    # the default plus the runAsUser pin (image default UID 1000).
+    # Replaces the chart default wholesale, so repeat it plus runAsUser.
     security_context:
       allowPrivilegeEscalation: false
       privileged: false
