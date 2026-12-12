@@ -10,16 +10,12 @@
 # Then the other two masters, then the workers. Masters run first, serial 1,
 # reverse inventory order so raspberrypi-02 restarts first and
 # raspberrypi-00 last and etcd keeps quorum. Workers restart k3s-agent
-# instead of k3s, in inventory order; flip ai-00 last, by hand, because it
-# is the least stable node. Only the service restarts, never the node, so no
-# LUKS unlock is involved. A node restarts only when its config changed.
-# Merging this playbook flips nothing: the flip runs by hand, after the
-# earlier phases land. Run it only once the seccomp changes for the platform
-# and app workloads and the require-seccomp-profile Deny flip are merged and
-# their pods have restarted: after the flip, every pod that sets no profile
-# gets RuntimeDefault when it is next created. A k3s restart does not recreate
-# running containers, so the checks below pass on the old pods. After each
-# node, roll that node's workloads by hand and watch them before continuing.
+# instead of k3s. Run workers one at a time with --limit and flip ai-00 last,
+# because it is the least stable node; inventory order would reach it second.
+# Only the service restarts, never the node, so no LUKS unlock is involved. A
+# node restarts only when its config changed.
+# A k3s restart does not recreate running containers, so after each node roll
+# that node's workloads by hand and watch them before continuing.
 # All six nodes were flipped on 2026-12-12. 000-init-cluster.yaml and
 # 002-nodes.yaml now write the same drop-in before k3s starts, through
 # kubelet-seccomp-prerequisites.yaml, so a rebuilt node keeps the default.
@@ -41,21 +37,6 @@
         [ "$(k3s kubectl get nodes -l node-role.kubernetes.io/control-plane=true --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }')" = "3" ]
       changed_when: false
 
-    - name: Check whether the k3s config file exists
-      stat:
-        path: /etc/rancher/k3s/config.yaml
-      register: k3s_config_file
-
-    - name: Remove the ignored kubelet-arg block from the k3s config file
-      # k3s ignores kubelet-arg for fields that live in the kubelet config
-      # file, so an earlier version of this playbook set nothing.
-      blockinfile:
-        path: /etc/rancher/k3s/config.yaml
-        marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
-        state: absent
-      when: k3s_config_file.stat.exists
-      register: seccomp_old_block
-
     - name: Set the kubelet seccomp default in a kubelet config drop-in
       include_tasks: kubelet-seccomp-prerequisites.yaml
 
@@ -63,7 +44,7 @@
       systemd:
         name: k3s
         state: restarted
-      when: seccomp_config.changed or (seccomp_old_block.changed | default(false))
+      when: seccomp_config.changed
 
     - name: Check k3s is active
       command: systemctl is-active k3s
@@ -102,7 +83,7 @@
         apps=$(k3s kubectl get applications -n argocd \
           -o 'jsonpath={range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}')
         bad=$(printf '%s\n' "$apps" | grep -v '^external-secrets ' | grep -v ' Synced Healthy$' || true)
-        [ -z "$bad" ]
+        [ -z "$bad" ] || { printf 'Not Synced and Healthy:\n%s\n' "$bad" >&2; false; }
         es=$(printf '%s\n' "$apps" | grep '^external-secrets ' || true)
         [ -n "$es" ]
         if ! printf '%s\n' "$es" | grep -q ' Synced Healthy$'; then
@@ -137,21 +118,6 @@
       changed_when: false
       delegate_to: "{{ groups['master'][0] }}"
 
-    - name: Check whether the k3s config file exists
-      stat:
-        path: /etc/rancher/k3s/config.yaml
-      register: k3s_config_file
-
-    - name: Remove the ignored kubelet-arg block from the k3s config file
-      # k3s ignores kubelet-arg for fields that live in the kubelet config
-      # file, so an earlier version of this playbook set nothing.
-      blockinfile:
-        path: /etc/rancher/k3s/config.yaml
-        marker: "# {mark} ANSIBLE MANAGED BLOCK kubelet seccomp default"
-        state: absent
-      when: k3s_config_file.stat.exists
-      register: seccomp_old_block
-
     - name: Set the kubelet seccomp default in a kubelet config drop-in
       include_tasks: kubelet-seccomp-prerequisites.yaml
 
@@ -159,7 +125,7 @@
       systemd:
         name: k3s-agent
         state: restarted
-      when: seccomp_config.changed or (seccomp_old_block.changed | default(false))
+      when: seccomp_config.changed
 
     - name: Check k3s-agent is active
       command: systemctl is-active k3s-agent
@@ -201,7 +167,7 @@
         apps=$(k3s kubectl get applications -n argocd \
           -o 'jsonpath={range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}')
         bad=$(printf '%s\n' "$apps" | grep -v '^external-secrets ' | grep -v ' Synced Healthy$' || true)
-        [ -z "$bad" ]
+        [ -z "$bad" ] || { printf 'Not Synced and Healthy:\n%s\n' "$bad" >&2; false; }
         es=$(printf '%s\n' "$apps" | grep '^external-secrets ' || true)
         [ -n "$es" ]
         if ! printf '%s\n' "$es" | grep -q ' Synced Healthy$'; then
