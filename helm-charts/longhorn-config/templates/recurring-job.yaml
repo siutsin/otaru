@@ -8,9 +8,8 @@ spec:
   task: backup
   groups:
     - backup
-  # Keep four weekly backups (~1 month of restore points). With retain: 1 a
-  # single bad state, such as a filesystem reformat on attach, is captured by
-  # the next weekly run and immediately overwrites the last good copy, leaving
-  # no way back. Backups are incremental to S3, so the extra copies are cheap.
+  # About one month of weekly restore points. With retain: 1, one bad state
+  # (such as a reformat on attach) overwrites the last good copy. Backups are
+  # incremental, so extra copies are cheap.
   retain: 4
   concurrency: 1
