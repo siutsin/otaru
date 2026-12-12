@@ -1,10 +1,6 @@
 {{- if .Values.requireSecurityPolicy.enabled }}
-# CEL migration of the legacy ClusterPolicy require-security-policy. Its
-# apiCall context becomes a resource.List variable; dyn() around .items
-# because the compiler types it as any, which a comprehension cannot range
-# over. The deny on a zero
-# count becomes a validation on the count. Background stays off: the
-# legacy rule set skipBackgroundRequests.
+# dyn() around .items: the compiler types it as any, which a comprehension
+# cannot range over. Background off.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:

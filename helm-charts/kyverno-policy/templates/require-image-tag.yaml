@@ -1,9 +1,6 @@
 {{- if .Values.requireImageTagPolicy.enabled }}
-# CEL migration of the legacy ClusterPolicy require-image-tag. Its two
-# rules are two ValidatingPolicies because CEL exceptions apply to a whole
-# policy, so keeping both rules in one policy would widen an exception on
-# one rule to the other too. Background stays off: both legacy rules
-# set skipBackgroundRequests.
+# Two policies, not two rules: CEL exceptions apply to a whole policy, so one
+# policy would widen an exception to both checks. Background off.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:

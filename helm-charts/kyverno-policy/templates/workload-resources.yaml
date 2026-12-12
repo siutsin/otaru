@@ -1,8 +1,5 @@
 {{- if .Values.workloadResourcesPolicy.enabled }}
-# CEL migration of the legacy ClusterPolicy require-workload-resources.
-# Its pattern rule becomes one validation over every container and init
-# container. Background stays off: the legacy rule set
-# skipBackgroundRequests.
+# Background off, as in the legacy ClusterPolicy.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:

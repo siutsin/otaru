@@ -1,13 +1,7 @@
 {{- if .Values.meshAuthorizationPolicy.enabled }}
-# CEL migration of the legacy ClusterPolicy require-mesh-authorization-policy.
-# Its three rules become three ValidatingPolicies (CEL policies hold no
-# named rules). Each keeps the ambient-namespace selector, its
-# preconditions as matchConditions, and its apiCall context as a
-# resource.List variable. dyn() around .items: the compiler types it as
-# any, which a comprehension cannot range over; dyn() makes it dynamic.
-# Per-rule failureAction Enforce becomes
-# validationActions Deny. Background stays off: every legacy rule set
-# skipBackgroundRequests, so background scans never evaluated them.
+# Three policies, one per check, each scoped to ambient namespaces. dyn()
+# around .items: the compiler types it as any, which a comprehension cannot
+# range over. Background off.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
