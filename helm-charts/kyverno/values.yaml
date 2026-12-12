@@ -14,39 +14,32 @@ _pdb: &pdb
   enabled: true
   minAvailable: 1
 
-# Scrape annotations for each controller's metrics Service (port 8000).
-# The Prometheus AuthorizationPolicy for this port already existed
-# (templates/authorization-policy.yaml) but nothing set these annotations,
-# so the kubernetes-service-endpoints job never picked the services up.
+# Scrape annotations for each controller's metrics Service. Without them
+# the kubernetes-service-endpoints job skips the services.
 _metricsScrape: &metricsScrape
   annotations:
     prometheus.io/scrape: "true"
     prometheus.io/port: "8000"
 
 kyverno:
-  # Lets kyverno-policy grant narrow, auditable PolicyExceptions instead of
-  # bespoke exclude lists per ClusterPolicy. Restricted to this namespace so
-  # an exception can't be self-granted from a workload namespace.
+  # PolicyExceptions are honoured only in this namespace, so a workload
+  # namespace cannot grant itself one.
   features:
     policyExceptions:
       enabled: true
       namespace: kyverno
   admissionController:
-    # 2026-12-12: one replica meant no pod could be created cluster-wide while
-    # it rescheduled, for example during an ai-00 outage, because the shared
-    # validating webhook fails closed. Two replicas keep admission up through
-    # one node loss. The chart prefers spreading them across nodes.
+    # The webhook fails closed: with one replica no pod could be created
+    # cluster-wide while it rescheduled (ai-00 outage). Two survive a node loss.
     replicas: 2
     container:
       image:
         registry: dhi.io
         repository: kyverno
         tag: 1.20.0@sha256:8742502e4683cfc762263168fe545ec762b2f6e5dfd28cddcfd14479f4ccc0e0
-      # 2026-12-12: this block sat under admissionController.resources, which
-      # chart 3.10.0 ignores, so the pod ran on chart defaults (128Mi request,
-      # 384Mi limit, no ephemeral-storage). The 30d peak is 247Mi, so the old
-      # 219Mi limit would have OOM-killed a fail-closed webhook. Limit 300Mi
-      # is ceil(spike * 1.2).
+      # Must sit under container: chart 3.10.0 ignores
+      # admissionController.resources. 30d peak 247Mi, so the old 219Mi limit
+      # would OOM-kill a fail-closed webhook. Limit 300Mi = ceil(spike * 1.2).
       resources:
         requests:
           cpu: 50m
@@ -66,20 +59,15 @@ kyverno:
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   reportsController:
-    # KRR 2026-07-18: CPU 14d peak ~335m vs shared 50m request. Split out of
-    # the shared &resources anchor so background/cleanup keep 50m.
-    # 2026-09-23: right-size memory on 30d Prometheus baseline
-    # (request=ceil(p50/0.9), limit=ceil(spike*1.2)).
-    # KRR 2026-09-24: CPU 14d peak now ~510m vs 335m request (reports churn
-    # during policy audits). Bump 335m -> 600m for ~1.2x headroom.
+    # Own block, not &resources: CPU 14d peak ~510m during policy audits, so
+    # 335m was too low; 600m gives ~1.2x headroom. Memory request from 30d p50.
     resources:
       requests:
         cpu: 600m
         memory: 125Mi
         ephemeral-storage: 64Mi
       limits:
-        # 2026-10-09: 30d spike ~137.4Mi (reports-controller pods) vs 152Mi limit (90.4% — OOM risk); limit -> 165Mi (ceil(spike*1.2)).
-        # KRR 2026-10-12: 30d spike ~147.6Mi vs 165Mi limit (89.5% — OOM risk); limit -> 178Mi (ceil(spike*1.2)).
+        # 30d spike ~147.6Mi was 89.5% of the 165Mi limit (OOM risk); 178Mi = ceil(spike * 1.2).
         memory: 178Mi
         ephemeral-storage: 64Mi
     podDisruptionBudget: *pdb
