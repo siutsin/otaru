@@ -1,8 +1,7 @@
 name: umami
 namespace: umami
 
-# VPA 2026-07-30: onboarded after a steady-state usage check (7d avg/max
-# ~221/250Mi against a 320Mi request, ratio ~1.13, no incident history).
+# VPA: steady 7d usage ~250Mi, no incidents.
 vpa:
   enabled: true
 
@@ -32,10 +31,9 @@ service:
 deployment:
   replicas: 1
   resources:
-    # 2026-09-22 (user-approved): relax req==limit. Spiky: live ~187Mi, 14d
-    # peak 313Mi covered by the 320Mi limit; request 224Mi.
-    # KRR 2026-09-24: CPU over-provisioned (30d max ~101m vs 359m request, set
-    # for a one-off July spike that has not recurred). Downsized 359m -> 150m.
+    # Spiky, so request 224Mi is below the limit by user approval (2026-09-22).
+    # 14d peak 313Mi fits the 320Mi limit.
+    # CPU 359m -> 150m: 30d max ~101m; the July spike has not recurred (2026-09-24).
     requests:
       cpu: 150m
       memory: 224Mi
@@ -55,11 +53,10 @@ gateway:
 env:
   TZ: Europe/London
 
-# 2026-10-24: daily restore verification for the CNPG backups, mirroring
-# teslamate-verify-pitr. The job restores the newest completed base backup
-# into an ephemeral cluster, fails unless website_event has rows, then pins
-# the verified set under cnpg-floor/ outside the 30-day CNPG retention and
-# keeps the newest 3 sets (one set is about 0.05 GiB for this cluster).
+# Daily restore check, same as teslamate-verify-pitr. Restores the newest base
+# backup into an ephemeral cluster and fails unless website_event has rows.
+# Then pins the set (~0.05 GiB) under cnpg-floor/, outside the 30-day CNPG
+# retention, and keeps the newest 3.
 backup:
   verifyPitr:
     schedule: "0 15 * * *"
@@ -74,8 +71,7 @@ backup:
     keepLast: 3
     bucket: github-otaru-cloudnative-pg-backup
     endpoint: s3.eu-central-003.backblazeb2.com
-  # 7 days (teslamate used 10 minutes until 2026-10-24): the verified count
-  # lives only in the job log, so a short TTL deletes the evidence.
+  # 7 days: the verified count lives only in the job log.
   ttlSecondsAfterFinished: 604800
   backoffLimit: 4
   concurrencyPolicy: Forbid

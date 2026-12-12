@@ -19,8 +19,7 @@ spec:
         minAllowed:
           memory: 128Mi
         maxAllowed:
-          # 2026-09-23: recommender uncappedTarget ~363Mi (lowerBound ~309Mi,
-          # close to the then 320Mi limit) -- usage outgrew the July KRR sizing.
+          # Recommender uncappedTarget ~363Mi outgrew the old 320Mi limit (2026-09-23).
           memory: 512Mi
       - containerName: {{ .Values.name }}
         controlledResources: [cpu]

@@ -1,10 +1,8 @@
 name: teslamate
 namespace: teslamate
 
-# VPA 2026-07-30: onboarded the main teslamate app after a steady-state
-# usage check (7d avg/max ~223/230Mi against a 320Mi request, ratio ~1.03,
-# no incident history). Deliberately excludes teslamate-grafana, which has
-# a documented OOMKill history (128Mi -> 512Mi) and stays on manual KRR.
+# VPA covers the main app only (steady 7d usage ~230Mi, no incidents).
+# teslamate-grafana has an OOMKill history and stays on manual sizing.
 vpa:
   enabled: true
 
@@ -25,19 +23,13 @@ deployment:
                 app.kubernetes.io/name: teslamate
             topologyKey: kubernetes.io/hostname
   image:
-    # Pull from GHCR, not Docker Hub: temporary hotfix for Tesla Owner API
-    # 403 after v4.0.0 (teslamate-org/teslamate#5399). Stay on `main` until
-    # 4.3.0, then switch to its Docker Hub release tag. GHCR publishes only
-    # the floating `main` tag, so the pin tracks a `main` digest; Renovate
-    # refreshes it without the release-age delay (see renovate.json5).
-    # Recurring failure mode: upstream rebuilds `main` and garbage-collects
-    # the old digest, so the pinned digest becomes NotFound at ghcr.io and
-    # new pods hit ImagePullBackOff on restart (old pod keeps serving, no
-    # outage, but the Application goes Degraded). Digest bumps: 2026-08-05,
-    # 2026-08-12, 2026-08-21, 2026-09-03, 2026-09-06, 2026-09-10, 2026-09-19
-    # (9th; digest 0d32891a gone).
+    # GHCR `main` is a hotfix for the Tesla Owner API 403 after v4.0.0
+    # (teslamate-org/teslamate#5399). Move to the Docker Hub release tag at
+    # 4.3.0. Renovate bumps the digest without the release-age delay.
+    # Upstream garbage-collects old `main` digests, so a stale pin causes
+    # ImagePullBackOff on restart and a Degraded app. Bump the digest then.
     repository: ghcr.io/teslamate-org/teslamate
-    # Multi-arch main digest (linux/amd64 + arm64).
+    # Multi-arch digest (amd64 and arm64).
     tag: main@sha256:93a3e7c9ccfd09b62ffed526a039f48e62f297a3237911a79b9f32e24a85ab38
   envFrom:
     - secretRef:
@@ -74,22 +66,16 @@ grafana:
   testFramework:
     # Helm test hooks are not run under Argo CD and leave orphaned resources that degrade app health.
     enabled: false
-  # 2026-07-25: no PDB existed, found during a repo-wide audit after the
-  # same gap caused real outages for umami, home-assistant, and
-  # prometheus-server the same day (see documentation/gotcha.md).
+  # Without a PDB the sole replica can be evicted (see documentation/gotcha.md).
   podDisruptionBudget:
     minAvailable: 1
   resources:
-    # 128Mi -> 512Mi: dashboard use pushed Grafana against the 128Mi limit and caused OOMKills.
-    # Deliberate exception to the repo's request=limit convention for a spiky workload (same as blocky).
-    # 2026-09-19: OOMKilled (exit 137) at the 512Mi limit -- slow dashboard queries (~28s) on trips search.
-    # 14d steady state: p50 ~220-340Mi, p99 ~260-390Mi; rare bursts to 456Mi and 512Mi (the kill). The 512Mi peak
-    # was capped by the old limit, so the real burst is unknown. Request 512Mi -> 384Mi (~steady-state p99);
-    # limit 512Mi -> 2Gi. An unused limit reserves nothing. Watch the node: raspberrypi-00 had ~1.5Gi available
-    # at its worst in 7d, so a full 2Gi burst would squeeze it.
-    # 2026-09-23: retro sizing from 30d usage; request 384Mi -> 483Mi.
-    # KRR 2026-09-24: CPU WARNING -- 14d peak needs ~105m against the 50m request; bump cpu 50m -> 150m.
-    # Memory untouched (the 512Mi OOM guardrail above still rules that axis).
+    # Spiky workload, so request != limit on purpose (same as blocky).
+    # Guardrail: OOMKilled at 128Mi, then exit 137 at 512Mi on 2026-09-19
+    # (slow ~28s trips search). The real burst is unknown, so limit 2Gi.
+    # Request 483Mi from 30d usage (2026-09-23). raspberrypi-00 had ~1.5Gi
+    # free at worst, so a full 2Gi burst would squeeze it.
+    # CPU 50m -> 150m: 14d peak ~105m (2026-09-24).
     requests:
       cpu: 150m
       memory: 483Mi
@@ -97,8 +83,7 @@ grafana:
     limits:
       memory: 2Gi
       ephemeral-storage: 128Mi
-  # Read-only root. /var/lib/grafana stays writable on its emptyDir;
-  # /tmp gets its own emptyDir.
+  # Read-only root. /var/lib/grafana and /tmp are emptyDirs.
   containerSecurityContext:
     readOnlyRootFilesystem: true
   extraEmptyDirMounts:
@@ -135,9 +120,7 @@ grafana:
   image:
     registry: ghcr.io
     repository: teslamate-org/teslamate/grafana
-    # Same recurring garbage-collection failure mode as the main teslamate
-    # image (see deployment.image comment). Digest bumps: 2026-08-13,
-    # 2026-09-06 (digest fe24cb24 gone).
+    # Same digest garbage-collection risk as deployment.image.
     tag: main@sha256:17d8bc26173b560ae79a87ad31ad512bf00f21ed6d9a8c88d4d6b7c308e48084
   database:
     secretName: *databaseAppSecretName
@@ -161,11 +144,9 @@ grafana:
   admin:
     existingSecret: teslamate-grafana
   grafana.ini:
-    # 2026-10-24: the connector signs in with a Hydra JWT for client `muse`.
-    # Stored service account tokens die with the ephemeral database.
-    # expect_claims pins the issuer, subject and client id, so no other
-    # Hydra client passes. Grafana fetches the signing keys from the
-    # public gateway address, so no in-cluster grant is needed.
+    # The `muse` connector signs in with a Hydra JWT, because service account
+    # tokens die with the ephemeral database. expect_claims admits only that
+    # client. Keys come from the public gateway, so no in-cluster grant.
     auth.jwt:
       enabled: true
       header_name: Authorization
@@ -199,16 +180,14 @@ backup:
       storage:
         size: 5Gi
         storageClass: longhorn-crypto-global
-  # 2026-10-24: after the count passes, verify-pitr pins the verified backup
-  # set under cnpg-floor/ in the same bucket, outside the 30-day CNPG
-  # retention, and keeps the newest 3 sets. One set is the base backup plus
-  # its WAL span (about 0.39 GiB for this cluster).
+  # After the count passes, verify-pitr pins the verified backup set
+  # (base backup plus WAL span, ~0.39 GiB) under cnpg-floor/, outside the
+  # 30-day CNPG retention. Keeps the newest 3 sets.
   floor:
     keepLast: 3
     bucket: github-otaru-cloudnative-pg-backup
     endpoint: s3.eu-central-003.backblazeb2.com
-  # 2026-10-24: 7 days (was 10 minutes). The verify counts live only in job
-  # logs; at 10 minutes they vanished before anyone could audit them.
+  # 7 days: the verify counts live only in job logs. 10 minutes was too short to audit.
   ttlSecondsAfterFinished: 604800
   backoffLimit: 4
   concurrencyPolicy: Forbid

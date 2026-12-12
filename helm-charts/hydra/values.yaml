@@ -1,11 +1,8 @@
 name: hydra
 namespace: hydra
 
-# VPA 2026-07-30: onboarded after a steady-state usage check (7d avg/max
-# ~56/60Mi against a 128Mi request, no incident history). Directly
-# addresses the "no live KRR history yet, revisit after 14 days" note on
-# the resources block below -- only targets the main hydra Deployment,
-# not hydra-maester.
+# VPA covers the main hydra Deployment only (steady 7d usage ~60Mi, no
+# incidents), not hydra-maester.
 vpa:
   enabled: true
 
@@ -29,11 +26,10 @@ systemSecret:
 database:
   secretName: hydra-20260726-0001
 
-# 2026-10-24: daily restore verification for the CNPG backups, mirroring
-# teslamate-verify-pitr. The job restores the newest completed base backup
-# into an ephemeral cluster, fails unless hydra_oauth2_access has rows, then
-# pins the verified set under cnpg-floor/ outside the 30-day CNPG retention
-# and keeps the newest 3 sets (one set is about 0.07 GiB for this cluster).
+# Daily restore check, same as teslamate-verify-pitr. Restores the newest base
+# backup into an ephemeral cluster and fails unless hydra_oauth2_access has rows.
+# Then pins the set (~0.07 GiB) under cnpg-floor/, outside the 30-day CNPG
+# retention, and keeps the newest 3.
 backup:
   verifyPitr:
     schedule: "0 16 * * *"
@@ -48,8 +44,7 @@ backup:
     keepLast: 3
     bucket: github-otaru-cloudnative-pg-backup
     endpoint: s3.eu-central-003.backblazeb2.com
-  # 7 days (teslamate used 10 minutes until 2026-10-24): the verified count
-  # lives only in the job log, so a short TTL deletes the evidence.
+  # 7 days: the verified count lives only in the job log.
   ttlSecondsAfterFinished: 604800
   backoffLimit: 4
   concurrencyPolicy: Forbid
@@ -111,8 +106,7 @@ hydra:
         consent: https://not-configured.invalid/consent
         logout: https://not-configured.invalid/logout
       strategies:
-        # Keep future machine tokens self-contained and short-lived; consumers
-        # can validate them locally from Hydra's public JWKS.
+        # Short-lived JWTs that consumers validate locally from the public JWKS.
         access_token: jwt
       ttl:
         access_token: 15m
@@ -176,9 +170,7 @@ hydra:
       - name: database-ca
         mountPath: /etc/secrets/ca
         readOnly: true
-    # Initial sizing: Hydra is a small Go control-plane service with no live
-    # KRR history yet. Keep enough headroom for key generation and migrations,
-    # then revisit after 14 days of production metrics.
+    # Initial sizing with headroom for key generation and migrations. VPA manages it now.
     resources:
       requests:
         cpu: 100m
@@ -196,8 +188,7 @@ hydra:
           secretKeyRef:
             name: hydra-20260726-0001
             key: DATABASE_URL
-    # Migration uses the same binary and database schema as the server; match
-    # the initial server memory envelope until live job metrics say otherwise.
+    # Same binary as the server, so same initial memory envelope.
     resources:
       requests:
         cpu: 100m
@@ -237,9 +228,8 @@ hydra:
         # variable; the --namespace flag alone only filters reconciliation.
         - name: NAMESPACE
           value: "{{ .Release.Namespace }}"
-      # 2026-09-23: sized from 30-day p50 / 0.9 (request) and
-      # spike * 1.2 (limit) policy. Not VPA-managed: the live VPA only
-      # targets the hydra container, and this is a separate Deployment.
+      # Sized from 30d data by the AGENTS.md rule (2026-09-23). Not VPA-managed:
+      # the VPA targets only the hydra container.
       resources:
         requests:
           cpu: 25m

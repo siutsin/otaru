@@ -1,8 +1,7 @@
 name: home-assistant
 namespace: home-assistant
 
-# VPA 2026-07-30: onboarded after a steady-state check (7d avg/max ~223/234Mi,
-# no incident history, no periodic-spike shape, no OOM history).
+# VPA: steady 7d usage ~234Mi with no spike pattern.
 vpa:
   enabled: true
 

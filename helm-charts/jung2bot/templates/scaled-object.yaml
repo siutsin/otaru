@@ -16,9 +16,8 @@ spec:
       metadata:
         value: "75"
     - type: memory
-      # 2026-07-30: Utilization -> AverageValue so the memory-only VPA can
-      # adjust the request without moving this trigger. 144Mi keeps the old
-      # 75%-of-192Mi absolute trigger.
+      # AverageValue, so VPA request changes do not move the trigger. 144Mi is
+      # the old 75% of 192Mi.
       metricType: AverageValue
       metadata:
         value: "144Mi"

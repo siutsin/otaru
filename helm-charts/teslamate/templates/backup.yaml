@@ -30,7 +30,7 @@ spec:
 
                   apk add -q --no-cache aws-cli curl
 
-                  # 2026-10-24: refuse to dump an emptied DB; an empty dump rotates out the last good dumps.
+                  # Refuse to dump an emptied DB; an empty dump rotates out the last good dumps.
                   CONTENT_COUNT=$(psql -tAc "SELECT count(*) FROM positions")
                   case "${CONTENT_COUNT}" in
                     ''|*[!0-9]*|0)

@@ -1,10 +1,7 @@
 name: httpbin
 namespace: httpbin
 
-# 2026-07-30: VPA onboarded memory-only after a 7d steady-state check
-# (avg/max ~62/63Mi against a 100Mi request, no incidents); CPU stays with
-# the HPA. HPA memory trigger moved from Utilization to AverageValue
-# (templates/hpa.yaml) so VPA request changes do not shift the trigger.
+# VPA manages memory only (steady 7d usage ~63Mi); CPU stays with the HPA.
 vpa:
   enabled: true
 

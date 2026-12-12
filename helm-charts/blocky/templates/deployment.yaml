@@ -25,9 +25,7 @@ spec:
     spec:
       affinity:
         podAntiAffinity:
-          # Hard rule: no two replicas on one node. Under the soft rule the HPA's third
-          # replica landed beside another, and two ~1.5Gi refresh spikes could
-          # squeeze the Pi host.
+          # Hard rule: two ~1.5Gi refresh spikes on one Pi node could squeeze it.
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector:
                 matchExpressions:
@@ -50,9 +48,8 @@ spec:
             capabilities:
               drop:
                 - ALL
-              # Binary carries the cap_net_bind_service file capability to bind DNS port
-              # 53 as uid 100; dropping it too breaks `exec /app/blocky` with
-              # "operation not permitted" (verified locally).
+              # The binary has a cap_net_bind_service file capability to bind port 53
+              # as uid 100. Without it exec fails with "operation not permitted".
               add:
                 - NET_BIND_SERVICE
             # Read-only root. /tmp gets its own emptyDir.

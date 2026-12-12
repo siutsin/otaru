@@ -1,12 +1,8 @@
 name: jung2bot
 namespace: jung2bot
 
-# VPA 2026-07-30: onboarded memory-only (7d avg/max ~95Mi vs 192Mi request,
-# ratio ~1.0, no incident history); CPU stays with the KEDA ScaledObject. The
-# ScaledObject memory trigger switched Utilization -> AverageValue (see
-# templates/scaled-object.yaml) so the VPA's request adjustments do not move
-# the trigger -- same fix blocky's HPA needed. Applies to both jung2bot and
-# jung2bot-dev (same chart, dev values file override).
+# VPA manages memory only; CPU stays with the KEDA ScaledObject, whose memory
+# trigger uses AverageValue so VPA changes do not move it. Also covers jung2bot-dev.
 vpa:
   enabled: true
 

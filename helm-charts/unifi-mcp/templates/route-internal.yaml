@@ -17,9 +17,7 @@ spec:
   rules:
     {{- range $key, $c := .Values.containers }}
     {{- if $c.enabled }}
-    # Each sirkirby/unifi-mcp server serves Streamable HTTP at a fixed
-    # /mcp path with no way to change it, so the client-facing prefix
-    # below is rewritten to /mcp before it reaches the container.
+    # Each server serves a fixed /mcp path, so the client prefix is rewritten to /mcp.
     - matches:
         - path:
             type: PathPrefix

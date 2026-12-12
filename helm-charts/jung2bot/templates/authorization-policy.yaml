@@ -54,17 +54,11 @@ spec:
             paths:
               - /metrics
 ---
-# Kyverno require-mesh-authorization-policy needs a workload-selector policy in
-# addition to the Service targetRefs one above: Prometheus scrapes the pod IP
-# directly, which targetRefs policies do not cover. A selector policy makes
-# ztunnel enforce L4 authorization on the pod for ALL traffic, so port 3000
-# (gateway ingress and the off-work/scale-up cron calls) is re-allowed here;
-# L7 path restriction for those routes still comes from the targetRefs policy
-# above. The waypoint identity must be listed too: traffic routed through the
-# Service arrives at ztunnel as the waypoint's SPIFFE identity, not the
-# original caller's, so omitting it made ztunnel reject the proxied connection
-# outright (503 "upstream connect error", ztunnel log "policy rejection: allow
-# policies exist, but none allowed" -- caused a live outage 2026-08-25).
+# Prometheus scrapes the pod IP, which targetRefs policies do not cover, so
+# Kyverno requires this selector policy. It makes ztunnel enforce L4 on all pod
+# traffic, so port 3000 (gateway and cron calls) is re-allowed here; L7 rules stay
+# in the targetRefs policy. List the waypoint identity too: Service traffic
+# arrives as the waypoint. Omitting it caused a 503 outage on 2026-08-25.
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:

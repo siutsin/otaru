@@ -19,10 +19,8 @@ spec:
     spec:
       serviceAccountName: {{ .Values.name }}
       automountServiceAccountToken: false
-      # No nodeSelector (2026-10-26): searxng reaches its search engines
-      # over the network, so it does not need the AI node. The ai-00 pin
-      # starved a rollout: ai-00 CPU requests were saturated, so the new
-      # pod stayed Pending for over half an hour.
+      # No nodeSelector: an ai-00 pin left a rollout Pending for over 30 minutes
+      # on saturated CPU requests (2026-10-26). searxng does not need the AI node.
       securityContext:
         runAsNonRoot: true
         # Image config has no USER. Files are owned by 977. Non-root skips

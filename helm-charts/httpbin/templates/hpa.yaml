@@ -20,9 +20,8 @@ spec:
     - type: Resource
       resource:
         name: memory
-        # 2026-07-30: fixed AverageValue instead of Utilization (% of request)
-        # so the memory-only VPA can adjust the request without moving this
-        # trigger point. 60Mi keeps the old 60%-of-100Mi absolute trigger.
+        # AverageValue, so VPA request changes do not move the trigger. 60Mi is
+        # the old 60% of 100Mi.
         target:
           type: AverageValue
           averageValue: 60Mi

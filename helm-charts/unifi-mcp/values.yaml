@@ -1,10 +1,7 @@
 name: unifi-mcp
 namespace: unifi-mcp
 
-# VPA 2026-07-30: onboarded after a steady-state usage check (7d avg
-# 70-137Mi, max up to 191Mi across recent pod instances, no incident
-# history). Directly addresses the "revisit after real data" note on the
-# resources block below.
+# VPA: steady 7d usage 70-137Mi, max 191Mi, no incidents.
 vpa:
   enabled: true
 
@@ -37,21 +34,14 @@ externalSecret:
 secret:
   name: unifi-mcp-secrets
 
-# Shared across every container in the pod -- same controller, same
-# runtime transport settings. Credentials (UNIFI_HOST, UNIFI_USERNAME,
-# UNIFI_PASSWORD) come from the ExternalSecret above and are injected via
-# envFrom, not here. UNIFI_USERNAME/UNIFI_PASSWORD must be a local
-# admin/service account, not a Ubiquiti SSO account, and must not have MFA
-# enabled -- the login flow does not support a TOTP prompt.
+# Shared by every container. Credentials come from the ExternalSecret via
+# envFrom. They must be a local account without MFA, not Ubiquiti SSO: the
+# login flow has no TOTP prompt.
 sharedEnv:
   controllerPort: "443"
 
-# One entry per sirkirby/unifi-mcp server. All containers land in the same
-# pod so they share node placement, restart together, and reuse the one
-# ExternalSecret -- this repo has exactly one UniFi controller, so there is
-# nothing to gain from separate pods. Add a "protect" or "access" entry
-# here (own image/port/probes/resources, same shape as "network") to grow
-# the pod later; no template changes needed.
+# One entry per sirkirby/unifi-mcp server, all in one pod (one controller,
+# one ExternalSecret). Add "protect" or "access" in the same shape as "network".
 containers:
   network:
     enabled: true
@@ -63,19 +53,13 @@ containers:
     env:
       networkSite: default
       verifySsl: "true"
-      # confirm (default) requires preview-then-confirm on every mutating
-      # tool call; never set this to bypass while Claude Code also runs
-      # with its own permission prompts bypassed -- with both bypassed
-      # there is no remaining safety net before a live network change.
+      # confirm needs preview then confirm on every mutating call. Never set
+      # bypass while Claude Code also bypasses its prompts: no safety net is left.
       toolPermissionMode: confirm
-      # Envoy Gateway forwards the client's original Host header, which
-      # UNIFI_MCP_ALLOWED_HOSTS can't reliably enumerate through a proxy
-      # chain. The upstream project's own runtime.py comments recommend
-      # disabling DNS rebinding protection for exactly this
-      # Kubernetes/proxy deployment shape.
+      # Envoy Gateway forwards the original Host header, which
+      # UNIFI_MCP_ALLOWED_HOSTS cannot list. Upstream recommends this behind a proxy.
       enableDnsRebindingProtection: "false"
-    # FastMCP streamable-http serves only /mcp (JSON-RPC/SSE). No HTTP
-    # health endpoint exists in 0.24.0 -- probes use tcpSocket instead.
+    # No HTTP health endpoint, only /mcp, so probes use tcpSocket.
     probes:
       liveness:
         initialDelaySeconds: 15
@@ -89,11 +73,8 @@ containers:
         timeoutSeconds: 5
         failureThreshold: 3
     resources:
-      # New workload, no KRR history yet -- conservative starting estimate
-      # for a single-replica async Python HTTP server with no persistent
-      # state. Revisit after the first right-sizing pass has real data.
-      # 2026-09-22: relax req==limit (user-approved). Spiky; live ~72Mi.
-      # Request 128Mi, keep 192Mi limit for spikes.
+      # Spiky (live ~72Mi), so request 128Mi is below the 192Mi limit by user
+      # approval (2026-09-22).
       requests:
         cpu: 50m
         memory: 128Mi
