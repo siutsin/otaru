@@ -1,6 +1,10 @@
 # Falco wrapper. All keys pass to the upstream falco subchart.
 # Upstream: falco 9.2.0 (app 0.45.0). Alerts flow via Prometheus metrics
 # (falcosecurity_falco_rules_matches_total) to the Telegram receiver.
+# The falco container runs seccomp Unconfined through the kyverno-policy
+# mutation longhorn-falco-seccomp-unconfined, which skips a pod that already
+# sets a pod-level profile. Do not add a pod-level seccompProfile here, or
+# Falco loses bpf(2) on its next restart.
 falco:
   # Flush logs at once.
   tty: true

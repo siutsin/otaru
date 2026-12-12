@@ -192,6 +192,27 @@
       changed_when: k3s_worker_install.stdout is not search('No change detected so skipping service start')
       when: "'worker' in group_names"
 
+    # The installer skips the service start when k3s is already current, so a
+    # restored seccomp drop-in would not reach the running kubelet.
+    - name: Restart k3s when only the seccomp drop-in changed
+      systemd:
+        name: "{{ 'k3s' if 'master' in group_names else 'k3s-agent' }}"
+        state: restarted
+      when:
+        - seccomp_config.changed
+        - not (k3s_master_install.changed | default(false))
+        - not (k3s_worker_install.changed | default(false))
+
+    - name: Check the running kubelet has the seccomp default on
+      shell: |
+        k3s kubectl get --raw "/api/v1/nodes/{{ inventory_hostname.split('.')[0] }}/proxy/configz" | grep -q '"seccompDefault":true'
+      delegate_to: "{{ groups['master'][0] }}"
+      register: seccomp_live
+      until: seccomp_live.rc == 0
+      retries: 12
+      delay: 10
+      changed_when: false
+
     # The scheduler selects on labels. otaru.io/ai=true marks every host in the ai group.
     - name: Label nodes in the ai group
       command: >-
