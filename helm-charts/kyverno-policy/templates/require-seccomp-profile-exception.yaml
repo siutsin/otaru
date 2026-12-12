@@ -120,9 +120,10 @@ spec:
 # Temporary. Excepts the Longhorn controllers (manager-created and Helm chart
 # Deployments, the backup CronJob and its Jobs), whose specs carry no
 # hardening. Also matches their pods, so Deny does not backstop the
-# failurePolicy Ignore mutation for these workloads. Remove when Phase 5
-# (the upstream Longhorn change) lands and live PolicyReports show the
-# controllers pass without it.
+# failurePolicy Ignore mutation for these workloads. Remove when the
+# manager-created Deployment and CronJob templates set RuntimeDefault
+# (kubectl get deploy,cronjob -n longhorn-system -o json). While the
+# exception exists, PolicyReports show skip, never pass.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

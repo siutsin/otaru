@@ -95,7 +95,7 @@ pods below are manager-created, outside that count, and privileged as well.
 | Namespace       | Workload                                 | Containers                                 | Reason                                                                                                                                | Status   |
 | --------------- | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | tailscale       | StatefulSet ts-gateway-vip-45sbf         | tailscale, sysctler (init)                 | Subnet router and exit node: creates the WireGuard tun device, sets sysctls, and manages nftables and interfaces.                     | standing |
-| longhorn-system | DaemonSet engine-image-ei-2f3240cb       | engine-image                               | Privileged is baked in by longhorn-manager; the pod holds the engine binaries on the host path.                                       | standing |
+| longhorn-system | DaemonSet engine-image-ei-2f3240cb       | engine-image-ei-2f3240cb                   | Privileged is baked in by longhorn-manager; the pod holds the engine binaries on the host path.                                       | standing |
 | longhorn-system | DaemonSet longhorn-csi-plugin            | node-driver-registrar, longhorn-csi-plugin | The plugin mounts volumes, formats filesystems, handles LUKS unlocks, and accesses host devices.                                      | standing |
 | longhorn-system | DaemonSet longhorn-manager               | longhorn-manager                           | Inspects host disks via `/dev`, reads `/proc` and `/etc`, manages iSCSI and volume state, and spawns engine and replica processes.    | standing |
 | longhorn-system | instance-manager pods (x6, one template) | instance-manager                           | Runs the engine and replica processes for every volume on its node: mounts filesystems, runs iSCSI and tgt, and unlocks LUKS volumes. | standing |
@@ -126,7 +126,7 @@ Temporary entries among the per-field exceptions:
 | `teslamate-backup-read-only-root`          | aws-cli and curl are baked into the backup image and the dump goes to a writable volume.                  |
 | `teslamate-verify-pg-dump-run-as-non-root` | The verify job no longer needs the postgres entrypoint setuid and pkill.                                  |
 | `teslamate-verify-pg-dump-read-only-root`  | The verify job no longer installs packages at start or restores into the container filesystem.            |
-| `longhorn-controllers-seccomp-profile`     | Phase 5 lands and live PolicyReports show the Longhorn controllers pass without it.                       |
+| `longhorn-controllers-seccomp-profile`     | The manager-created Deployment and CronJob templates set RuntimeDefault (`kubectl get`).                  |
 | `longhorn-controllers-run-as-non-root`     | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
 | `longhorn-controllers-read-only-root`      | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
 | `longhorn-csi-sidecars-run-as-non-root`    | A non-root CSI sidecar can reach the root-owned plugin socket and live pods pass.                         |
