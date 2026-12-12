@@ -1,14 +1,10 @@
 #!/bin/bash
 
-# Verify pinned image digests reference the multi-arch index, not a
-# single-arch child manifest. A digest captured on an arm64 machine (e.g.
-# via `docker inspect`) can silently resolve to the arm64 child manifest of
-# a multi-arch image instead of the index digest. The pin then works by
-# accident until the pod is scheduled onto a different architecture, where
-# it fails with "exec format error". See documentation/gotcha.md ("A
-# Pinned Digest Can Silently Be Single-Arch, Not Multi-Arch").
+# Fail when a pinned digest is a single-arch child manifest, not the multi-arch
+# index: it works until the pod lands on another architecture ("exec format
+# error"). See documentation/gotcha.md ("A Pinned Digest Can Silently Be
+# Single-Arch, Not Multi-Arch").
 
-# Source common library
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/common.sh"
@@ -49,10 +45,8 @@ collect_pins() {
     local line repository tag_digest registry
 
     # Structured `{registry?, repository, tag}` maps, anywhere in the tree.
-    # Field separator is `|`, not tab: POSIX `read` treats tab as IFS
-    # whitespace and silently strips/collapses leading empty fields even
-    # when IFS is set to only a tab, which would corrupt the empty-registry
-    # case. `|` never appears in a repository, tag, or digest string.
+    # Separator is `|`: `read` collapses leading empty tab fields, which would
+    # break the empty-registry case.
     while IFS='|' read -r registry repository tag_digest; do
         if [ -z "$repository" ]; then
             continue
@@ -132,9 +126,8 @@ fetch_token() {
     esac
 }
 
-# Prints "OK", "WARN: <message>", or "FAIL: <message>" on stdout. Never
-# returns non-zero -- every internal failure is captured and reported as
-# WARN so a transient registry hiccup cannot abort the whole check.
+# Prints "OK", "WARN: <message>" or "FAIL: <message>". Never returns non-zero,
+# so a registry hiccup is a WARN and cannot abort the check.
 check_pin() {
     local repository="$1" tag="$2" digest="$3" source="$4"
     local host repo_path token index_digest media_type arch
@@ -174,9 +167,7 @@ check_pin() {
         return 0
     fi
 
-    # Pinned digest matches neither the current index nor any current child --
-    # the tag has simply moved past this pin (normal, intentional version
-    # pinning). Not this check's concern.
+    # Neither index nor child: the tag moved past this pin, which is fine.
     echo "OK"
 }
 

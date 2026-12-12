@@ -57,8 +57,7 @@ else
 fi
 chmod 600 "${local_pass_file}"
 
-# Capture the operator SSH keys before touching the target disk so the rebuilt node can preserve
-# both normal SSH access and initramfs recovery access without depending on the target root state.
+# Capture operator SSH keys before touching the disk, for both normal and initramfs access.
 authorized_keys_b64="$(
   ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$rescue_host" \
     "base64 -w0 /home/pi/.ssh/authorized_keys 2>/dev/null || base64 /home/pi/.ssh/authorized_keys | tr -d '\n'"
@@ -126,14 +125,12 @@ trap cleanup EXIT
 
 mkdir -p "$src_boot" "$src_root" "$dst_root"
 
-# Older rescue runs used fixed mount paths under /mnt. Clean those first so repeated test runs
-# start from a known state instead of inheriting stale mounts from a previous interrupted run.
+# Clean stale fixed /mnt mounts from older or interrupted runs.
 umount -R /mnt/dst-root/boot/firmware 2>/dev/null || true
 umount -R /mnt/dst-root 2>/dev/null || true
 cryptsetup close "$mapper" 2>/dev/null || true
 
-# Also unmount any active mounts for the current target devices. This makes the wrapper safe to rerun
-# during development without needing a rescue reboot between attempts.
+# Unmount the target devices too, so reruns need no rescue reboot.
 for mounted_target in $(findmnt -rn -S "$boot" -o TARGET 2>/dev/null); do
   umount -R "$mounted_target" 2>/dev/null || true
 done
@@ -208,8 +205,7 @@ mount "$boot" "$dst_root/boot/firmware"
 rsync -aHAX --delete --exclude=/boot/firmware "$src_root/" "$dst_root/"
 rsync -aHAX --delete "$src_boot/" "$dst_root/boot/firmware/"
 
-# Write cloud-init directly onto the rebuilt boot partition so the first encrypted NVMe boot comes
-# up with the intended hostname, network, and SSH access without any manual first-boot repair.
+# Cloud-init on the boot partition sets hostname, network and SSH on first encrypted boot.
 cat > "$dst_root/boot/firmware/user-data" <<USERDATA
 #cloud-config
 hostname: ${TARGET_HOSTNAME}
@@ -263,9 +259,8 @@ FSTAB
 rm -f "$dst_root/etc/resolv.conf"
 cp /etc/resolv.conf "$dst_root/etc/resolv.conf"
 
-# Package triggers may run update-initramfs before the script reaches its final explicit rebuild.
-# Seed authorized_keys early so those trigger-driven initramfs builds already contain a valid
-# recovery key and do not emit a broken-authorized_keys warning.
+# Package triggers may run update-initramfs early. Seed authorized_keys first so
+# those builds already carry a valid recovery key.
 mkdir -p "$dst_root/etc/dropbear/initramfs"
 printf '%s' "$AUTHORIZED_KEYS_B64" | base64 -d | sed '/^$/d' > "$dst_root/etc/dropbear/initramfs/authorized_keys"
 printf '\n' >> "$dst_root/etc/dropbear/initramfs/authorized_keys"
@@ -285,8 +280,7 @@ chroot "$dst_root" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get \
   -o Dpkg::Options::=--force-confold \
   install -y cryptsetup-initramfs dropbear-initramfs
 
-# Write the final dropbear config after package installation so dpkg cannot prompt about replacing
-# our custom config, while still keeping the final initramfs SSH behavior deterministic.
+# Write dropbear config after package install so dpkg cannot prompt to replace it.
 cat > "$dst_root/etc/dropbear/initramfs/dropbear.conf" <<DROPBEARCONF
 DROPBEAR_OPTIONS="-I 180 -p ${DROPBEAR_PORT} -j -k -s"
 DROPBEARCONF
@@ -312,9 +306,8 @@ MODULES
 
 chroot "$dst_root" update-initramfs -u -k all
 
-# Reassert the target mounts before syncing the final kernel artifacts. Package triggers and cleanup
-# around update-initramfs can leave the target root no longer mounted, and the boot partition must
-# end up with the exact kernel/initrd/DTB set that matches the rebuilt root.
+# Remount before syncing kernel artifacts: update-initramfs cleanup can unmount the root,
+# and boot must get the kernel/initrd/DTB set that matches the rebuilt root.
 mkdir -p "$dst_root/boot/firmware"
 mountpoint -q "$dst_root" || mount "/dev/mapper/$mapper" "$dst_root"
 mountpoint -q "$dst_root/boot/firmware" || mount "$boot" "$dst_root/boot/firmware"
