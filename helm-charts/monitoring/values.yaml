@@ -273,7 +273,7 @@ prometheus:
   prometheus-pushgateway:
     image:
       repository: dhi.io/pushgateway
-      tag: 1.11.5@sha256:56ff985df7020b557947c99fdb5b744177c0ad257774220807a1a0762d80be62
+      tag: 1.11.5@sha256:90905f5fd4ac1c6597a2bb50ce9097646822b497a15df8be927bc7204910bb6e
     # 2026-07-25: no PDB existed, found during a repo-wide audit after
     # the same gap caused real outages for umami, home-assistant, and
     # prometheus-server the same day (see documentation/gotcha.md).
