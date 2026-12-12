@@ -1,4 +1,3 @@
-# Variables
 SHELL := mise exec -- sh
 ANSIBLE_INVENTORY := ansible/inventory.yaml
 INFRASTRUCTURE_DIR := infrastructure
@@ -20,7 +19,6 @@ $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS)):
 endif
 endif
 
-# Colors for output
 GREEN := \033[0;32m
 YELLOW := \033[1;33m
 RED := \033[0;31m
@@ -29,10 +27,8 @@ CYAN := \033[0;36m
 MAGENTA := \033[0;35m
 NC := \033[0m # No Color
 
-# Default target
 .DEFAULT_GOAL := help
 
-# Help target
 .PHONY: help
 help: ## Show this help message
 	@echo "$(GREEN)Available targets:$(NC)"

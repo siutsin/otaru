@@ -11,9 +11,8 @@ permissions:
   packages: read
   pull-requests: write
 
-# Prevent concurrent runs to avoid race conditions when creating branches/PRs
-# Scoped per workflow and branch to allow parallel runs on different branches
-# New runs wait for current run to complete rather than cancelling it
+# One run per workflow and branch at a time, so branch and PR creation cannot
+# race. New runs queue instead of cancelling.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_name }}
   cancel-in-progress: false
@@ -63,7 +62,6 @@ jobs:
         if: steps.check_changes.outputs.changes == 'true'
         id: version
         run: |
-          # Render Helm template and extract the manager container image
           TEMPLATE=$(helm template k3s-apiserver-loadbalancer ./helm-charts/k3s-apiserver-loadbalancer)
           IMAGE=$(echo "$TEMPLATE" | yq eval \
             'select(.kind == "Deployment" and .metadata.name == "k3s-apiserver-loadbalancer-controller-manager") |
@@ -71,14 +69,12 @@ jobs:
             select(.name == "manager") |
             .image' -)
 
-          # Validate image format before extracting version
           if [[ -z "$IMAGE" ]] || [[ "$IMAGE" != *:* ]]; then
             echo "Error: Invalid or empty image format: '$IMAGE'" >&2
             exit 1
           fi
 
-          # Extract version tag by removing everything up to and including the last colon
-          # e.g., "ghcr.io/siutsin/k3s-apiserver-loadbalancer:v1.259.0" becomes "v1.259.0"
+          # Tag after the last colon, e.g. "v1.2.3"
           NEW_VERSION="${IMAGE##*:}"
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
 
