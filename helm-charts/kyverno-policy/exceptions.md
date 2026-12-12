@@ -158,8 +158,8 @@ chart values set seccompProfile RuntimeDefault, the pods have rolled and they
 are healthy. Apart from the temporary Longhorn entries in the table above, the
 other seccomp exceptions are standing, for different reasons: falco runs an
 explicit Unconfined profile, longhorn-csi-plugin, instance-manager,
-engine-image, longhorn-manager and ts-gateway are privileged so the profile
-does nothing for them, and ztunnel has no chart setting for a profile and gets
+engine-image, longhorn-manager and ts-gateway have privileged main containers
+that ignore the profile, and ztunnel has no chart setting for a profile and gets
 RuntimeDefault from the kubelet default.
 
 Every other per-field exception is standing: the workload needs root, a

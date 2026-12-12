@@ -3,8 +3,8 @@
 # set seccompProfile RuntimeDefault in its spec, and it cannot see the
 # kubelet default. Each workload below is excepted for one of three
 # reasons: falco and one instance-manager pod run an explicit Unconfined
-# profile; the privileged containers run Unconfined whatever the profile
-# says; ztunnel and istio-cni set no profile and get RuntimeDefault from
+# profile; the privileged main containers run Unconfined whatever the
+# profile says; ztunnel and istio-cni set no profile and get RuntimeDefault from
 # the kubelet default. All exceptions live in the kyverno namespace: the
 # chart sets features.policyExceptions.namespace to kyverno, so only
 # exceptions in that namespace are honoured. Match labels are pinned from
