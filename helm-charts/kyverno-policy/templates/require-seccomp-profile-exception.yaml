@@ -1,17 +1,9 @@
-# Per-field PolicyExceptions against require-seccomp-profile (cluster
-# security review plan, section 9). The policy denies a pod that does not
-# set seccompProfile RuntimeDefault in its spec, and it cannot see the
-# kubelet default. Each workload below is excepted for one of three
-# reasons: falco runs an explicit Unconfined profile; the privileged main
-# containers run Unconfined whatever the profile says; ztunnel sets no
-# profile and gets RuntimeDefault from the kubelet default. All exceptions live in the kyverno namespace: the
-# chart sets features.policyExceptions.namespace to kyverno, so only
-# exceptions in that namespace are honoured. Match labels are pinned from
-# the live pods and controllers, 2026-12-10.
+# The policy cannot see the kubelet seccomp default. Exceptions cover falco
+# (explicit Unconfined), privileged containers (Unconfined whatever the
+# profile says) and ztunnel (kubelet default only). Match labels come from
+# the live pods.
 #
-# The Longhorn csi-plugin is privileged and mounts volumes. The plugin
-# DaemonSet carries no app label, so this matches on the workload name,
-# which covers the DaemonSet and its pods.
+# Privileged csi-plugin mounts volumes. Matched by name: no app label.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -27,9 +19,7 @@ spec:
     - name: csi-plugin-name
       expression: object.metadata.name.startsWith('longhorn-csi-plugin')
 ---
-# The instance-manager is privileged and its engine and replica processes
-# perform mounts. Instance-managers are bare pods created by
-# longhorn-manager, so this matches on the pod label.
+# Privileged instance-manager performs mounts. Bare pods, so matched by label.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -46,10 +36,8 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'
 ---
-# The modern eBPF driver loads programs with bpf(2), which the default
-# profile denies. The exception matches the pod, so the falcoctl sidecar
-# and init container are excepted from the seccomp check too; they still
-# get RuntimeDefault by chart change, the policy just does not enforce it.
+# The eBPF driver needs bpf(2), which RuntimeDefault denies. Matching the pod
+# also excepts the falcoctl containers, which still set RuntimeDefault.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -83,7 +71,7 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'engine-image'
 ---
-# Enters pod network namespaces as root with SYS_ADMIN and NET_ADMIN. The ztunnel chart has no seccomp setting, so the profile cannot be set in chart values.
+# The ztunnel chart has no seccomp setting.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -100,7 +88,7 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'ztunnel'
 ---
-# Privileged data plane manager. Privileged containers run Unconfined whatever the profile says, so the policy cannot be met.
+# Privileged data plane manager: Unconfined whatever the profile says.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -117,13 +105,10 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-manager'
 ---
-# Temporary. Excepts the Longhorn controllers (manager-created and Helm chart
-# Deployments, the backup CronJob and its Jobs), whose specs carry no
-# hardening. Also matches their pods, so Deny does not backstop the
-# failurePolicy Ignore mutation for these workloads. Remove when the
-# manager-created Deployment and CronJob templates set RuntimeDefault
-# (kubectl get deploy,cronjob -n longhorn-system -o json). While the
-# exception exists, PolicyReports show skip, never pass.
+# Temporary. Longhorn controllers and their pods carry no hardening, so Deny
+# does not backstop the failurePolicy Ignore mutation here. Remove when the
+# manager-created Deployment and CronJob templates set RuntimeDefault;
+# PolicyReports show skip, not pass, while this exists.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -149,11 +134,9 @@ spec:
           'backup'
         ].exists(p, object.metadata.name.startsWith(p))
 ---
-# Helm post-upgrade hook Job, run by Argo CD after every sync of the longhorn
-# app. The chart gives it no securityContext and the mutation does not match
-# it, and a successful run is deleted so it never shows in PolicyReports.
-# Remove when helm template of the pinned Longhorn chart shows the Job sets
-# seccomp RuntimeDefault.
+# Longhorn post-upgrade hook Job: no securityContext, not mutated, and
+# deleted on success so never in PolicyReports. Remove when the pinned chart
+# renders it with seccomp RuntimeDefault.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

@@ -1,10 +1,5 @@
-# CEL migration of the legacy PolicyException in this file. The legacy
-# exception covered both rules of require-image-tag, which the migration
-# splits into two policies, so this exception references both.
-#
-# Kubernetes and Kyverno manage these platform namespaces. Their workloads are
-# not fully owned by this repository, so image tags cannot be corrected here.
-# Keep the namespace scope explicit and auditable.
+# Platform namespaces whose images this repository does not own. References
+# both require-image-tag policies.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

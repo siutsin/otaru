@@ -1,11 +1,5 @@
-# CEL migration of the legacy PolicyExceptions in this file. CEL
-# exceptions apply to a whole policy, not named rules; each of these
-# excepted the single rule of require-workload-resources, so the
-# whole-policy scope is exact.
-#
-# Kubernetes and Kyverno manage these platform namespaces. Their workloads are
-# not fully owned by this repository, so resource requirements cannot be
-# corrected here. Keep the namespace scope explicit and auditable.
+# Platform namespaces whose workloads this repository does not own, so their
+# resources cannot be set here.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -20,9 +14,8 @@ spec:
       expression: >-
         object.metadata.namespace in ['kube-node-lease', 'kube-public', 'kube-system', 'kyverno']
 ---
-# amazon-eks-pod-identity-webhook cannot set resources.limits.ephemeral-storage:
-# the upstream chart's values.schema.json rejects that key. The workload cannot
-# meet require-workload-resources. User-accepted exception, 2026-08-23.
+# The upstream chart's values.schema.json rejects
+# resources.limits.ephemeral-storage. User-accepted, 2026-08-23.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -38,11 +31,9 @@ spec:
     - name: webhook-name-prefix
       expression: object.metadata.name.startsWith('amazon-eks-pod-identity-webhook')
 ---
-# Longhorn Manager creates these workload types after Helm applies this chart.
-# Longhorn 1.12.1 has no resource template for them. The resource policy cannot
-# be met without changing storage control-plane Pods at runtime. Keep this
-# exception limited to generated component labels and stable names. Longhorn
-# Manager and CSI resources remain in helm-charts/longhorn/values.yaml.
+# Longhorn Manager creates these at runtime and Longhorn 1.12.1 has no
+# resource template for them. Manager and CSI resources stay in
+# helm-charts/longhorn/values.yaml.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

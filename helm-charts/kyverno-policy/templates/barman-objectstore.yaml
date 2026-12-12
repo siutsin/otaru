@@ -8,13 +8,8 @@
     {{- fail (printf "barmanObjectStorePolicy.allowedNamespaces.%s.credentialSecrets must include at least one allowed Secret" $namespace) }}
   {{- end }}
 {{- end }}
-# CEL migration of the legacy ClusterPolicy restrict-barman-objectstores.
-# Its six rules become six validations in one policy: the namespace
-# allowlist plus one per approved namespace, each guarded by a namespace
-# condition so it only constrains its own namespace. Per-rule
-# failureAction Enforce becomes validationActions Deny. The spec-level
-# Audit on the legacy policy never applied because every rule set Enforce.
-# Background stays off: the legacy policy ran admission only.
+# A namespace allowlist plus one validation per approved namespace, each
+# guarded so it only constrains its own namespace. Admission only.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:

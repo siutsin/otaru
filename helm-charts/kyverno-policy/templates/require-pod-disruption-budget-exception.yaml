@@ -1,7 +1,5 @@
-# CEL migration of the legacy PolicyException in this file.
-#
-# Longhorn and Kubernetes control-plane workloads are dynamically generated,
-# so this repository cannot safely attach PDBs to all of them.
+# Longhorn and control-plane workloads are generated, so this repository
+# cannot attach PDBs to them.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

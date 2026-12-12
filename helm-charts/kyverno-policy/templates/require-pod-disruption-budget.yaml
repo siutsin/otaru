@@ -1,11 +1,6 @@
 {{- if .Values.requirePodDisruptionBudgetPolicy.enabled }}
-# CEL migration of the legacy ClusterPolicy require-pod-disruption-budget.
-# Its apiCall context becomes a resource.List variable; dyn() around
-# .items because the compiler types it as any, which a comprehension
-# cannot range over. The deny on a
-# zero count becomes a validation on the count. This is the only policy
-# whose legacy rules did not set skipBackgroundRequests, so background
-# stays on here.
+# dyn() around .items: the compiler types it as any, which a comprehension
+# cannot range over. Background on, unlike the other lookup policies.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:

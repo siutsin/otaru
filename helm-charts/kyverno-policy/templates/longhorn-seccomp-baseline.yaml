@@ -1,27 +1,11 @@
 {{- if .Values.seccompMutatingPolicies.enabled }}
-# Phase 4 of the cluster security plan (2026-12-09): the Phase 0 baseline
-# extended with the scalar hardening fields for the Longhorn
-# manager-created pods no estate chart can set. The four CSI sidecars get
-# readOnlyRootFilesystem and allowPrivilegeEscalation only: the plugin
-# socket is root-owned mode 755 (checked live 2026-12-10), so a non-root
-# sidecar cannot connect, and the sidecars take a dated PolicyException
-# against require-run-as-non-root instead, with the flip going to the
-# upstream Longhorn change in Phase 5. driver-deployer, global-manager
-# and the backup CronJob get runAsNonRoot, runAsUser 65532,
-# allowPrivilegeEscalation false and readOnlyRootFilesystem true plus an
-# emptyDir /tmp. longhorn-ui gets runAsNonRoot, its image UID 499 and
-# allowPrivilegeEscalation false, but no readOnlyRootFilesystem: nginx
-# writes /var/log/nginx on the root filesystem and exits without it.
-# The backup UID comes from a live read probe (2026-12-10): the engine
-# binary is mode 755 and readable and executable by UID 65532. Capability
-# drops are not injected: capability lists are atomic under
-# ApplyConfiguration, so those go to the upstream change in Phase 5.
-# failurePolicy Ignore: a missed injection is not load-bearing, the pod
-# runs without the fields until its next rollout. Match labels are pinned
-# from the live pods and the backup CronJob spec (2026-12-09); container
-# names are pinned from the live pods (2026-12-10). The deployer pod
-# keeps its pod-level runAsUser 0; the container-level 65532 overrides
-# it, which is what require-run-as-non-root checks.
+# Hardening for Longhorn manager-created pods that no chart here can set.
+# CSI sidecars stay root: the plugin socket is root-owned mode 755. longhorn-ui
+# keeps a writable root: nginx writes /var/log/nginx. UID 65532 can execute
+# the mode 755 engine binary. Capability drops are not injected because
+# capability lists are atomic under ApplyConfiguration. failurePolicy Ignore:
+# a missed injection only lasts until the next rollout. The deployer keeps
+# pod-level runAsUser 0; the container-level 65532 is what the policy checks.
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:

@@ -1,14 +1,6 @@
-# Per-field PolicyExceptions against require-run-as-non-root (cluster
-# security review plan, section 9). Each workload below runs as root for
-# a genuine reason, so it is excepted from the runAsNonRoot check.
-# Proposed 2026-12-10, pending acceptance of the standing exceptions in
-# plan section 9. All exceptions live in the kyverno namespace: the chart
-# sets features.policyExceptions.namespace to kyverno, so only exceptions
-# in that namespace are honoured. Match labels are pinned from the live
-# pods and controllers, 2026-12-10.
+# Workloads that must run as root. Match labels come from the live pods.
 #
-# The s6-overlay init runs as root and the image has no usable non-root
-# UID. Root stands unless the init is replaced, which is out of scope.
+# The s6-overlay init runs as root and the image has no usable non-root UID.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -25,11 +17,9 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'home-assistant'
 ---
-# Runs apk add at job start, which needs root. Pre-baking aws-cli and
-# curl into the image would remove this exception. The CronJob template
-# carries no labels and its pods carry only the job-name label, so this
-# matches on the workload name, which covers the CronJob, its Jobs and
-# its pods.
+# Runs apk add at start, which needs root. Remove when aws-cli and curl are
+# baked into the image. Matched by name: the CronJob and its pods carry no
+# usable labels.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -45,10 +35,8 @@ spec:
     - name: backup-name
       expression: object.metadata.name.startsWith('teslamate-backup')
 ---
-# Needs root for the postgres entrypoint setuid and the cross-container
-# pkill that lets the pod exit. The CronJob object carries no labels, so
-# this matches on the workload name, which covers the CronJob, its Jobs
-# and its pods.
+# Needs root for the postgres entrypoint setuid and the cross-container pkill
+# that lets the pod exit. Matched by name: the CronJob carries no labels.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -64,8 +52,8 @@ spec:
     - name: verify-name
       expression: object.metadata.name.startsWith('teslamate-verify-pg-dump')
 ---
-# Proven 2026-10-13: non-root 65532 could not read root-owned container
-# logs and ingestion stopped silently. Root stands.
+# As UID 65532 it could not read root-owned container logs and ingestion
+# stopped silently (2026-10-13).
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -99,10 +87,8 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'generic-device-plugin'
 ---
-# The eBPF driver needs root to load programs and read host state. The
-# exception matches the pod, so the falcoctl sidecar and init container
-# are excepted from the run-as-non-root check too; they still get
-# runAsNonRoot by chart change, the policy just does not enforce it.
+# The eBPF driver needs root. Matching the pod also excepts the falcoctl
+# containers, which still set runAsNonRoot in the chart.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -153,9 +139,8 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'istio-cni'
 ---
-# Subnet router and exit node. Needs root to configure nftables and
-# interfaces. Matches the operator-managed gateway pods only, the same
-# labels as the existing gateway hardening exception.
+# Subnet router and exit node: needs root for nftables and interfaces.
+# Operator-managed gateway pods only.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -223,8 +208,7 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'engine-image'
 ---
-# Engine and replica processes run as root. Instance-managers are bare
-# pods created by longhorn-manager, so this matches on the pod label.
+# Engine and replica processes run as root. Bare pods, so matched by label.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -241,12 +225,9 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'longhorn.io/component'].orValue('') == 'instance-manager'
 ---
-# Temporary. Excepts the Longhorn controllers (manager-created and Helm chart
-# Deployments, the backup CronJob and its Jobs), whose specs carry no
-# hardening. Also matches their pods, so Deny does not backstop the
-# failurePolicy Ignore mutation for these workloads. Remove when Phase 5
-# (the upstream Longhorn change) lands and live PolicyReports show the
-# controllers pass without it.
+# Temporary. Longhorn controllers and their pods carry no hardening, so Deny
+# does not backstop the failurePolicy Ignore mutation here. Remove when the
+# upstream Longhorn change lands and live PolicyReports pass without it.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -263,9 +244,8 @@ spec:
       expression: >-
         ['longhorn-driver-deployer', 'longhorn-global-manager', 'longhorn-ui', 'backup'].exists(p, object.metadata.name.startsWith(p))
 ---
-# The CSI sidecars run as root because the plugin socket is root-owned mode
-# 755, so a non-root sidecar cannot connect. Matches their pods as well. Remove
-# when a non-root sidecar can reach the socket and live pods pass.
+# The plugin socket is root-owned mode 755, so a non-root CSI sidecar cannot
+# connect. Remove when one can and live pods pass.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -282,12 +262,9 @@ spec:
       expression: >-
         ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter'].exists(p, object.metadata.name.startsWith(p))
 ---
-# The Helm post-upgrade hook Job that Argo CD runs after every sync of the
-# longhorn app, and the pre-delete longhorn-uninstall hook Job. The chart
-# gives them no securityContext and the mutation does not match them, and a
-# successful run is deleted so it never shows in PolicyReports. Remove when
-# helm template of the pinned Longhorn chart shows both Jobs set runAsNonRoot
-# with a non-zero UID.
+# Longhorn post-upgrade and uninstall hook Jobs: no securityContext, not
+# mutated, and deleted on success so never in PolicyReports. Remove when the
+# pinned chart renders both with runAsNonRoot and a non-zero UID.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -304,10 +281,9 @@ spec:
       expression: >-
         ['longhorn-post-upgrade', 'longhorn-uninstall'].exists(p, object.metadata.name.startsWith(p))
 ---
-# Jellyfin runs as root: its /config and /cache volumes are owned by 0:0 and
-# the plugin installer init container pins runAsUser 0. Covers the Deployment,
-# its pods and the jellyfin-backup-guard CronJob. Remove when the volume
-# ownership is migrated to a non-root user and the live pods pass.
+# /config and /cache are owned by 0:0 and the plugin installer init container
+# pins runAsUser 0. Also covers jellyfin-backup-guard. Remove when volume
+# ownership moves to a non-root user and live pods pass.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -323,9 +299,8 @@ spec:
     - name: jellyfin-names
       expression: object.metadata.name.startsWith('jellyfin')
 ---
-# The hydra, teslamate and umami verify-pitr jobs run apk add at start, which
-# needs root. Covers the CronJobs, their Jobs and pods. Remove when each job
-# image has its tools baked in and the job runs as a non-root user.
+# The verify-pitr jobs run apk add at start, which needs root. Remove when
+# each image has its tools baked in and the job runs non-root.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -340,8 +315,8 @@ spec:
       expression: >-
         ['hydra', 'teslamate', 'umami'].exists(n, object.metadata.namespace == n && object.metadata.name.startsWith(n + '-verify-pitr'))
 ---
-# The speaker answers ARP and NDP in L2 mode with the NET_RAW capability, and
-# a non-root user loses the capability when the binary starts. Standing.
+# The speaker needs NET_RAW for ARP and NDP in L2 mode, and a non-root user
+# loses it when the binary starts. Standing.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -359,9 +334,8 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/component'].orValue('') == 'speaker'
 ---
-# istiod runs as UID 1337 and sets runAsNonRoot, but the upstream chart has no
-# key for an explicit runAsUser, which the policy requires. Remove when the
-# chart or a values override sets it.
+# istiod runs as UID 1337 with runAsNonRoot, but the chart has no key for the
+# explicit runAsUser the policy requires. Remove when one exists.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -379,9 +353,8 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app'].orValue('') == 'istiod'
 ---
-# The inference pod runs as root: its /models volume is owned by root and the
-# GPU render device is group 991 mode 0660. A non-root user needs fsGroup,
-# supplementalGroups and a tested ownership migration. Remove when that lands.
+# /models is root-owned and the GPU render device is group 991 mode 0660.
+# Remove when fsGroup, supplementalGroups and an ownership migration land.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:

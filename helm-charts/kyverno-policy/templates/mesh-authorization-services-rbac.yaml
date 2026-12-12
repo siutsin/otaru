@@ -1,8 +1,6 @@
 {{- if .Values.meshAuthorizationPolicy.enabled }}
-# The non-ambient opt-out rule lists Services through the CEL resource
-# library. The legacy apiCall did the same list, but no binding granted
-# Services read, so the rule could not deny. This binding grants it, so
-# the CEL rule enforces as designed.
+# The non-ambient opt-out rule lists Services. Without this read grant it
+# cannot deny.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:

@@ -1,8 +1,5 @@
 {{- if .Values.requireContainerHardeningPolicy.enabled }}
-# CEL migration of the legacy ClusterPolicy require-container-hardening.
-# Its two pattern rules become two validations over every container and
-# init container. Background on (Phase 1 smoke test): near-zero fails
-# expected, which proves the reporting path before new validations land.
+# Background on: few fails expected, so it proves the reporting path.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
