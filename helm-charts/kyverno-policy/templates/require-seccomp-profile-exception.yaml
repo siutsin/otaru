@@ -4,8 +4,8 @@
 # kubelet default. Each workload below is excepted for one of three
 # reasons: falco and one instance-manager pod run an explicit Unconfined
 # profile; the privileged main containers run Unconfined whatever the
-# profile says; ztunnel and istio-cni set no profile and get RuntimeDefault from
-# the kubelet default. All exceptions live in the kyverno namespace: the
+# profile says; ztunnel sets no profile and gets RuntimeDefault from the
+# kubelet default. All exceptions live in the kyverno namespace: the
 # chart sets features.policyExceptions.namespace to kyverno, so only
 # exceptions in that namespace are honoured. Match labels are pinned from
 # the live pods and controllers, 2026-12-10.
@@ -101,25 +101,6 @@ spec:
       expression: >-
         object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'ztunnel'
 ---
-# Installs CNI plugins and redirects pod traffic as root with SYS_ADMIN and
-# NET_ADMIN. A bad profile breaks pod networking on the node, so it stays
-# excepted until RuntimeDefault is tested on one node.
-apiVersion: policies.kyverno.io/v1
-kind: PolicyException
-metadata:
-  name: istio-cni-node-seccomp-profile
-  namespace: {{ .Values.namespace }}
-spec:
-  policyRefs:
-    - name: require-seccomp-profile
-      kind: ValidatingPolicy
-  matchConditions:
-    - name: kube-system-namespace
-      expression: object.metadata.namespace == 'kube-system'
-    - name: istio-cni-label
-      expression: >-
-        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'istio-cni'
----
 # Privileged data plane manager. Privileged containers run Unconfined whatever the profile says, so the policy cannot be met.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
@@ -136,26 +117,6 @@ spec:
     - name: longhorn-manager-label
       expression: >-
         object.metadata.?labels.orValue({})[?'app'].orValue('') == 'longhorn-manager'
----
-# Privileged subnet router and exit node, with a privileged sysctl init container. Matches the operator-managed gateway pods only.
-apiVersion: policies.kyverno.io/v1
-kind: PolicyException
-metadata:
-  name: ts-gateway-seccomp-profile
-  namespace: {{ .Values.namespace }}
-spec:
-  policyRefs:
-    - name: require-seccomp-profile
-      kind: ValidatingPolicy
-  matchConditions:
-    - name: tailscale-namespace
-      expression: object.metadata.namespace == 'tailscale'
-    - name: gateway-label
-      expression: >-
-        object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource'].orValue('') == 'gateway-vip'
-    - name: connector-label
-      expression: >-
-        object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource-type'].orValue('') == 'connector'
 ---
 # Temporary. Excepts the Longhorn controllers (manager-created and Helm chart
 # Deployments, the backup CronJob and its Jobs), whose specs carry no
