@@ -1,5 +1,5 @@
 locals {
-  #  https://core.telegram.org/resources/cidr.txt
+  # Webhook source ranges only: https://core.telegram.org/bots/webhooks
   telegram_ip_raw       = split("\n", chomp(file("${path.module}/ip/telegram-cidr.txt")))
   telegram_ip_addresses = [for ip in local.telegram_ip_raw : trimspace(trimprefix(ip, "\r"))]
 }

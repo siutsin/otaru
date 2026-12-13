@@ -1,8 +1,8 @@
 # cloudflare-access
 
-## Where to download the Telegram IP CIDR list
+## Where to find the Telegram webhook IP ranges
 
-[https://core.telegram.org/resources/cidr.txt](https://core.telegram.org/resources/cidr.txt)
+[https://core.telegram.org/bots/webhooks](https://core.telegram.org/bots/webhooks)
 
 ## Where to download the UptimeRobot IP list
 
