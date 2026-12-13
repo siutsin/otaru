@@ -6,7 +6,7 @@ locked = true
 
 [tools]
 "aqua:astral-sh/uv" = "0.13.14"
-"aqua:cli/cli" = "2.106.1"
+"aqua:cli/cli" = "2.107.0"
 "aqua:direnv/direnv" = "2.38.2"
 "aqua:editorconfig-checker/editorconfig-checker" = "4.0.2"
 "aqua:google/go-jsonnet" = "0.22.0"
