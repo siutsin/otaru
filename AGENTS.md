@@ -115,6 +115,9 @@ the reason a reader cannot see.
   markers, and any tool-parsed directive.
 - No decorative separators or banners. Use short plain British English.
 - When editing a block, tighten its comments. Do not add to a bloated one.
+- Copying a peer chart pattern, such as an annotation or env var, adds no
+  comment. Before committing, read the added comment lines in the diff and
+  delete each one that does not give a reason the code cannot show.
 
 ## Cluster Access
 
