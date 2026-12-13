@@ -17,14 +17,20 @@ spec:
   rules:
     - matches:
         - path:
-            type: PathPrefix
-            value: /httpbin/
+            type: Exact
+            value: /httpbin/status/200
+          method: GET
+        - path:
+            type: Exact
+            value: /httpbin/status/200
+          method: HEAD
+      # Gateway heartbeat probe only; other httpbin paths echo input.
       filters:
         - type: URLRewrite
           urlRewrite:
             path:
-              type: ReplacePrefixMatch
-              replacePrefixMatch: /
+              type: ReplaceFullPath
+              replaceFullPath: /status/200
       backendRefs:
         - group: ""
           kind: Service
