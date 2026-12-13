@@ -5,7 +5,7 @@ metadata:
   namespace: {{ .Values.namespace }}
 spec:
   # Stops the descheduler evicting the sole replica for HighNodeUtilization,
-  # which caused outages for umami (#2917) and home-assistant (#2918).
+  # which caused outages for home-assistant (#2918).
   minAvailable: 1
   selector:
     matchLabels:

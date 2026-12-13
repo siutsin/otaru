@@ -166,7 +166,7 @@ After merge (prefer Kubernetes MCP; fall back to `kubectl`):
 - Confirm Argo CD apps sync to the new revision for touched workloads.
 - Inspect pod `resources` and `lastState.terminated.reason` for OOMKill.
 - Note upsized workloads for a later cycle (prometheus CPU/memory, browser,
-  umami, etc.) — do **not** block the unattended run for 24 hours.
+  etc.) — do **not** block the unattended run for 24 hours.
 
 ### Hotfix regressions
 

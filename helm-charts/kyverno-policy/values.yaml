@@ -25,10 +25,6 @@ clusterSecretStorePolicy:
       - otaru-mcp
     jellyfin:
       - heartbeats
-    umami:
-      - Umami
-      - b2-secret-cloudnative-pg
-      - heartbeats
     home-assistant:
       - heartbeats
     jung2bot:
@@ -92,11 +88,6 @@ barmanObjectStorePolicy:
         - b2-backup
       credentialSecrets:
         - b2-backup-credentials
-    umami:
-      objectStores:
-        - b2-backup
-      credentialSecrets:
-        - b2-backup-credentials
 
 requireImageTagPolicy:
   enabled: true
@@ -120,7 +111,7 @@ requireReadOnlyRootPolicy:
 seccompMutatingPolicies:
   enabled: true
 
-# Missing PDBs caused eviction-storm outages for umami, home-assistant and
+# Missing PDBs caused eviction-storm outages for home-assistant and
 # prometheus-server (see documentation/gotcha.md). Longhorn and control-plane
 # workloads are excepted in templates/require-pod-disruption-budget-exception.yaml.
 requirePodDisruptionBudgetPolicy:

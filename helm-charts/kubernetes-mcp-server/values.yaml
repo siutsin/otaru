@@ -5,7 +5,6 @@ namespace: kubernetes-mcp-server
 backupNamespaces:
   - hydra
   - teslamate
-  - umami
 
 # Namespaces where the agent may delete PVCs (reads are already cluster-wide).
 pvcDeleteNamespaces:
