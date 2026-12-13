@@ -20,6 +20,11 @@ spec:
         - path:
             type: Exact
             value: {{ $stagePrefix }}/
+          method: POST
+          headers:
+            - name: X-Telegram-Bot-Api-Secret-Token
+              type: RegularExpression
+              value: ".+"
       backendRefs:
         - group: ""
           kind: Service
