@@ -985,7 +985,7 @@ loki:
   singleBinary:
     replicas: 1
     podLabels:
-      # Loki is written to directly by non-ambient fluent-bit; keep ingestion off the ambient dataplane.
+      # Off ambient until a follow-up enrols it; its alert posts need mTLS.
       istio.io/dataplane-mode: none
     resources:
       # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi without an
@@ -1129,9 +1129,6 @@ fluent-bit:
   image:
     repository: dhi.io/fluent-bit
     tag: 5.2.1@sha256:cd359114cf78754add5292bbc3d52ba903e6ea6f72222f58877c2a1be782e011
-  podLabels:
-    # Host log shipper on every node; keep it out of ambient mesh interception.
-    istio.io/dataplane-mode: none
   initContainers:
     - name: remove-legacy-tail-db
       image: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
