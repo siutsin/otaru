@@ -985,7 +985,7 @@ loki:
   singleBinary:
     replicas: 1
     podLabels:
-      # Loki is written to directly by non-ambient fluent-bit; keep ingestion off the ambient dataplane.
+      # Off ambient until a follow-up enrols it; its alert posts need mTLS.
       istio.io/dataplane-mode: none
     resources:
       # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi without an
