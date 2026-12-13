@@ -296,4 +296,4 @@ spec:
   matchConditions:
     - name: verify-pitr-names
       expression: >-
-        ['hydra', 'teslamate', 'umami'].exists(n, object.metadata.namespace == n && object.metadata.name.startsWith(n + '-verify-pitr'))
+        ['hydra', 'teslamate'].exists(n, object.metadata.namespace == n && object.metadata.name.startsWith(n + '-verify-pitr'))

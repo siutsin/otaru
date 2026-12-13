@@ -25,10 +25,6 @@ clusterSecretStorePolicy:
       - otaru-mcp
     jellyfin:
       - heartbeats
-    umami:
-      - Umami
-      - b2-secret-cloudnative-pg
-      - heartbeats
     home-assistant:
       - heartbeats
     jung2bot:
@@ -88,11 +84,6 @@ barmanObjectStorePolicy:
       credentialSecrets:
         - b2-backup-credentials
     teslamate:
-      objectStores:
-        - b2-backup
-      credentialSecrets:
-        - b2-backup-credentials
-    umami:
       objectStores:
         - b2-backup
       credentialSecrets:

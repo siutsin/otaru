@@ -152,7 +152,7 @@ falco:
     #   dpkg on the dbus helper; containerd restoring packaged bits on unpack;
     #   postgres /var/run/postgresql; Home Assistant s6 fifos; PITR restore tar.
     # - Non sudo setuid: each entry drops to its own uid on start (off-work
-    #   busybox, host sshd and chronyc, Xvfb, Umami, Grafana, SearXNG, redis,
+    #   busybox, host sshd and chronyc, Xvfb, Grafana, SearXNG, redis,
     #   nginx-unprivileged).
     # - Mount: Longhorn CSI volume attach; instance-manager host bind mounts.
     rules-exceptions.yaml: |-
@@ -166,7 +166,6 @@ falco:
               - [apk, verify-pg-dump, teslamate]
               - [apk, verify-pitr, teslamate]
               - [apk, verify-pitr, hydra]
-              - [apk, verify-pitr, umami]
         override:
           exceptions: append
       - rule: Drop and execute new binary in container
@@ -181,8 +180,6 @@ falco:
               - [curl, verify-pg-dump, teslamate]
               - [aws, verify-pitr, teslamate]
               - [curl, verify-pitr, teslamate]
-              - [aws, verify-pitr, umami]
-              - [curl, verify-pitr, umami]
               - [aws, verify-pitr, hydra]
               - [curl, verify-pitr, hydra]
         override:
@@ -262,11 +259,6 @@ falco:
             comps: [=, =, =]
             values:
               - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, teslamate]
-          - name: umami_verify_pitr_setuid
-            fields: [container.name, container.image.repository, k8s.ns.name]
-            comps: [=, =, =]
-            values:
-              - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, umami]
           - name: hydra_verify_pitr_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
@@ -298,11 +290,6 @@ falco:
             comps: [=, =, =]
             values:
               - [browserless, ghcr.io/browserless/chromium, browserless]
-          - name: umami_startup_setuid
-            fields: [container.name, container.image.repository, k8s.ns.name]
-            comps: [=, =, =]
-            values:
-              - [umami, ghcr.io/umami-software/umami, umami]
           - name: teslamate_grafana_startup_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
