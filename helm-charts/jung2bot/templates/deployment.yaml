@@ -5,7 +5,6 @@ metadata:
   name: {{ .Values.name }}
   namespace: {{ .Values.namespace }}
   annotations:
-    # Env vars come from the secret; restart the pods when it rotates.
     reloader.stakater.com/auto: "true"
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
