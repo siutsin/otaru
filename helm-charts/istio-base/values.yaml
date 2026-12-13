@@ -37,6 +37,15 @@ peerAuthentication:
           app.kubernetes.io/component: admission-controller
           app.kubernetes.io/instance: kyverno
           app.kubernetes.io/part-of: kyverno
+    - name: monitoring-alertmanager
+      namespace: monitoring
+      mtlsMode: PERMISSIVE
+      # Loki is outside the mesh (fluent-bit writes to it in plaintext), so
+      # its ruler posts alerts to Alertmanager without mTLS.
+      selector:
+        matchLabels:
+          app.kubernetes.io/instance: monitoring
+          app.kubernetes.io/name: alertmanager
     - name: kyverno-cleanup-controller
       namespace: kyverno
       mtlsMode: PERMISSIVE
