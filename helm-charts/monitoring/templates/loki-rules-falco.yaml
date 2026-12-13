@@ -11,7 +11,7 @@ data:
   # Falco ruler group, loaded by the loki-sc-rules sidecar via the loki_rule label.
   # fluent-bit records are JSON, so the query extracts the log field first.
   # Only Warning and above page: Notice and Informational fire on routine
-  # host events. FalcoRuleFired overlaps until this is proven; remove it then.
+  # host events.
   # Line shape (Falco text output, suggested fields appended):
   #   14:00:01.352394289: Error <rule message> | evt_type=... command=... terminal=0 ... container_name=... k8s_pod_name=... k8s_ns_name=...
   # Stream labels name the Falco pod, so regexp stages pull the violator
