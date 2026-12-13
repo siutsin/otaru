@@ -539,16 +539,6 @@ prometheus:
                 title: Trace ingestion into Tempo has stopped
                 summary: "Tempo is receiving almost no spans"
                 description: "Ingestion has been below 0.3 span/s for over 1 hour. Check the Alloy collector and the Tempo pods."
-        - name: falco
-          rules:
-            - alert: FalcoRuleFired
-              expr: sum by (rule_name) (increase(falcosecurity_falco_rules_matches_total[10m])) > 0
-              labels:
-                severity: warning
-              annotations:
-                title: Falco rule fired
-                summary: "{{ $labels.rule_name }}"
-                description: "The Falco rule {{ $labels.rule_name }} matched in the last 10 minutes. Search Loki for the rule name to find the pod and command."
         - name: zot
           rules:
             - alert: ZotDown
