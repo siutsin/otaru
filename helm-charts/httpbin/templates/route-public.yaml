@@ -20,6 +20,10 @@ spec:
             type: Exact
             value: /httpbin/status/200
           method: GET
+        - path:
+            type: Exact
+            value: /httpbin/status/200
+          method: HEAD
       # Gateway heartbeat probe only; other httpbin paths echo input.
       filters:
         - type: URLRewrite
