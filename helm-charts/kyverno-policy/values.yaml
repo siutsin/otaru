@@ -111,7 +111,7 @@ requireReadOnlyRootPolicy:
 seccompMutatingPolicies:
   enabled: true
 
-# Missing PDBs caused eviction-storm outages for umami, home-assistant and
+# Missing PDBs caused eviction-storm outages for home-assistant and
 # prometheus-server (see documentation/gotcha.md). Longhorn and control-plane
 # workloads are excepted in templates/require-pod-disruption-budget-exception.yaml.
 requirePodDisruptionBudgetPolicy:

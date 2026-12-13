@@ -110,7 +110,7 @@ SKILL.md). Remote passes use the MCP equivalents.
   - **Fix (trivial, GitOps):** add a PDB with `minAvailable: 1`. For a
     hand-written app chart using this repo's `.Values.name` /
     `.Values.namespace` convention, copy the template already used by
-    `helm-charts/jung2bot/templates/pdb.yaml` (and umami,
+    `helm-charts/jung2bot/templates/pdb.yaml` (and
     home-assistant, teslamate, unifi-mcp —
     all fixed for this exact issue on 2026-07-25, PRs #2917-#2919). For
     a bundled third-party subchart, check its own values schema first

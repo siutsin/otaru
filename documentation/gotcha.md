@@ -872,11 +872,11 @@ by default.
 `runAsUser`, leaving each new ReplicaSet stuck in
 `CreateContainerConfigError`. The old ReplicaSet kept running each time, so
 there was no outage, but the rollout could not complete. Hit repeatedly
-across unrelated apps in the same change: `httpbin`, `teslamate`, `umami`,
+across unrelated apps in the same change: `httpbin`, `teslamate`,
 and `changedetection`'s browser sidecar.
 
 **Why it happens:** Each image's non-root user is a named user in the
-image's config (`httpbin`, `nonroot`, `nextjs`, `chrome` respectively), not
+image's config (`httpbin`, `nonroot`, `chrome` respectively), not
 a numeric UID. Kubelet can only verify `runAsNonRoot` against a numeric
 UID; it cannot resolve a named user from the image, so it refuses to start
 the container rather than risk running as root. A plain `docker run` with
