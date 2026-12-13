@@ -74,6 +74,7 @@ Temporary `PERMISSIVE` carveouts remain for known non-mesh callers:
 - `external-secrets/external-secrets-webhook`
 - `kyverno/kyverno-admission-controller`
 - `kyverno/kyverno-cleanup-controller`
+- `monitoring/monitoring-alertmanager` (Loki ruler alerts)
 - `default/amazon-eks-pod-identity-webhook`
 - `metallb-system/metallb-webhook`
 - `cnpg-system/cloudnative-pg-webhook`
