@@ -667,6 +667,7 @@ prometheus:
                 or
                 (kube_cronjob_status_last_schedule_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"}
                   unless kube_cronjob_status_last_successful_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"})
+              for: 35m
               labels:
                 severity: warning
               annotations:
