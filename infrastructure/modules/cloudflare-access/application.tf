@@ -12,24 +12,18 @@ resource "cloudflare_zero_trust_access_application" "this" {
   # OPTIONS requests behind Access rather than bypassing auth for them.
   options_preflight_bypass = false
 
+  # Only the cluster bypasses the whole hostname. External sources reach only
+  # the paths in local.path_applications.
   policies = [
     {
       id         = cloudflare_zero_trust_access_policy.cluster.id
       precedence = 1
-    },
-    {
-      id         = cloudflare_zero_trust_access_policy.github.id
-      precedence = 2
-    },
-    {
-      id         = cloudflare_zero_trust_access_policy.webgazer.id
-      precedence = 3
-    },
-    {
-      id         = cloudflare_zero_trust_access_policy.telegram.id
-      precedence = 4
     }
   ]
+
+  # Create the path applications before this one drops the external bypasses,
+  # so webhooks and probes keep working during a single apply.
+  depends_on = [cloudflare_zero_trust_access_application.path]
 }
 
 locals {
