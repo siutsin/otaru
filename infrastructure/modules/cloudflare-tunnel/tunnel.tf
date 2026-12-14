@@ -30,7 +30,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "this" {
       {
         hostname = "oidc.${var.zone}"
         service  = var.kubernetes_service
-        path     = "/.well-known/openid-configuration"
+        path     = "^/\\.well-known/openid-configuration$"
         origin_request = {
           ca_pool = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
         }
@@ -38,7 +38,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "this" {
       {
         hostname = "oidc.${var.zone}"
         service  = var.kubernetes_service
-        path     = "/openid/v1/jwks"
+        path     = "^/openid/v1/jwks$"
         origin_request = {
           ca_pool = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
         }
