@@ -44,6 +44,10 @@ locals {
       path     = "/jung2bot/dev"
       policies = [cloudflare_zero_trust_access_policy.cluster.id, cloudflare_zero_trust_access_policy.telegram.id]
     }
+    httpbin-probe = {
+      path     = "/httpbin/status/200"
+      policies = [cloudflare_zero_trust_access_policy.cluster.id, cloudflare_zero_trust_access_policy.webgazer.id]
+    }
     jung2bot-prod-ping = {
       path     = "/jung2bot/prod/ping"
       policies = [cloudflare_zero_trust_access_policy.cluster.id, cloudflare_zero_trust_access_policy.webgazer.id]

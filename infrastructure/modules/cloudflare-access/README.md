@@ -11,6 +11,7 @@ applications attach these policies by ID.
 | argocd-webhook     | `/argocd/api/webhook` | Cluster, GitHub   |
 | jung2bot-prod      | `/jung2bot/prod`      | Cluster, Telegram |
 | jung2bot-dev       | `/jung2bot/dev`       | Cluster, Telegram |
+| httpbin-probe      | `/httpbin/status/200` | Cluster, WebGazer |
 | jung2bot-prod-ping | `/jung2bot/prod/ping` | Cluster, WebGazer |
 | jung2bot-dev-ping  | `/jung2bot/dev/ping`  | Cluster, WebGazer |
 
