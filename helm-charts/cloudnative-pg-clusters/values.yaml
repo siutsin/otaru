@@ -265,5 +265,5 @@ clusters:
           name: barman-cloud.cloudnative-pg.io
           parameters:
             barmanObjectName: b2-backup
-            serverName: teslamate-20251024-0015
+            serverName: teslamate-20260412-0619-pg18
 
