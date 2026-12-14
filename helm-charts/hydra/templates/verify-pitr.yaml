@@ -130,8 +130,8 @@ spec:
                       "${VERIFY_CLUSTER}-server" \
                       --ignore-not-found=true || true
 
-                    # The restore cluster archives WAL under its own name. Remove that
-                    # prefix, but only for a verify-pitr name that is not a live server.
+                    # Remove any WAL prefix an older restore cluster left behind, but only
+                    # for a verify-pitr name that is not a live server.
                     case "${VERIFY_CLUSTER}" in
                       "{{ .Values.name }}-verify-pitr-" | "{{ .Values.name }}-verify-pitr-"*[!a-z0-9-]*) VERIFY_PREFIX_OK="" ;;
                       "{{ .Values.name }}-verify-pitr-"*) VERIFY_PREFIX_OK=1 ;;

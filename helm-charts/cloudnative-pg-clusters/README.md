@@ -16,18 +16,18 @@ Configures and manages multiple CloudNativePG clusters with ObjectStore resource
 ```yaml
 defaults:
   cluster:
-    instances: 2
+    instances: 1
     storage:
-      size: "1Gi"
+      size: "5Gi"
       storageClass: "longhorn-crypto-global"
     plugins:
     - enabled: true
       name: "barman-cloud.cloudnative-pg.io"
-      isWALArchiver: false  # Disabled to reduce costs
+      isWALArchiver: false
       parameters:
         barmanObjectName: "b2-backup"
     backup:
-      retentionPolicy: "1d"
+      retentionPolicy: "30d"
   scheduledBackup:
     enabled: true
     schedule: "0 0 */3 * * *"  # Every 3 hours
@@ -81,15 +81,16 @@ Each cluster archives WAL and 3-hourly base backups to the B2 bucket under
 keeps 30 days (`retentionPolicy`). WAL archived before zstd was enabled stays
 uncompressed until retention removes it. Restore reads both.
 
-| Prefix                                 | Written by                        | Removed by                                                   |
-|----------------------------------------|-----------------------------------|--------------------------------------------------------------|
-| `cnpg-backups/<serverName>/`           | barman-cloud plugin               | Barman retention, 30 days, only for the current `serverName` |
-| `cnpg-backups/<app>-verify-pitr-<id>/` | daily verify-pitr restore cluster | the verify-pitr cleanup step                                 |
-| `cnpg-floor/<serverName>-<backupID>/`  | verify-pitr floor pin             | verify-pitr, keeps `backup.floor.keepLast` sets              |
-| `pg_dump/teslamate/`                   | `teslamate-backup`                | `teslamate-verify-pg-dump`, keeps `backup.verify.keepLast`   |
+| Prefix                                 | Written by                         | Removed by                                                   |
+|----------------------------------------|------------------------------------|--------------------------------------------------------------|
+| `cnpg-backups/<serverName>/`           | barman-cloud plugin                | Barman retention, 30 days, only for the current `serverName` |
+| `cnpg-backups/<app>-verify-pitr-<id>/` | restore clusters before 2026-12-14 | verify-pitr cleanup and the B2 lifecycle rule                |
+| `cnpg-floor/<serverName>-<backupID>/`  | verify-pitr floor pin              | verify-pitr, keeps `backup.floor.keepLast` sets              |
+| `pg_dump/teslamate/`                   | `teslamate-backup`                 | `teslamate-verify-pg-dump`, keeps `backup.verify.keepLast`   |
 
 The bucket keeps versions. `aws s3 rm` hides an object, and the bucket
-lifecycle rule deletes hidden versions after 1 day.
+lifecycle rule deletes hidden versions after 1 day. A second rule hides
+objects under the `verify-pitr` prefixes after 7 days.
 
 ### Orphan Report
 
