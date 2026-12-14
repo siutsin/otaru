@@ -74,17 +74,45 @@ clusters:
 helm install cloudnative-pg-clusters ./helm-charts/cloudnative-pg-clusters/
 ```
 
-## WAL Configuration
+## Backups and Retention
 
-This chart is configured to minimise WAL (Write-Ahead Logging) costs:
+Each cluster archives WAL and 3-hourly base backups to the B2 bucket under
+`cnpg-backups/<serverName>/`. The ObjectStore compresses both with zstd and
+keeps 30 days (`retentionPolicy`). WAL archived before zstd was enabled stays
+uncompressed until retention removes it. Restore reads both.
 
-- **WAL Archiving**: Disabled (`isWALArchiver: false`) to reduce storage costs
-- **WAL Level**: Set to `minimal` to reduce logging overhead
-- **WAL Retention**: Reduced to 256MB for both `max_slot_wal_keep_size` and `wal_keep_size`
-- **Checkpoint Timeout**: Increased to 30 minutes to reduce checkpoint frequency
-- **Max WAL Size**: Reduced to 2GB to minimise storage usage
+| Prefix                                 | Written by                        | Removed by                                                   |
+|----------------------------------------|-----------------------------------|--------------------------------------------------------------|
+| `cnpg-backups/<serverName>/`           | barman-cloud plugin               | Barman retention, 30 days, only for the current `serverName` |
+| `cnpg-backups/<app>-verify-pitr-<id>/` | daily verify-pitr restore cluster | the verify-pitr cleanup step                                 |
+| `cnpg-floor/<serverName>-<backupID>/`  | verify-pitr floor pin             | verify-pitr, keeps `backup.floor.keepLast` sets              |
+| `pg_dump/teslamate/`                   | `teslamate-backup`                | `teslamate-verify-pg-dump`, keeps `backup.verify.keepLast`   |
 
-These settings prioritise cost reduction over advanced recovery capabilities. For production environments requiring point-in-time recovery, consider re-enabling WAL archiving.
+The bucket keeps versions. `aws s3 rm` hides an object, and the bucket
+lifecycle rule deletes hidden versions after 1 day.
+
+### Orphan Report
+
+The `cnpg-backup-orphan-report` CronJob runs monthly in the `teslamate`
+namespace. It lists every top-level prefix under `cnpg-backups/`,
+`cnpg-floor/` and `pg_dump/`. It reports a prefix when no live Cluster or
+ObjectStore references it and it has had no writes for 30 days. It deletes
+nothing. When it finds orphans the Job fails and `CnpgBackupOrphanPrefixes`
+fires until a later run succeeds. A failed pod is removed within minutes, so read the report in Loki.
+
+### After a Major Upgrade or New serverName
+
+Barman retention prunes only the `serverName` that a cluster writes to now.
+The old prefix stays until you remove it.
+
+1. Wait for base backups, a passing verify-pitr run and 30 days on the new `serverName`. After step 3 you cannot restore to a time before it.
+2. Check that no live Cluster references the old name, including `externalClusters` recovery sources: `kubectl get clusters.postgresql.cnpg.io -A -o yaml | grep serverName`.
+3. Remove `cnpg-backups/<old serverName>/` and each
+  `cnpg-floor/<old serverName>-<YYYYMMDDTHHMMSS>/` set with
+  `aws s3 rm --recursive`. Keep the trailing slash: `aws s3 rm` treats the
+  path as a plain prefix, and a missing slash or a `-*` pattern also matches
+  the live `-pg18` names. This is a database operator action: get approval
+  first.
 
 ## Generated Resources
 

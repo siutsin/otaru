@@ -658,6 +658,22 @@ prometheus:
                 title: Node root filesystem above 95 percent full
                 summary: "{{ $labels.node }}"
                 description: "The root filesystem on this node has been above 95 percent full for over 15 minutes. Free space or expand the disk now; a full root disk takes the node out of service."
+        - name: backups
+          rules:
+            - alert: CnpgBackupOrphanPrefixes
+              expr: |
+                (kube_cronjob_status_last_schedule_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"}
+                  > kube_cronjob_status_last_successful_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"})
+                or
+                (kube_cronjob_status_last_schedule_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"}
+                  unless kube_cronjob_status_last_successful_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"})
+              for: 35m
+              labels:
+                severity: warning
+              annotations:
+                title: Orphaned CNPG backup prefixes
+                summary: "{{ $labels.cronjob }} in {{ $labels.namespace }}"
+                description: "The monthly report found bucket prefixes that no live cluster references and that have had no writes for 30 days, or it could not finish. Read the report in Loki; it deletes nothing. The alert clears when a later run succeeds."
         - name: jung2bot
           rules:
             - alert: Jung2botTelegramAccountUnhealthy
