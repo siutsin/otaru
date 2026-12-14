@@ -56,7 +56,7 @@ spec:
   jobTemplate:
     spec:
       # 7 days: the report lives only in the job log, and the alert clears
-      # when the failed Job is deleted.
+      # when a later run succeeds.
       ttlSecondsAfterFinished: 604800
       backoffLimit: 0
       activeDeadlineSeconds: 1800

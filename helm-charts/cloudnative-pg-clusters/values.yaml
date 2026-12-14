@@ -121,8 +121,8 @@ orphanReport:
   region: eu-central-003
 
 clusters:
-  # Do not reuse one ObjectStore for backup and recovery in a cluster without a unique serverName,
-  # or backups get overwritten. See https://cloudnative-pg.io/documentation/current/recovery/#restoring-into-a-cluster-with-a-backup-section
+  # Teslamate bootstraps from its own live archive. Before re-bootstrapping, give its plugin a new serverName,
+  # or the new archive overwrites the recovery source. See https://cloudnative-pg.io/documentation/current/recovery/#restoring-into-a-cluster-with-a-backup-section
 
   hydra:
     clusterName: hydra-20260726-0001
@@ -135,7 +135,6 @@ clusters:
     instances: 1
     minSyncReplicas: 0
     maxSyncReplicas: 0
-    # 2026-10-23: new serverName so post-upgrade WAL cannot overwrite the 17 archive.
     plugins:
       - enabled: true
         isWALArchiver: false
@@ -200,7 +199,6 @@ clusters:
     instances: 2
     minSyncReplicas: 1
     maxSyncReplicas: 1
-    # 2026-10-23: new serverName so post-upgrade WAL cannot overwrite the 17 archive.
     plugins:
       - enabled: true
         isWALArchiver: false
