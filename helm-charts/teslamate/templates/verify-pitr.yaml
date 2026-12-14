@@ -379,16 +379,18 @@ spec:
                       WAL_FILES=$(aws ${FLOOR_EP} s3 ls "${FLOOR_SRC}/wals/${WAL_DIR}/" | awk '{print $4}')
                       for WAL_FILE in ${WAL_FILES}; do
                         case "${WAL_FILE}" in
-                          ''|*.backup) continue ;;
+                          ''|*.backup|*.backup.*) continue ;;
                         esac
-                        if [ "${WAL_FILE}" \< "${BEGIN_WAL}" ] || [ "${WAL_FILE}" \> "${END_WAL}" ]; then
+                        # Compressed WAL carries a suffix such as .zst, so compare the segment name.
+                        WAL_NAME="${WAL_FILE%%.*}"
+                        if [ "${WAL_NAME}" \< "${BEGIN_WAL}" ] || [ "${WAL_NAME}" \> "${END_WAL}" ]; then
                           continue
                         fi
                         aws ${FLOOR_EP} s3 cp "${FLOOR_SRC}/wals/${WAL_DIR}/${WAL_FILE}" "${FLOOR_DST}/wals/${WAL_DIR}/${WAL_FILE}" --no-progress
-                        if [ "${WAL_FILE}" = "${BEGIN_WAL}" ]; then
+                        if [ "${WAL_NAME}" = "${BEGIN_WAL}" ]; then
                           COPIED_BEGIN=1
                         fi
-                        if [ "${WAL_FILE}" = "${END_WAL}" ]; then
+                        if [ "${WAL_NAME}" = "${END_WAL}" ]; then
                           COPIED_END=1
                         fi
                       done
@@ -401,7 +403,12 @@ spec:
                       # backup.info holds the timeline in decimal; WAL and history
                       # file names use hex (timeline 11 is 0000000B.history).
                       HISTORY_FILE=$(printf '%08X.history' "${TIMELINE}")
-                      aws ${FLOOR_EP} s3 cp "${FLOOR_SRC}/wals/${HISTORY_FILE}" "${FLOOR_DST}/wals/${HISTORY_FILE}" --no-progress
+                      HISTORY_OBJECT=$(aws ${FLOOR_EP} s3 ls "${FLOOR_SRC}/wals/${HISTORY_FILE}" | awk '{print $4}' | grep -E "^${HISTORY_FILE}(\.[a-z0-9]+)?\$" | head -n1 || true)
+                      if [ -z "${HISTORY_OBJECT}" ]; then
+                        echo "Error: ${HISTORY_FILE} is missing from the archive; refusing to pin."
+                        exit 1
+                      fi
+                      aws ${FLOOR_EP} s3 cp "${FLOOR_SRC}/wals/${HISTORY_OBJECT}" "${FLOOR_DST}/wals/${HISTORY_OBJECT}" --no-progress
                     fi
                     aws ${FLOOR_EP} s3 cp "${FLOOR_SRC}/base/${VERIFY_BACKUP_ID}/backup.info" "${FLOOR_DST}/base/${VERIFY_BACKUP_ID}/backup.info" --no-progress
                     echo "Floor: pinned ${FLOOR_SET} (WAL ${BEGIN_WAL} to ${END_WAL})."
