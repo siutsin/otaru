@@ -1,0 +1,198 @@
+{{- if and .Values.backup.enabled .Values.orphanReport.enabled }}
+{{- $name := "cnpg-backup-orphan-report" }}
+{{- $ns := .Values.orphanReport.namespace }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+rules:
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - clusters
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - barmancloud.cnpg.io
+    resources:
+      - objectstores
+    verbs:
+      - get
+      - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $ns }}
+---
+# Report only: it deletes nothing. It fails when it finds unreferenced
+# prefixes that have had no writes for staleDays, and the failed Job raises
+# the CnpgBackupOrphanPrefixes alert.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+spec:
+  schedule: {{ .Values.orphanReport.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      # 7 days: the report lives only in the job log, and the alert clears
+      # when the failed Job is deleted.
+      ttlSecondsAfterFinished: 604800
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ $name }}
+        spec:
+          serviceAccountName: {{ $name }}
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            # Server names that live resources archive to or restore from.
+            - name: referenced
+              image: alpine/kubectl:1.37.2@sha256:02791a008d526a0b2ca9edc9692d86933b4a164e64d1c012eb46e30fca18d818
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e -o pipefail
+                  CLUSTER_PATH='{range .items[*]}{.metadata.name}{"|"}{.spec.plugins[*].parameters.serverName}{"|"}'
+                  CLUSTER_PATH="${CLUSTER_PATH}{.spec.externalClusters[*].plugin.parameters.serverName}{\" \"}"
+                  CLUSTER_PATH="${CLUSTER_PATH}{.spec.externalClusters[*].barmanObjectStore.serverName}{\"\\n\"}{end}"
+                  # A cluster archives under its own name unless a plugin sets serverName.
+                  kubectl get clusters.postgresql.cnpg.io -A -o "jsonpath=${CLUSTER_PATH}" |
+                    awk -F'|' '$2 ~ /^ *$/ { print $1 } { n = split($2 " " $3, s, " "); for (i = 1; i <= n; i++) print s[i] }' > /work/referenced.raw
+                  kubectl get objectstores.barmancloud.cnpg.io -A \
+                    -o 'jsonpath={range .items[*]}{.spec.configuration.serverName}{"\n"}{end}' >> /work/referenced.raw
+                  grep -v '^ *$' /work/referenced.raw | sort -u > /work/referenced
+                  if [ ! -s /work/referenced ]; then
+                    echo "Error: no live server names found; refusing to report every prefix."
+                    exit 1
+                  fi
+                  echo "Referenced server names:"
+                  cat /work/referenced
+              env:
+                - name: HOME
+                  value: /work
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+              # No usage history yet: one small kubectl list.
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                  ephemeral-storage: 64Mi
+                limits:
+                  memory: 64Mi
+                  ephemeral-storage: 64Mi
+          containers:
+            - name: report
+              image: amazon/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e -o pipefail
+                  BUCKET="{{ .Values.backup.b2.bucket }}"
+                  CUTOFF=$(date -u -d "-{{ .Values.orphanReport.staleDays }} days" '+%Y-%m-%d %H:%M:%S')
+                  aws --endpoint-url {{ .Values.backup.b2.endpoint }} s3 ls --recursive "s3://${BUCKET}/" > /work/objects
+                  echo "Listed $(wc -l < /work/objects) objects; stale means no writes since ${CUTOFF} UTC."
+                  # cnpg-backups/<server>/ is live when <server> is referenced.
+                  # cnpg-floor/<server>-<backupID>/ is live when <server> is referenced.
+                  # pg_dump/<app>/ has no CNPG reference, so only its age counts.
+                  awk -v cutoff="${CUTOFF}" -v refs=/work/referenced '
+                    BEGIN { while ((getline r < refs) > 0) ref[r] = 1 }
+                    {
+                      key = $0
+                      sub(/^[^ ]+ +[^ ]+ +[0-9]+ /, "", key)
+                      n = split(key, part, "/")
+                      if (n < 3 || part[2] == "" || part[1] !~ /^(cnpg-backups|cnpg-floor|pg_dump)$/) next
+                      p = part[1] "/" part[2] "/"
+                      ts = $1 " " $2
+                      if (!(p in last) || ts > last[p]) last[p] = ts
+                      bytes[p] += $3
+                    }
+                    END {
+                      for (p in last) {
+                        split(p, part, "/")
+                        live = 0
+                        if (part[1] == "cnpg-backups") live = (part[2] in ref)
+                        if (part[1] == "cnpg-floor") {
+                          for (r in ref) {
+                            id = substr(part[2], length(r) + 2)
+                            if (substr(part[2], 1, length(r) + 1) == r "-" && id ~ /^[0-9]{8}T[0-9]{6}$/) live = 1
+                          }
+                        }
+                        if (live || last[p] >= cutoff) continue
+                        printf "ORPHAN %s last write %s, %.2f GiB\n", p, last[p], bytes[p] / 1073741824
+                        count++
+                        total += bytes[p]
+                      }
+                      printf "Summary: %d orphan prefixes, %.2f GiB.\n", count, total / 1073741824
+                      exit (count > 0)
+                    }' /work/objects | sort
+              envFrom:
+                - secretRef:
+                    name: b2-backup-credentials
+              env:
+                - name: HOME
+                  value: /work
+                - name: TZ
+                  value: UTC
+                - name: AWS_DEFAULT_REGION
+                  value: {{ .Values.orphanReport.region | quote }}
+              volumeMounts:
+                - name: work
+                  mountPath: /work
+              # No usage history yet: same as the verify-pitr aws-cli container.
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 256Mi
+                  ephemeral-storage: 256Mi
+                limits:
+                  memory: 256Mi
+                  ephemeral-storage: 256Mi
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 256Mi
+{{- end }}

@@ -110,6 +110,16 @@ defaults:
         memory: 512Mi
         ephemeral-storage: 512Mi
 
+# Monthly report of bucket prefixes that no live Cluster or ObjectStore
+# references and that have had no writes for staleDays. Deletes nothing.
+# Runs in a cluster namespace to reuse its b2-backup-credentials.
+orphanReport:
+  enabled: true
+  namespace: teslamate
+  schedule: "0 9 1 * *"
+  staleDays: 30
+  region: eu-central-003
+
 clusters:
   # Do not reuse one ObjectStore for backup and recovery in a cluster without a unique serverName,
   # or backups get overwritten. See https://cloudnative-pg.io/documentation/current/recovery/#restoring-into-a-cluster-with-a-backup-section
