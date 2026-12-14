@@ -205,12 +205,8 @@ spec:
                     storage:
                       size: {{ .Values.backup.verifyPitr.restore.storage.size }}
                       storageClass: {{ .Values.backup.verifyPitr.restore.storage.storageClass }}
-                    plugins:
-                      - enabled: true
-                        isWALArchiver: false
-                        name: barman-cloud.cloudnative-pg.io
-                        parameters:
-                          barmanObjectName: b2-backup
+                    # No spec.plugins: with it the restore cluster archives WAL to the
+                    # bucket under its own name. Recovery needs only externalClusters.
                     postgresql:
                       parameters:
                         archive_mode: "off"
