@@ -4,6 +4,8 @@
 # checked on UPDATE too, so a template that drops the profile fails the Argo
 # CD sync instead of every replacement pod. Bare pods are checked on CREATE
 # only: the profile is immutable, so UPDATE checks would deny routine patches.
+# Ephemeral containers are the exception: they arrive as a pod UPDATE through
+# a subresource and can set their own profile.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -35,9 +37,12 @@ spec:
           - UPDATE
         resources:
           - pods
+          - pods/ephemeralcontainers
   matchConditions:
     - name: not-pod-update
-      expression: "!(request.operation == 'UPDATE' && object.kind == 'Pod')"
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
     - name: not-finalising-deletion
       expression: >-
         !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
