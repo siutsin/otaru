@@ -171,6 +171,8 @@ backup:
   verify:
     schedule: "0 12 * * *"
     verificationQuery: "SELECT count(*) FROM positions;"
+    # After a passing restore, prune pg_dump/ to the newest 7 dumps.
+    keepLast: 7
   verifyPitr:
     schedule: "0 14 * * *"
     activeDeadlineSeconds: 28800 # 8 hours

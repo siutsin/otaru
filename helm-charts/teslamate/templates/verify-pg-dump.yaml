@@ -90,7 +90,7 @@ spec:
                   esac
                   echo "pg_dump verification successful! (count ${VERIFY_COUNT})"
 
-                  KEEP_LAST=7
+                  KEEP_LAST={{ .Values.backup.verify.keepLast }}
 
                   ALL_BACKUPS=$(aws --endpoint-url https://${ENDPOINT} s3 ls ${S3_URI}/ | sort)
                   TOTAL_COUNT=$(echo "$ALL_BACKUPS" | wc -l)
