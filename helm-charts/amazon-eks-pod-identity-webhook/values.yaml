@@ -5,7 +5,7 @@ pod-identity-webhook:
   image:
     registry: dhi.io
     repository: amazon-eks-pod-identity-webhook
-    tag: 0.6.20@sha256:5d487abffe51e427becccb2eab5a6bbba532c936b1aadf252d54c58d90fdb310
+    tag: 0.6.20@sha256:ad2c27f4bac048685ec00715fe65c6c4c25a5d0004ab0a707b4c327d3fe86cac
   replicaCount: 2
   strategy:
     rollingUpdate:
