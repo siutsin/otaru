@@ -59,6 +59,16 @@ kyverno:
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   reportsController:
+    rbac:
+      clusterRole:
+        # The require-seccomp-profile policy matches pods/ephemeralcontainers
+        # and Kyverno cannot self-grant that subresource: without this grant
+        # the policy stays not-Ready and the app Degraded.
+        extraResources:
+          - apiGroups:
+              - ''
+            resources:
+              - pods/ephemeralcontainers
     # Own block, not &resources: CPU 14d peak ~510m during policy audits, so
     # 335m was too low; 600m gives ~1.2x headroom. Memory request from 30d p50.
     resources:
