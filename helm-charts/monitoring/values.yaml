@@ -238,7 +238,7 @@ prometheus:
   prometheus-pushgateway:
     image:
       repository: dhi.io/pushgateway
-      tag: 1.11.5@sha256:90905f5fd4ac1c6597a2bb50ce9097646822b497a15df8be927bc7204910bb6e
+      tag: 1.11.5@sha256:59274a873a4d324cef691ac8e7083c0db411ca8800cc396261588cd47e023c13
     # PDB guards against descheduler eviction storms (documentation/gotcha.md).
     podDisruptionBudget:
       minAvailable: 1
