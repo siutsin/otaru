@@ -63,5 +63,11 @@ namespaces) instead.
   required). Otherwise GitOps-fix or escalate if source keys or
   `values.yaml` secret payloads need edits.
 
+- **`CnpgBackupOrphanPrefixes`:** the monthly orphan report found
+  unreferenced bucket prefixes. Report the list from the Job log and
+  **escalate**. Never delete bucket data unattended. Cleanup steps are in
+  `helm-charts/cloudnative-pg-clusters/README.md` ("Backups and
+  Retention").
+
 PVC **resize** or delete on database volumes is always escalate (see
 `references/escalation.md`), even when space pressure is obvious.
