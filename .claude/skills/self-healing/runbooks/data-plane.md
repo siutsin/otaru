@@ -64,7 +64,7 @@ namespaces) instead.
   `values.yaml` secret payloads need edits.
 
 - **`CnpgBackupOrphanPrefixes`:** the monthly orphan report found
-  unreferenced bucket prefixes. Report the list from the Job log and
+  unreferenced bucket prefixes. Report the list from Loki (the failed pod is cleaned within minutes) and
   **escalate**. Never delete bucket data unattended. Cleanup steps are in
   `helm-charts/cloudnative-pg-clusters/README.md` ("Backups and
   Retention").

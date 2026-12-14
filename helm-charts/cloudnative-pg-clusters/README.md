@@ -98,7 +98,7 @@ namespace. It lists every top-level prefix under `cnpg-backups/`,
 `cnpg-floor/` and `pg_dump/`. It reports a prefix when no live Cluster or
 ObjectStore references it and it has had no writes for 30 days. It deletes
 nothing. When it finds orphans the Job fails and `CnpgBackupOrphanPrefixes`
-fires. Read the Job log, then delete the failed Job to clear the alert.
+fires until a later run succeeds. A failed pod is removed within minutes, so read the report in Loki.
 
 ### After a Major Upgrade or New serverName
 
@@ -107,7 +107,12 @@ The old prefix stays until you remove it.
 
 1. Wait for base backups, a passing verify-pitr run and 30 days on the new `serverName`. After step 3 you cannot restore to a time before it.
 2. Check that no live Cluster references the old name, including `externalClusters` recovery sources: `kubectl get clusters.postgresql.cnpg.io -A -o yaml | grep serverName`.
-3. Remove `cnpg-backups/<old serverName>/` and `cnpg-floor/<old serverName>-*/` with `aws s3 rm --recursive`. This is a database operator action: get approval first.
+3. Remove `cnpg-backups/<old serverName>/` and each
+   `cnpg-floor/<old serverName>-<YYYYMMDDTHHMMSS>/` set with
+   `aws s3 rm --recursive`. Keep the trailing slash: `aws s3 rm` treats the
+   path as a plain prefix, and a missing slash or a `-*` pattern also matches
+   the live `-pg18` names. This is a database operator action: get approval
+   first.
 
 ## Generated Resources
 

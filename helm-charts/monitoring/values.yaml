@@ -661,13 +661,18 @@ prometheus:
         - name: backups
           rules:
             - alert: CnpgBackupOrphanPrefixes
-              expr: kube_job_status_failed{namespace="teslamate", job_name=~"cnpg-backup-orphan-report-.*"} > 0
+              expr: |
+                (kube_cronjob_status_last_schedule_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"}
+                  > kube_cronjob_status_last_successful_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"})
+                or
+                (kube_cronjob_status_last_schedule_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"}
+                  unless kube_cronjob_status_last_successful_time{namespace="teslamate", cronjob="cnpg-backup-orphan-report"})
               labels:
                 severity: warning
               annotations:
                 title: Orphaned CNPG backup prefixes
-                summary: "{{ $labels.job_name }} in {{ $labels.namespace }}"
-                description: "The monthly report found bucket prefixes that no live cluster references and that have had no writes for 30 days, or it could not finish. Read the Job log; the report deletes nothing. Delete the failed Job to clear the alert."
+                summary: "{{ $labels.cronjob }} in {{ $labels.namespace }}"
+                description: "The monthly report found bucket prefixes that no live cluster references and that have had no writes for 30 days, or it could not finish. Read the report in Loki; it deletes nothing. The alert clears when a later run succeeds."
         - name: jung2bot
           rules:
             - alert: Jung2botTelegramAccountUnhealthy
