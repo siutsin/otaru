@@ -108,11 +108,11 @@ The old prefix stays until you remove it.
 1. Wait for base backups, a passing verify-pitr run and 30 days on the new `serverName`. After step 3 you cannot restore to a time before it.
 2. Check that no live Cluster references the old name, including `externalClusters` recovery sources: `kubectl get clusters.postgresql.cnpg.io -A -o yaml | grep serverName`.
 3. Remove `cnpg-backups/<old serverName>/` and each
-   `cnpg-floor/<old serverName>-<YYYYMMDDTHHMMSS>/` set with
-   `aws s3 rm --recursive`. Keep the trailing slash: `aws s3 rm` treats the
-   path as a plain prefix, and a missing slash or a `-*` pattern also matches
-   the live `-pg18` names. This is a database operator action: get approval
-   first.
+  `cnpg-floor/<old serverName>-<YYYYMMDDTHHMMSS>/` set with
+  `aws s3 rm --recursive`. Keep the trailing slash: `aws s3 rm` treats the
+  path as a plain prefix, and a missing slash or a `-*` pattern also matches
+  the live `-pg18` names. This is a database operator action: get approval
+  first.
 
 ## Generated Resources
 
