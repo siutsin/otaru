@@ -8,5 +8,5 @@ dependencies:
 - name: argo-cd
   # 10.2.3+ needs the --client-ca-path= workaround in values.yaml
   # repoServer.extraArgs (argoproj/argo-cd#26715).
-  version: 10.20.9
+  version: 10.20.12
   repository: https://argoproj.github.io/argo-helm
