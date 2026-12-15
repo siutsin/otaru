@@ -106,7 +106,7 @@ prometheus:
   server:
     image:
       repository: dhi.io/prometheus
-      tag: 3.17.0@sha256:1196b450fdf4e0a2474d66d2e56e17fefc77253b0cd4bc59227ed8a888a47850
+      tag: 3.17.0@sha256:f7ca3b8090bce271859bb4f1bc54b40467e23d5e294ed603f05bc4ed047db08c
     deploymentAnnotations:
       secret.reloader.stakater.com/reload: blackbox-scrape-config
     # 2026-07-25: without a PDB the descheduler (HighNodeUtilization) evicted
