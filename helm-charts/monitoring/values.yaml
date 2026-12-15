@@ -87,7 +87,7 @@ prometheus:
         # another digest 404'd at pull time. Drop once the chart default is
         # multi-arch again.
         repository: quay.io/prometheus-operator/prometheus-config-reloader
-        tag: v0.95.2@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
+        tag: v0.96.0@sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d
         digest: sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
       resources:
         requests:
