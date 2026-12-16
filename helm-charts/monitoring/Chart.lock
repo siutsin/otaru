@@ -19,12 +19,12 @@ dependencies:
   version: 10.5.15
 - name: alloy
   repository: https://grafana.github.io/helm-charts
-  version: 1.16.1
+  version: 1.17.0
 - name: tempo
   repository: https://grafana-community.github.io/helm-charts
   version: 3.2.2
 - name: k8s-ephemeral-storage-metrics
   repository: https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart
   version: 1.22.1
-digest: sha256:b5fa457ca385e9deee0786be512a40e775b9d72221b4ab537e11b5e8d5e415b9
-generated: "2026-12-12T13:16:00.995889516Z"
+digest: sha256:00b9dfc1245008c163f6ecd0e17cfddc9862d122f381fc083a456ae2ea655560
+generated: "2026-12-16T00:47:59.670767793Z"
