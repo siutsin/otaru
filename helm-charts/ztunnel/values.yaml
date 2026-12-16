@@ -3,12 +3,12 @@ namespace: istio-system
 ztunnel:
   profile: ambient
   resources:
-    # OOMKilled (exit 137) on ai-00 (2026-10-08): it idles at 56Mi, so a
-    # connection spike passed the old 78Mi limit. Other nodes use 11-27Mi.
+    # OOMKilled (exit 137) on raspberrypi-02 (2026-12-16), past the 128Mi
+    # limit (2026-10-08 ai-00 kill); spike unseen in Prometheus, max 42Mi/24h.
     requests:
       cpu: 50m
       memory: 69Mi
       ephemeral-storage: 64Mi
     limits:
-      memory: 128Mi
+      memory: 192Mi
       ephemeral-storage: 64Mi
