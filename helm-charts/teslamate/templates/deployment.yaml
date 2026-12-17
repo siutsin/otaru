@@ -63,14 +63,15 @@ spec:
             initialDelaySeconds: 15
             failureThreshold: 30
           resources:
-            # Memory: peak ~267Mi working set (2026-07-05); 384Mi was ~1.4x usage.
+            # OOMKill exit 137 x3 at startup on digest fae5723 (2026-12-17 17:02 UTC). Old 320Mi limit.
+            # Steady ~284Mi, spike beat 320Mi, so limit 512Mi for headroom. Request 300Mi (p50 269.6MiB/0.9).
             # CPU 50m -> 100m: 14d peak ~79m (2026-09-24).
             requests:
               cpu: 100m
-              memory: 320Mi
+              memory: 300Mi
               ephemeral-storage: 100Mi
             limits:
-              memory: 320Mi
+              memory: 512Mi
               ephemeral-storage: 100Mi
           volumeMounts:
             - name: tmp

@@ -19,7 +19,7 @@ spec:
         minAllowed:
           memory: 128Mi
         maxAllowed:
-          memory: 320Mi
+          memory: 512Mi
       - containerName: {{ .Values.name }}
         controlledResources: [cpu]
         controlledValues: RequestsOnly  # this repo sets no cpu limits
