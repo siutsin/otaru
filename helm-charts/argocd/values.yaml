@@ -291,7 +291,7 @@ argo-cd:
           readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 999
-        image: ghcr.io/siutsin/images/go-jsonnet:v0.22.0@sha256:ba1dec51b39d9d7db45a70314629bfd0d0011474cd6c2b6c735c92df8924017b
+        image: ghcr.io/siutsin/images/go-jsonnet:v0.22.0@sha256:7ed293fbabd1ec683368bd3fb3e32dcc5544e8fa011b65cf5130caf10d66236a
         resources:
           requests:
             cpu: 100m
