@@ -1131,7 +1131,7 @@ fluent-bit:
       type: RuntimeDefault
   image:
     repository: dhi.io/fluent-bit
-    tag: 5.2.2@sha256:6646cf6ec053de0b7909e1bb48ab79718a8140761e0b195930f21eb667fa2c15
+    tag: 5.2.2@sha256:ff7bd839a53c2d74d2bc66b00d49f73d872c6fb8d7496bbe5322093b767b1949
   initContainers:
     - name: remove-legacy-tail-db
       image: busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
