@@ -16,8 +16,10 @@ spec:
       - containerName: reloader-reloader
         controlledResources: [memory]
         controlledValues: RequestsAndLimits
+        # Floor above live usage (~65Mi): a lower floor makes VPA retry
+        # a resize below usage forever (kubelet refuses the decrease).
         minAllowed:
-          memory: 32Mi
+          memory: 80Mi
         maxAllowed:
           memory: 256Mi
       - containerName: reloader-reloader
