@@ -216,6 +216,12 @@ hydra:
   maester:
     enabled: true
 
+  cronjob:
+    janitor:
+      automountServiceAccountToken: false
+      serviceAccount:
+        automountServiceAccountToken: false
+
   hydra-maester:
     fullnameOverride: hydra-maester
     singleNamespaceMode: true
