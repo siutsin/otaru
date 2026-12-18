@@ -1004,14 +1004,14 @@ loki:
       # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi without an
       # OOMKill (GC thrash, /ready timeouts, push 500s). Keep real headroom.
       # Request below limit is user-approved (2026-09-22).
-      # 2026-11-03: 30d peak 1044.6Mi was 99.8% of the 1047Mi limit;
-      # limit -> 1254Mi (ceil(peak x 1.2)).
+      # 2026-12-18: OOMKill at the 1254Mi limit (30d peak capped there,
+      # p50 763.1Mi); request 649Mi -> 848Mi, limit -> 1505Mi (ceil(peak x 1.2)).
       requests:
         cpu: 100m
-        memory: 649Mi
+        memory: 848Mi
         ephemeral-storage: 128Mi
       limits:
-        memory: 1254Mi
+        memory: 1505Mi
         ephemeral-storage: 128Mi
   minio:
     enabled: false
