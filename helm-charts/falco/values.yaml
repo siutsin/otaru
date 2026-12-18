@@ -2,6 +2,11 @@
 # Do not add a pod-level seccompProfile: the kyverno-policy mutation
 # longhorn-falco-seccomp-unconfined then skips the pod and Falco loses bpf(2).
 falco:
+  # The chart SA template has no automount field; the wrapper chart
+  # owns the SA instead (templates/serviceaccount.yaml).
+  serviceAccount:
+    create: false
+    name: falco
   # Flush logs at once.
   tty: true
   image:

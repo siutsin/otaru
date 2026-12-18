@@ -20,8 +20,7 @@ spec:
         pod: cloudflared
     spec:
       serviceAccountName: {{ .Values.name }}
-      # Required: OIDC ingress rules need the CA cert at /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
       containers:
         - name: cloudflared
@@ -40,6 +39,13 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.name }}
                   key: tunnelToken
+          volumeMounts:
+            # OIDC ingress rules need the CA cert at this path; the
+            # kube-root-ca.crt ConfigMap carries it without a token.
+            - name: kube-root-ca
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+              subPath: ca.crt
+              readOnly: true
           readinessProbe:
             httpGet:
               path: /ready
@@ -64,6 +70,10 @@ spec:
               drop:
                 - ALL
             readOnlyRootFilesystem: true
+      volumes:
+        - name: kube-root-ca
+          configMap:
+            name: kube-root-ca.crt
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
