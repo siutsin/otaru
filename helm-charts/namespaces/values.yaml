@@ -31,6 +31,9 @@ namespaces:
   # The aggregated external metrics API calls the KEDA adapter direct at the pod IP, and that call fails through ambient.
   - name: keda
     ambient: false
+  # Temporary entry so Argo CD can prune the empty namespace. Remove next.
+  - name: kiali
+    prune: true
   - name: kubernetes-mcp-server
   - name: kyverno
   # The admission webhook broke when this namespace was enrolled, and volume attaches failed.

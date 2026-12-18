@@ -3,13 +3,17 @@
 {{- if hasKey $namespace "ambient" }}
 {{- $ambient = $namespace.ambient }}
 {{- end }}
+{{- $prune := false }}
+{{- if hasKey $namespace "prune" }}
+{{- $prune = $namespace.prune }}
+{{- end }}
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: {{ $namespace.name }}
   annotations:
-    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+    argocd.argoproj.io/sync-options: {{ if $prune }}Delete=true,Prune=true{{ else }}Delete=false,Prune=false{{ end }}
 {{- if $ambient }}
   labels:
 {{- range $key, $value := $.Values.labels }}
