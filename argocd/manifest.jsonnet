@@ -49,7 +49,9 @@ local bootstrap = [
 
 local connectivity = [
   { wave: '01', name: 'cloudflare-tunnel', namespace: 'cloudflare-tunnel' },
-  { wave: '02', name: 'envoy-gateway', namespace: 'envoy-gateway-system', helm: { skipCrds: true }, ignoreDiff: IgnoreDiff.entries.connectivity['envoy-gateway'] },
+  // Server-side diff so a field removed from git shows as OutOfSync and
+  // prunes live; client-side diff ignores live-only fields.
+  { wave: '02', name: 'envoy-gateway', namespace: 'envoy-gateway-system', helm: { skipCrds: true }, serverSideDiff: 'true', ignoreDiff: IgnoreDiff.entries.connectivity['envoy-gateway'] },
   { wave: '02', name: 'tailscale-operator', namespace: 'tailscale', syncOptions: ['SkipDryRunOnMissingResource=true'] },
   { wave: '10', name: 'httpbin', namespace: 'httpbin' },
 ];
