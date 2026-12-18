@@ -1,3 +1,4 @@
+{{- if .Values.controller.enabled }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -8,3 +9,4 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: snapshot-controller
+{{- end }}

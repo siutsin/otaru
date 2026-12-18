@@ -1,4 +1,7 @@
 controller:
+  # Off: zero VolumeSnapshots or Classes live. CRDs stay installed;
+  # flip this on before creating the first snapshot.
+  enabled: false
   image:
     # Upstream v8.6.0 deploys this v8.5.0 controller image.
     repository: registry.k8s.io/sig-storage/snapshot-controller
