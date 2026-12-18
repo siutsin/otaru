@@ -87,6 +87,13 @@ spec:
         resources:
           - pods
   matchConditions:
+    # Let a deletion finish: companion state may no longer match. Autogen
+    # rewrites metadata to the pod template, so also exempt the garbage collector.
+    - name: not-finalising-deletion
+      expression: >-
+        !(oldObject != null && object.spec == oldObject.spec &&
+        (has(object.metadata.deletionTimestamp) ||
+        request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector'))
     - name: prometheus-scrape
       expression: object.metadata.?annotations.orValue({})[?'prometheus.io/scrape'].orValue('') == 'true'
     - name: has-app-name-label
@@ -139,6 +146,13 @@ spec:
         resources:
           - pods
   matchConditions:
+    # Let a deletion finish: companion state may no longer match. Autogen
+    # rewrites metadata to the pod template, so also exempt the garbage collector.
+    - name: not-finalising-deletion
+      expression: >-
+        !(oldObject != null && object.spec == oldObject.spec &&
+        (has(object.metadata.deletionTimestamp) ||
+        request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector'))
     - name: not-dataplane-none
       expression: object.metadata.?labels.orValue({})[?'istio.io/dataplane-mode'].orValue('') != 'none'
   variables:
