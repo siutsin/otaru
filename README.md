@@ -249,3 +249,5 @@ Set up Raspberry Pi nodes and the `k3s` cluster.
 ```shell
 make setup
 ```
+
+<!-- claude permissions check -->
