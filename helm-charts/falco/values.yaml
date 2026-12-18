@@ -56,9 +56,12 @@ falco:
       ephemeral-storage: 128Mi
   mounts:
     volumes:
-      # falcoctl creates a temp dir under /tmp for artifact downloads,
-      # so read-only root needs this writable emptyDir.
+      # falcoctl creates a temp dir under /tmp for artifact downloads and
+      # a sigstore cache under $HOME/.sigstore when verifying artifact
+      # signatures, so read-only root needs both writable emptyDirs.
       - name: falcoctl-tmp
+        emptyDir: {}
+      - name: falcoctl-home
         emptyDir: {}
   falcoctl:
     config:
@@ -68,7 +71,7 @@ falco:
         follow:
           refs: [falco-rules:5, falco-incubating-rules:6, falco-sandbox-rules:6]
     artifact:
-      # Both containers share the hardening and the /tmp emptyDir.
+      # Both containers share the hardening and the writable emptyDirs.
       # 65532 is the image default UID.
       install:
         resources:
@@ -94,6 +97,8 @@ falco:
           volumeMounts:
             - name: falcoctl-tmp
               mountPath: /tmp
+            - name: falcoctl-home
+              mountPath: /home/nonroot
       follow:
         resources:
           # 2026-10-13: 30d spike ~60.0Mi vs 64Mi limit (93.8%, OOM risk); limit -> 73Mi (ceil(spike*1.2)).
@@ -119,6 +124,8 @@ falco:
           volumeMounts:
             - name: falcoctl-tmp
               mountPath: /tmp
+            - name: falcoctl-home
+              mountPath: /home/nonroot
   # Upstream incubating defaults are a firehose; disable "*" and enable a short list.
   falco:
     rules_files:
