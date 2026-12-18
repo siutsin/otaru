@@ -112,7 +112,7 @@ file with its count, so the full set is reviewed in one place.
 | `require-seccomp-profile-exception.yaml`       | `require-seccomp-profile`                        | 8     | mixed, see below                                            |
 | `require-run-as-non-root-exception.yaml`       | `require-run-as-non-root`                        | 21    | mixed, see below                                            |
 | `require-read-only-root-exception.yaml`        | `require-read-only-root`                         | 16    | mixed, see below                                            |
-| `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 4     | standing                                                    |
+| `require-container-hardening-exception.yaml`   | `require-container-hardening`                    | 6     | mixed, see below                                            |
 | `workload-resources-exception.yaml`            | `require-workload-resources`                     | 3     | review at the sweep: generated or third party workloads     |
 | `require-image-tag-exception.yaml`             | `require-image-tag`, `disallow-latest-image-tag` | 1     | standing: platform namespaces are not fully owned here      |
 | `require-pod-disruption-budget-exception.yaml` | `require-pod-disruption-budget`                  | 1     | standing: generated workloads cannot take a PDB             |
@@ -129,6 +129,7 @@ Temporary entries among the per-field exceptions:
 | `longhorn-controllers-seccomp-profile`     | The manager-created Deployment and CronJob templates set RuntimeDefault (`kubectl get`).                  |
 | `longhorn-controllers-run-as-non-root`     | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
 | `longhorn-controllers-read-only-root`      | Phase 5 lands and live PolicyReports show the controllers pass without it.                                |
+| `longhorn-controllers-container-hardening` | The upstream Longhorn templates drop `ALL` and live PolicyReports show the controllers pass without it.   |
 | `longhorn-csi-sidecars-run-as-non-root`    | A non-root CSI sidecar can reach the root-owned plugin socket and live pods pass.                         |
 | `longhorn-post-upgrade-seccomp-profile`    | `helm template` of the pinned Longhorn chart shows the post-upgrade Job sets seccomp RuntimeDefault.      |
 | `longhorn-post-upgrade-run-as-non-root`    | `helm template` of the pinned chart shows both Jobs set runAsNonRoot with a non-zero UID.                 |

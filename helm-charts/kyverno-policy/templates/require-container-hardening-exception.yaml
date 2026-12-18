@@ -1,35 +1,98 @@
-# Platform-managed workloads, or ones that need privileges the hardening
-# policy forbids. Keep each bounded to its namespace.
+# Each exception pins one workload that cannot meet the hardening policy.
+# Match labels and names come from the live pods and their controllers.
+#
+# Enters pod network namespaces as root with privilege escalation allowed.
+# Standing.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
-  name: platform-container-hardening-exceptions
+  name: ztunnel-container-hardening
   namespace: {{ .Values.namespace }}
 spec:
   policyRefs:
     - name: require-container-hardening
       kind: ValidatingPolicy
   matchConditions:
-    - name: platform-namespaces
+    - name: istio-namespace
+      expression: object.metadata.namespace == 'istio-system'
+    - name: ztunnel-label
       expression: >-
-        object.metadata.namespace in ['istio-system', 'kube-system', 'longhorn-system', 'metallb-system']
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'ztunnel'
 ---
-# Node exporter needs host-level access for node telemetry.
+# Installs CNI plugins and configures pod networking as root. The chart sets
+# no allowPrivilegeEscalation. Standing.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
-  name: prometheus-node-exporter-container-hardening
+  name: istio-cni-node-container-hardening
   namespace: {{ .Values.namespace }}
 spec:
   policyRefs:
     - name: require-container-hardening
       kind: ValidatingPolicy
   matchConditions:
-    - name: monitoring-namespace
-      expression: object.metadata.namespace == 'monitoring'
-    - name: node-exporter-label
+    - name: kube-system-namespace
+      expression: object.metadata.namespace == 'kube-system'
+    - name: istio-cni-label
       expression: >-
-        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'prometheus-node-exporter'
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'istio-cni'
+---
+# Privileged Longhorn workloads. They mount volumes and manage devices, so
+# they cannot drop ALL caps or forbid privilege escalation. Matched by name:
+# instance-manager pods are bare and engine-image names carry a hash.
+# Standing.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-privileged-container-hardening
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-container-hardening
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-names
+      expression: >-
+        [
+          'longhorn-manager',
+          'longhorn-csi-plugin',
+          'engine-image',
+          'instance-manager'
+        ].exists(p, object.metadata.name.startsWith(p))
+---
+# Temporary. Longhorn controllers and their pods set no capability drop, and
+# the mutation cannot inject one because capability lists are atomic under
+# ApplyConfiguration. Remove when the upstream templates drop ALL and live
+# PolicyReports pass without it. Matched by name, as in the other Longhorn
+# controller exceptions.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: longhorn-controllers-container-hardening
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-container-hardening
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: longhorn-namespace
+      expression: object.metadata.namespace == 'longhorn-system'
+    - name: longhorn-names
+      expression: >-
+        [
+          'csi-attacher',
+          'csi-provisioner',
+          'csi-resizer',
+          'csi-snapshotter',
+          'longhorn-driver-deployer',
+          'longhorn-global-manager',
+          'longhorn-ui',
+          'longhorn-post-upgrade',
+          'longhorn-uninstall',
+          'backup'
+        ].exists(p, object.metadata.name.startsWith(p))
 ---
 # Subnet router and exit node: needs NET_ADMIN and root for nftables and
 # interfaces, so hardening would break the VPN. Gateway pods only.
@@ -50,8 +113,9 @@ spec:
         object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource'].orValue('') == 'gateway-vip' &&
         object.metadata.?labels.orValue({})[?'tailscale.com/parent-resource-type'].orValue('') == 'connector'
 ---
-# The eBPF driver cannot drop ALL caps or forbid privilege escalation. This
-# also covers sidekick pods; add a label selector if that proves noisy.
+# The eBPF driver cannot drop ALL caps or forbid privilege escalation.
+# Matching the pod also excepts the falcoctl containers, which still set
+# both in the chart. Standing.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -64,3 +128,6 @@ spec:
   matchConditions:
     - name: falco-namespace
       expression: object.metadata.namespace == 'falco'
+    - name: falco-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'

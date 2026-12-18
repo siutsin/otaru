@@ -90,7 +90,7 @@ spec:
               add:
                 - NET_BIND_SERVICE
               drop:
-                - all
+                - ALL
           resources:
 {{ toYaml .Values.deployment.resources | indent 12 }}
           volumeMounts:
