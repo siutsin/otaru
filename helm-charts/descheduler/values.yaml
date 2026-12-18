@@ -32,17 +32,6 @@ descheduler:
             args:
               podRestartThreshold: 100
               includingInitContainers: true
-          # Repave Deployment pods every 2 days to pick up node patches and
-          # shed memory creep. The owner kind is ReplicaSet, so Jobs,
-          # StatefulSets and DaemonSets are never touched.
-          - name: PodLifeTime
-            args:
-              maxPodLifeTimeSeconds: 172800 # 2 days
-              states:
-                - Running
-              ownerKinds:
-                include:
-                  - ReplicaSet
           - name: LowNodeUtilization
             args:
               thresholds:
@@ -58,9 +47,11 @@ descheduler:
             enabled:
               - LowNodeUtilization
           deschedule:
+            # No PodLifeTime: k8s-cleaner repave restarts Deployment,
+            # StatefulSet and DaemonSet workloads every 3 days, so a second
+            # repave timer here only adds churn.
             enabled:
               - RemovePodsHavingTooManyRestarts
-              - PodLifeTime
   affinity:
     podAntiAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
