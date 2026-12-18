@@ -1,0 +1,53 @@
+# SecurityPolicy targets must share the policy namespace, and the
+# installed CRD rejects UDPRoute targets, so attach per Gateway listener.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: blocky-dns
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ .Values.name }}
+      sectionName: dns-tcp
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ .Values.name }}
+      sectionName: dns-udp
+  authorization:
+    defaultAction: Deny
+    rules:
+      # Proven clients, 24h gateway access logs 2026-12-18: three home
+      # VLANs, plus the pod range the tailnet proxy forwards from.
+      - name: lan-and-tailnet-dns-clients
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.1.0/24
+            - 192.168.3.0/24
+            - 192.168.4.0/24
+            - 10.42.0.0/16
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: monitoring-alloy-syslog
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ .Values.name }}
+      sectionName: syslog-udp
+  authorization:
+    defaultAction: Deny
+    rules:
+      # Proven senders, 24h gateway access logs 2026-12-18: the UniFi
+      # gateway on the server VLAN, plus stray senders on the main LAN.
+      - name: lan-syslog-senders
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.10.0/24
+            - 192.168.1.0/24
