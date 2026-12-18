@@ -1145,6 +1145,9 @@ fluent-bit:
           drop:
             - ALL
         readOnlyRootFilesystem: true
+        # Root: the legacy tail DB file is root-owned, as the main
+        # container runs as root. Explicit so the UID is not implicit.
+        runAsUser: 0
       resources:
         requests:
           cpu: 10m

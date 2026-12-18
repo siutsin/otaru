@@ -74,6 +74,7 @@ falco:
           capabilities:
             drop:
               - ALL
+          readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 65532
           seccompProfile:
@@ -94,6 +95,7 @@ falco:
           capabilities:
             drop:
               - ALL
+          readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 65532
           seccompProfile:
