@@ -42,9 +42,8 @@ adds.
 
 ## hostPID
 
-| Namespace  | Workload                                      | Reason                                                 | Status   |
-| ---------- | --------------------------------------------- | ------------------------------------------------------ | -------- |
-| monitoring | DaemonSet monitoring-prometheus-node-exporter | Needs the host PID namespace to report host processes. | standing |
+None. Node-exporter reads host processes through its read-only `/proc`
+mount, so it runs without the host PID namespace.
 
 ## hostPath
 
