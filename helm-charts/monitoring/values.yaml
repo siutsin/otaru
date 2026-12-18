@@ -223,6 +223,11 @@ prometheus:
   prometheus-node-exporter:
     # Required: the digest suffix on image.tag is not semver for the version-gated args.
     version: "1.12.1"
+    # Trial: collectors read the host /proc, /sys and / through read-only
+    # mounts (--path.procfs=/host/proc), so the host PID namespace looks
+    # redundant. Compare metric names per node for a day after rollout and
+    # revert this if any series disappear.
+    hostPID: false
     image:
       registry: dhi.io
       repository: node-exporter
