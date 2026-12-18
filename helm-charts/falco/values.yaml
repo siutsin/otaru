@@ -30,7 +30,24 @@ falco:
           limits:
             memory: 64Mi
             ephemeral-storage: 64Mi
-  # Upstream container-engine defaults already include the k3s socket.
+  # Nodes run k3s containerd only. Other engines mount unused socket dirs.
+  collectors:
+    containerEngine:
+      engines:
+        docker:
+          enabled: false
+        podman:
+          enabled: false
+        containerd:
+          enabled: false
+        cri:
+          sockets: ["/run/k3s/containerd/containerd.sock"]
+        lxc:
+          enabled: false
+        libvirt_lxc:
+          enabled: false
+        bpm:
+          enabled: false
   metrics:
     enabled: true
     service:
