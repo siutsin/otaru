@@ -7,9 +7,8 @@ on:
   workflow_dispatch: # Allow manual triggering
 
 permissions:
-  contents: write
+  contents: read
   packages: read
-  pull-requests: write
 
 # One run per workflow and branch at a time, so branch and PR creation cannot
 # race. New runs queue instead of cancelling.

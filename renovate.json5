@@ -32,6 +32,11 @@
   ],
   packageRules: [
     {
+      // CI actions and tools run with write tokens. A human merges those.
+      matchManagers: ['github-actions', 'mise'],
+      automerge: false,
+    },
+    {
       // Image updates keep the 1 day wait. Routine updates wait 3 days.
       matchManagers: ['dockerfile', 'helm-values', 'helmv3'],
       minimumReleaseAge: '1 day',
