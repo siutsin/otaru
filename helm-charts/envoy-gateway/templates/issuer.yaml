@@ -12,7 +12,13 @@ spec:
     privateKeySecretRef:
       name: letsencrypt
     solvers:
-      - dns01:
+      # Only the gateway certificate names; a new name must be added here
+      # or its renewal gets no solver.
+      - selector:
+          dnsNames:
+            - "*.internal.siutsin.com"
+            - "*.siutsin.com"
+        dns01:
           cloudflare:
             apiTokenSecretRef:
               name: cloudflare-acme-verification-secret
