@@ -75,7 +75,6 @@ local database = [
 
 local monitoring = [
   { wave: '05', name: 'heartbeats', namespace: 'heartbeats-operator-system' },
-  { wave: '05', name: 'kiali', namespace: 'kiali' },
   { wave: '10', name: 'metrics-server', namespace: 'monitoring' },
   { wave: '10', name: 'monitoring', namespace: 'monitoring', helm: HelmOverrides.monitoring, serverSideDiff: 'true', ignoreDiff: IgnoreDiff.entries.monitoring.alertmanager },
 ];

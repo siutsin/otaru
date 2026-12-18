@@ -19,7 +19,7 @@ Current cluster layout:
 - `k3s` with embedded etcd on three control-plane nodes
 - Flannel `wireguard-native` for pod networking
 - MetalLB + Envoy Gateway for service and ingress virtual IPs, with the Envoy Gateway controller in `envoy-gateway-system` and the ingress proxy in `gateway`
-- Istio ambient mesh with Kiali for service mesh observability
+- Istio ambient mesh
 - MCP servers (Kubernetes and UniFi) are JWT-gated at Envoy Gateway;
   local agents reach them through a workstation agentgateway that
   injects short-lived Hydra tokens (see
@@ -125,7 +125,6 @@ Key addresses on the Server network:
 | Monitoring   | [Fluent Bit](helm-charts/monitoring)                                                                | Node log collection and shipping to Loki                                                                                                                                |
 | Monitoring   | [Grafana](helm-charts/monitoring)                                                                   | Dashboards and visualization for cluster metrics and logs                                                                                                               |
 | Monitoring   | [Heartbeats](helm-charts/heartbeats)                                                                | Kubernetes operator for heartbeat monitoring                                                                                                                            |
-| Monitoring   | [Kiali](helm-charts/kiali)                                                                          | Service mesh observability UI for Istio                                                                                                                                 |
 | Monitoring   | [Kubernetes Metrics Server](https://github.com/kubernetes-sigs/metrics-server)                      | Scalable, efficient source of container resource metrics for Kubernetes built-in autoscaling pipelines                                                                  |
 | Monitoring   | [Loki](helm-charts/monitoring)                                                                      | Log aggregation and query backend                                                                                                                                       |
 | Monitoring   | [Prometheus](helm-charts/monitoring)                                                                | Metrics collection and query backend                                                                                                                                    |

@@ -15,7 +15,6 @@
 - `envoy-gateway`: controller in `envoy-gateway-system`
 - `gateway`: Envoy Gateway proxy in `gateway`
 - `tailscale-operator`: deploys the `gateway-vip` connector, which publishes the Kubernetes API VIP and the Envoy Gateway VIP and is the tailnet exit node
-- `kiali`: observability UI in ambient
 
 In sidecar mode, one Envoy sidecar did both jobs. In ambient mode, those roles
 are split:
@@ -40,7 +39,6 @@ Connectivity roles:
 
 - application namespaces: ambient-enrolled and configured to use the shared waypoint
 - `gateway`: ambient-enrolled ingress data plane
-- `kiali`: ambient-enrolled observability namespace
 - `istio-waypoints`: hosts the shared waypoint and stays outside ambient
 - `envoy-gateway-system`: hosts the Envoy Gateway controller and stays outside ambient
 - `keda`: stays outside ambient because the Kubernetes aggregated external metrics API calls the KEDA metrics adapter directly
@@ -281,6 +279,5 @@ Current examples:
 
 - enrolled services get ambient L4 transport through `ztunnel`
 - enrolled services get L7 visibility through the shared waypoint
-- Kiali HTTP insights depend on traffic passing through the waypoint path
 - the shared waypoint reduces resource usage compared with one waypoint per namespace
 - the tradeoff is a shared L7 blast radius across many namespaces

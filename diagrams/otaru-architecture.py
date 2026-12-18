@@ -280,11 +280,9 @@ with Diagram(
                     monitoring_stack = Grafana(
                         "Grafana,\nLoki,\nPrometheus,\nFluent Bit"
                     )
-                    kiali = Istio("Kiali")
                     heartbeats_operator = Deployment("Heartbeats\nOperator")
                     align_horizontally(
                         monitoring_stack,
-                        kiali,
                         heartbeats_operator,
                     )
 
@@ -397,7 +395,6 @@ with Diagram(
         >> edge("Metrics and logs", colour=COLOUR_MONITORING)
         >> applications
     )
-    kiali >> edge("Visualize mesh", colour=COLOUR_MONITORING) >> istio
     (
         webgazer
         << edge("Dashboards", colour=COLOUR_MONITORING, minlen="2")
