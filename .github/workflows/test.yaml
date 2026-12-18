@@ -8,6 +8,8 @@ on:
     branches:
       - master
 
+permissions: {}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -31,7 +33,4 @@ jobs:
         run: make update-helm-deps
 
       - name: Run tests
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: make test

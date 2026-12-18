@@ -7,9 +7,8 @@ on:
   workflow_dispatch: # Allow manual triggering
 
 permissions:
-  contents: write
+  contents: read
   packages: read
-  pull-requests: write
 
 # One run per workflow and branch at a time, so branch and PR creation cannot
 # race. New runs queue instead of cancelling.
@@ -50,7 +49,9 @@ jobs:
       - name: Check for changes
         id: check_changes
         run: |
-          if [[ -n $(git status --porcelain) ]]; then
+          # `make update-helm-deps` also refreshes other charts' lock files, so
+          # only count changes under the k3s-apiserver-loadbalancer chart.
+          if [[ -n $(git status --porcelain -- helm-charts/k3s-apiserver-loadbalancer) ]]; then
             echo "changes=true" >> $GITHUB_OUTPUT
             echo "Changes detected"
           else
@@ -95,6 +96,7 @@ jobs:
         with:
           token: ${{ steps.app_token.outputs.token }}
           base: ${{ github.event.repository.default_branch }}
+          add-paths: helm-charts/k3s-apiserver-loadbalancer
           commit-message: |
             chore: update k3s-apiserver-loadbalancer operator to ${{ steps.version.outputs.new_version }}
 
