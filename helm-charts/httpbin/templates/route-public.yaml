@@ -8,7 +8,7 @@ metadata:
   namespace: {{ .Values.namespace }}
 spec:
   hostnames:
-    - "*.siutsin.com"
+    - "otaru.siutsin.com"
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
