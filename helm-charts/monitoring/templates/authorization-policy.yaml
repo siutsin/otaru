@@ -124,7 +124,6 @@ spec:
         - source:
             principals:
               - {{ $gatewayPrincipal }}
-              - cluster.local/ns/kiali/sa/kiali
               - {{ $heartbeatPrincipal }}
       to:
         - operation:
@@ -148,7 +147,6 @@ spec:
             principals:
               - {{ $gatewayPrincipal }}
               - {{ $grafanaPrincipal }}
-              - cluster.local/ns/kiali/sa/kiali
               - {{ $heartbeatPrincipal }}
       to:
         - operation:

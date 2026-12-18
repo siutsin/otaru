@@ -14,7 +14,6 @@ spec:
       expression: >-
         (object.metadata.namespace == 'argocd' && object.metadata.name in ['argocd-internal', 'argocd-public']) ||
         (object.metadata.namespace == 'blocky' && object.metadata.name == 'blocky-internal-doh') ||
-        (object.metadata.namespace == 'gateway' && object.metadata.name == 'kiali-internal') ||
         (object.metadata.namespace == 'home-assistant' && object.metadata.name == 'home-assistant-internal') ||
         (object.metadata.namespace == 'httpbin' && object.metadata.name == 'httpbin-public') ||
         (object.metadata.namespace == 'hydra' && object.metadata.name == 'hydra-internal') ||
