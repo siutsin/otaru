@@ -150,6 +150,7 @@ prometheus:
         readOnly: true
   alertmanager:
     enabled: true
+    automountServiceAccountToken: false
     image:
       repository: dhi.io/alertmanager
       tag: 0.35.1@sha256:4765e67937c5736cb9a5d6745216ccb966107af14d8188b13fe969d37f7fd093
@@ -236,6 +237,7 @@ prometheus:
         memory: 38Mi
         ephemeral-storage: 64Mi
   prometheus-pushgateway:
+    automountServiceAccountToken: false
     image:
       repository: dhi.io/pushgateway
       tag: 1.11.5@sha256:59274a873a4d324cef691ac8e7083c0db411ca8800cc396261588cd47e023c13
@@ -841,6 +843,9 @@ k8s-ephemeral-storage-metrics:
     readOnlyRootFilesystem: true
 
 grafana:
+  # Empty rules only; no sidecars need API access.
+  rbac:
+    create: false
   # PDB guards against descheduler eviction storms (documentation/gotcha.md).
   podDisruptionBudget:
     minAvailable: 1
@@ -1266,6 +1271,8 @@ alloy:
   # Traces-only OTLP gateway: it needs no Kubernetes API access.
   rbac:
     create: false
+  serviceAccount:
+    automountServiceAccountToken: false
   controller:
     type: deployment
     replicas: 1
@@ -1407,6 +1414,8 @@ alloy:
         }
 
 tempo:
+  serviceAccount:
+    automountServiceAccountToken: false
   tempo:
     repository: grafana/tempo
     tag: 3.1.2@sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731

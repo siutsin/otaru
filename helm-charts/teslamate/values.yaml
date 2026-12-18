@@ -63,6 +63,9 @@ service:
   port: 4000
 
 grafana:
+  # Empty rules only; no sidecars need API access.
+  rbac:
+    create: false
   testFramework:
     # Helm test hooks are not run under Argo CD and leave orphaned resources that degrade app health.
     enabled: false
