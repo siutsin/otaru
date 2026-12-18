@@ -6,6 +6,10 @@ vpa:
 
 reloader:
   reloader:
+    # No CronJob or Job carries a reloader annotation (checked live
+    # 2026-12-18); dropping both removes jobs create and delete.
+    ignoreJobs: true
+    ignoreCronJobs: true
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
