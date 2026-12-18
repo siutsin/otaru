@@ -1,0 +1,23 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ .Values.name }}-internal-client-cidrs
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.name }}-internal
+  # No JWT and no app API key: OpenAI clients present neither today. The
+  # source list is the rule, the server VLAN and the tailnet range.
+  # Tailnet clients arrive through the connector pods and present a
+  # pod IP, so this list denies them until a token path exists.
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allow-lan-and-tailnet
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.10.0/24
+            - 100.64.0.0/10
