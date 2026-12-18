@@ -54,6 +54,12 @@ falco:
     limits:
       memory: 1024Mi
       ephemeral-storage: 128Mi
+  mounts:
+    volumes:
+      # falcoctl creates a temp dir under /tmp for artifact downloads,
+      # so read-only root needs this writable emptyDir.
+      - name: falcoctl-tmp
+        emptyDir: {}
   falcoctl:
     config:
       artifact:
@@ -62,8 +68,8 @@ falco:
         follow:
           refs: [falco-rules:5, falco-incubating-rules:6, falco-sandbox-rules:6]
     artifact:
-      # falcoctl only writes emptyDirs, so both containers share the
-      # hardening. 65532 is the image default UID.
+      # Both containers share the hardening and the /tmp emptyDir.
+      # 65532 is the image default UID.
       install:
         resources:
           # 2026-10-09: sane small default, no baseline. Resize after metrics.
@@ -84,6 +90,10 @@ falco:
           runAsUser: 65532
           seccompProfile:
             type: RuntimeDefault
+        mounts:
+          volumeMounts:
+            - name: falcoctl-tmp
+              mountPath: /tmp
       follow:
         resources:
           # 2026-10-13: 30d spike ~60.0Mi vs 64Mi limit (93.8%, OOM risk); limit -> 73Mi (ceil(spike*1.2)).
@@ -105,6 +115,10 @@ falco:
           runAsUser: 65532
           seccompProfile:
             type: RuntimeDefault
+        mounts:
+          volumeMounts:
+            - name: falcoctl-tmp
+              mountPath: /tmp
   # Upstream incubating defaults are a firehose; disable "*" and enable a short list.
   falco:
     rules_files:
