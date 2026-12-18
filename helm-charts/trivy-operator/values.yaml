@@ -25,6 +25,11 @@ trivy-operator:
     clusterComplianceEnabled: false
     # Daily reports, one scan at a time. Upstream runs 10 concurrent.
     scannerReportTTL: "24h"
+    # Clean scan jobs and their regcred secrets on the same clock.
+    # Chart 0.39.0 templates scanJobTTL only; scanSecretTTL is set
+    # for when the chart wires it through.
+    scanJobTTL: "24h"
+    scanSecretTTL: "24h"
     scanJobsConcurrentLimit: 1
     # Standalone scan pods share one BoltDB cache and fail on lock timeouts
     # (BackoffLimitExceeded, 2026-10-18). Server mode removes the sharing.
