@@ -69,8 +69,12 @@ falco:
           refs: [falco-rules:5, falco-incubating-rules:6, falco-sandbox-rules:6]
     artifact:
       # Both containers share the hardening and the /tmp emptyDir.
+      # Signature verification writes under HOME, so HOME is /tmp.
       # 65532 is the image default UID.
       install:
+        env:
+          - name: HOME
+            value: /tmp
         resources:
           # 2026-10-09: sane small default, no baseline. Resize after metrics.
           requests:
@@ -95,6 +99,9 @@ falco:
             - name: falcoctl-tmp
               mountPath: /tmp
       follow:
+        env:
+          - name: HOME
+            value: /tmp
         resources:
           # 2026-10-13: 30d spike ~60.0Mi vs 64Mi limit (93.8%, OOM risk); limit -> 73Mi (ceil(spike*1.2)).
           # 2026-10-14: 30d p50 at the 32Mi floor; request -> 32Mi.
