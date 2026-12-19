@@ -745,15 +745,14 @@ yace:
     runAsNonRoot: true
     # The image's named user `nobody` fails the runAsNonRoot check (CreateContainerConfigError).
     runAsUser: 65534
-  # Initial budget for one exporter that polls six CloudWatch metrics each minute.
   resources:
+    # OOMKill exit 137 at 49Mi limit. Request 34Mi to 41Mi, limit 49Mi to 64Mi.
     requests:
       cpu: 50m
-      memory: 34Mi
+      memory: 41Mi
       ephemeral-storage: 64Mi
     limits:
-      # 2026-10-09: 30d spike ~40.5Mi vs 43Mi limit (94.2% — OOM risk); limit -> 49Mi (ceil(spike*1.2)).
-      memory: 49Mi
+      memory: 64Mi
       ephemeral-storage: 64Mi
   extraArgs:
     scraping-interval: 60
