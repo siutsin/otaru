@@ -16,8 +16,8 @@ data:
   #   14:00:01.352394289: Error <rule message> | evt_type=... command=... terminal=0 ... container_name=... k8s_pod_name=... k8s_ns_name=...
   # Stream labels name the Falco pod, so regexp stages pull the violator
   # fields and label_format overwrites them (clashes arrive as *_extracted).
-  # Host events without k8s fields keep the Falco pod labels. The rule name
-  # is not in the line, so the rule label carries the output message.
+  # Host events report <NA> for k8s fields, so those labels are dropped. The
+  # rule name is not in the line, so the rule label carries the output message.
   falco.yaml: |
     groups:
       - name: falco
@@ -36,7 +36,7 @@ data:
                   | regexp "container_name=(?P<container>[^ ]+)"
                   | regexp "k8s_pod_name=(?P<pod>[^ ]+)"
                   | regexp "k8s_ns_name=(?P<namespace>[^ ]+)"
-                  | label_format namespace="{{`{{ if .namespace_extracted }}{{ .namespace_extracted }}{{ else }}{{ .namespace }}{{ end }}`}}", pod="{{`{{ if .pod_extracted }}{{ .pod_extracted }}{{ else }}{{ .pod }}{{ end }}`}}", container="{{`{{ if .container_extracted }}{{ .container_extracted }}{{ else }}{{ .container }}{{ end }}`}}"
+                  | label_format namespace="{{`{{ if eq .namespace_extracted \"<NA>\" }}{{ else if .namespace_extracted }}{{ .namespace_extracted }}{{ else }}{{ .namespace }}{{ end }}`}}", pod="{{`{{ if eq .pod_extracted \"<NA>\" }}{{ else if .pod_extracted }}{{ .pod_extracted }}{{ else }}{{ .pod }}{{ end }}`}}", container="{{`{{ if .container_extracted }}{{ .container_extracted }}{{ else }}{{ .container }}{{ end }}`}}"
                   [5m]
                 ) > 0
               )
@@ -44,5 +44,5 @@ data:
               severity: warning
             annotations:
               title: Falco rule fired
-              summary: "{{`{{ $labels.rule }}`}} in {{`{{ $labels.namespace }}`}}/{{`{{ $labels.pod }}`}}"
-              description: "Falco matched a rule in the last 5 minutes. Container {{`{{ $labels.container }}`}} on {{`{{ $labels.node }}`}} ran: {{`{{ $labels.command }}`}}. Search Loki for the pod to see the full event."
+              summary: "{{`{{ $labels.rule }} {{ if $labels.namespace }}in {{ $labels.namespace }}/{{ $labels.pod }}{{ else }}on host {{ $labels.node }}{{ end }}`}}"
+              description: "Falco matched a rule in the last 5 minutes. {{`{{ if $labels.namespace }}Container {{ $labels.container }} on {{ $labels.node }} ran: {{ $labels.command }}. Search Loki for the pod to see the full event.{{ else }}Ran directly on the node, not in a pod: {{ $labels.command }}. Search Loki for {namespace=\"falco\"} to see the full event.{{ end }}`}}"
