@@ -1,0 +1,21 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: jung2bot-telegram-webhook
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.name }}-public
+      sectionName: telegram-webhook
+  apiKeyAuth:
+    credentialRefs:
+      - group: ""
+        kind: Secret
+        name: jung2bot-webhook-secret
+    extractFrom:
+      - headers:
+          - X-Telegram-Bot-Api-Secret-Token
+    # App re-checks the header.
+    sanitize: false

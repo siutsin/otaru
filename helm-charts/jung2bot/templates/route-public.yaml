@@ -16,7 +16,8 @@ spec:
       name: {{ $gatewayName }}
       namespace: {{ $gatewayNamespace }}
   rules:
-    - matches:
+    - name: telegram-webhook
+      matches:
         - path:
             type: Exact
             value: {{ $stagePrefix }}/
