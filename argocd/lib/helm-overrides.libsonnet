@@ -45,8 +45,6 @@ local keda = {
   },
 };
 
-local longhorn = { parameters: [{ name: 'longhorn.defaultBackupStore.backupTarget', value: std.extVar('LONGHORN_BACKUP_TARGET') }] };
-
 local monitoring = { parameters: [{ name: 'yace.irsa.awsAccountId', value: std.extVar('AWS_ACCOUNT_ID') }], valueFiles: grafanaDashboards };
 
 // CPU limit: 2026-10-18: null removes the subchart default CPU limit; the house rule sets no CPU limits.
@@ -58,7 +56,6 @@ local trivyOperator = { valuesObject: { 'trivy-operator': { trivy: { server: { r
   homeAssistantVolume: homeAssistantVolume,
   jung2bot: jung2bot,
   keda: keda,
-  longhorn: longhorn,
   monitoring: monitoring,
   trivyOperator: trivyOperator,
 }

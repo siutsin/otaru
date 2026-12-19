@@ -73,4 +73,9 @@ if grep -q 'helm.sh/hook' "$work/out.yaml"; then
   echo "untranslated helm hook in render" >&2
   exit 1
 fi
+# Fail if a future chart reintroduces the stripped objects under any name.
+if grep -Eq 'cluster-admin|name: longhorn-support-bundle' "$work/out.yaml"; then
+  echo "support-bundle cluster-admin object in render" >&2
+  exit 1
+fi
 cat "$work/out.yaml"
