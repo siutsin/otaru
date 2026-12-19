@@ -46,6 +46,9 @@ spec:
                         sizeLimit: 16Mi
       envoyService:
         name: {{ .Values.service.name }}
+        # MetalLB L2 announces the VIP by ARP; NodePorts on every node are
+        # not needed for VIP traffic.
+        allocateLoadBalancerNodePorts: false
       # Guards against descheduler eviction (see documentation/gotcha.md).
       envoyPDB:
         minAvailable: 1
