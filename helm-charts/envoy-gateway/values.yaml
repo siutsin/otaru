@@ -87,7 +87,7 @@ envoy-gateway:
     # The chart's eg.image helper reads only this path.
     images:
       envoyGateway:
-        image: dhi.io/envoy-gateway:1.10.1@sha256:039a3ce1ef1841824c71a6f26a0525e415fb63edd0be212971b23d4bfc868e94
+        image: dhi.io/envoy-gateway:1.10.1@sha256:27d4e6140cfa3eb9bc1b195735d32ea22139c06184a27eb486074bfbab3d793e
   podDisruptionBudget:
     minAvailable: 1
   # Upstream hook Job has no resources, so Kyverno require-workload-resources
