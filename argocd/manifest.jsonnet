@@ -55,7 +55,8 @@ local connectivity = [
     wave: '02',
     name: 'envoy-gateway',
     namespace: 'envoy-gateway-system',
-    helm: { skipCrds: true },
+    // CRDs sync with the chart: skipping them left the SecurityPolicy CRD
+    // behind the controller, rejecting fields the chart already supports.
     serverSideDiff: 'true',
     ignoreDiff: IgnoreDiff.entries.connectivity['envoy-gateway'],
   },
