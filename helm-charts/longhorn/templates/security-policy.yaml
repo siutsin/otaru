@@ -8,17 +8,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: {{ .Values.name }}-internal
-  # The UI has no login. LAN browsers pass by source; tailnet machine
-  # clients pass by token, as they present a connector pod IP.
-  # failOpen: a missing or invalid token still faces the CIDR rule.
-  jwt:
-    failOpen: true
-    providers:
-      - name: hydra
-        issuer: https://auth.siutsin.com/
-        remoteJWKS:
-          cacheDuration: 300s
-          uri: https://auth.siutsin.com/.well-known/jwks.json
+  # Split by Authorization header shape: the live SecurityPolicy CRD has
+  # no jwt.failOpen, so one policy cannot pass LAN by source and tailnet
+  # by token. JWT-shaped requests take the -jwt route, the rest this one.
   authorization:
     defaultAction: Deny
     rules:
@@ -31,6 +23,30 @@ spec:
             - 192.168.1.0/24
             - 192.168.4.0/24
             - 192.168.10.0/24
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ .Values.name }}-internal-jwt
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.name }}-internal-jwt
+  # Split by Authorization header shape: the live SecurityPolicy CRD has
+  # no jwt.failOpen, so one policy cannot pass LAN by source and tailnet
+  # by token. JWT-shaped requests take the -jwt route, the rest this one.
+  jwt:
+    providers:
+      - name: hydra
+        issuer: https://auth.siutsin.com/
+        remoteJWKS:
+          cacheDuration: 300s
+          uri: https://auth.siutsin.com/.well-known/jwks.json
+  authorization:
+    defaultAction: Deny
+    rules:
       - name: allow-muse-jwt
         action: Allow
         principal:
