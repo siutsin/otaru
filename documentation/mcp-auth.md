@@ -59,8 +59,13 @@ cluster_auth_mode = "kubeconfig"
 cluster_provider_strategy = "in-cluster"
 ```
 
-The ServiceAccount is bound to a read-mostly agent ClusterRole with limited
-write (workloads and Argo Applications), not `cluster-admin`.
+The ServiceAccount is bound to a read-mostly agent ClusterRole, not
+`cluster-admin`. It cannot read Secrets or use the node proxy, so the node log
+and node stats tools fail. It can create pods and Jobs only in `playground`.
+
+It can still patch workloads and Argo Applications in every namespace. That is
+enough to run code as another ServiceAccount, so protect its token as an admin
+credential.
 
 ## Workstation pieces
 
