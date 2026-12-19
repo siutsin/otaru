@@ -11,6 +11,7 @@
 {{- $alertmanagerPrincipal := printf "cluster.local/ns/%s/sa/monitoring-alertmanager" .Values.namespace -}}
 {{- $alloyPrincipal := printf "cluster.local/ns/%s/sa/monitoring-alloy" .Values.namespace -}}
 {{- $tempoPrincipal := printf "cluster.local/ns/%s/sa/monitoring-tempo" .Values.namespace -}}
+{{- $blackboxPrincipal := printf "cluster.local/ns/%s/sa/blackbox" .Values.namespace -}}
 {{- $waypointPrincipal := "cluster.local/ns/istio-waypoints/sa/waypoint" -}}
 {{- $yaceName := "yace" -}}
 {{- $yaceService := "monitoring-yace" -}}
@@ -150,6 +151,16 @@ spec:
               - {{ $heartbeatPrincipal }}
       to:
         - operation:
+            ports:
+              - "80"
+    - from:
+        - source:
+            principals:
+              - {{ $blackboxPrincipal }}
+      to:
+        - operation:
+            paths:
+              - /-/healthy
             ports:
               - "80"
 ---
