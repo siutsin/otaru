@@ -244,6 +244,16 @@ hydra:
         limits:
           memory: 56Mi
           ephemeral-storage: 64Mi
+    # ai-00 is unstable. Keep maester off it.
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values:
+                    - ai-00
     pdb:
       enabled: true
       spec:
