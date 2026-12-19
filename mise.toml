@@ -10,7 +10,6 @@ locked = true
 "aqua:cli/cli" = "2.107.0"
 "aqua:cloudnative-pg/cloudnative-pg/kubectl-cnpg" = "1.31.0"
 "aqua:direnv/direnv" = "2.38.2"
-"aqua:doitintl/kube-no-trouble" = "0.7.3"
 "aqua:editorconfig-checker/editorconfig-checker" = "4.0.2"
 "aqua:google/go-jsonnet" = "0.22.0"
 "aqua:gruntwork-io/terragrunt" = "1.2.4"
