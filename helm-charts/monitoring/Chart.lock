@@ -13,7 +13,7 @@ dependencies:
   version: 7.7.0
 - name: fluent-bit
   repository: https://fluent.github.io/helm-charts
-  version: 0.59.0
+  version: 0.59.1
 - name: grafana
   repository: https://grafana.github.io/helm-charts
   version: 10.5.15
@@ -26,5 +26,5 @@ dependencies:
 - name: k8s-ephemeral-storage-metrics
   repository: https://jmcgrath207.github.io/k8s-ephemeral-storage-metrics/chart
   version: 1.22.1
-digest: sha256:9bf3841a94621d5293711768487f8e51358cdcf2e2c9da92d914ae0bfc5d3910
-generated: "2026-12-18T02:57:28.856996244Z"
+digest: sha256:7285f4c3d8595b2921f7e3768c0b740c8861820fb62e502ae6bbd9648f507277
+generated: "2026-12-19T16:39:41.180230886Z"
