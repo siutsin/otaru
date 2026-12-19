@@ -205,7 +205,7 @@ prometheus:
       # registry.k8s.io, so both must be set.
       registry: dhi.io
       repository: kube-state-metrics
-      tag: 2.21.0@sha256:3910b39107974fcf1f2cb77774c8e625cc535c74145a56b64ba68c1cc29e628e
+      tag: 2.21.0@sha256:f14c7f8607d67ee091db48395a97449c4fc3683eeba8dc1ee75a182a42a81cc5
     # No dashboard or alert uses these, and both need cluster-wide list.
     collectorsExclude:
       - configmaps
