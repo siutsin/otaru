@@ -1,0 +1,21 @@
+---
+- hosts: master
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Install fincore
+      apt:
+        name: util-linux-extra
+        state: present
+
+    - name: Allow muse to run fincore on the etcd database only
+      copy:
+        dest: /etc/sudoers.d/muse-etcd-residency
+        # sudoers splits on an unescaped comma.
+        content: |
+          muse ALL=(root) NOPASSWD: /usr/bin/fincore -b -n -o RES\,SIZE /var/lib/rancher/k3s/server/db/etcd/member/snap/db
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s
