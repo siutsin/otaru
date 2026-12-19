@@ -1,0 +1,13 @@
+---
+- name: Wait until the node reports the target version
+  command: >-
+    k3s kubectl get node {{ inventory_hostname | regex_replace('\.local$', '') }}
+    -o 'jsonpath={.status.nodeInfo.kubeletVersion}'
+  delegate_to: "{{ groups['master'][0] }}"
+  register: node_version
+  until: node_version.stdout | default('') == K3S_VERSION
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- include_tasks: cluster-healthy.yaml

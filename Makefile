@@ -61,7 +61,8 @@ help: ## Show this help message
 
 define ansible_playbook
 	@echo "$(GREEN)Running $(1) playbook...$(NC)"
-	ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook -v -i $(ANSIBLE_INVENTORY) $(if $(CHANNEL),-e K3S_CHANNEL=$(CHANNEL),) ansible/playbooks/$(1).yaml
+	ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook -v -i $(ANSIBLE_INVENTORY) \
+		$(if $(CHANNEL),-e K3S_CHANNEL=$(CHANNEL),) $(if $(VERSION),-e K3S_VERSION=$(VERSION),) ansible/playbooks/$(1).yaml
 endef
 
 # Ansible playbook targets
@@ -115,7 +116,7 @@ restart: ## Restart all workloads without updating packages
 	$(call ansible_playbook,restart)
 
 .PHONY: upgrade
-upgrade: ## Run cluster upgrade playbook (e.g., make upgrade CHANNEL=latest)
+upgrade: ## Upgrade k3s one node at a time (usage: make upgrade VERSION=v1.37.4+k3s1)
 	$(call ansible_playbook,upgrade)
 
 .PHONY: nuke

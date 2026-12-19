@@ -226,10 +226,11 @@ Update host packages and reboot the entire cluster.
 make maintenance
 ```
 
-Upgrade the `k3s` Kubernetes version and restart workloads.
+Upgrade `k3s` one node at a time, control plane first. Do not skip a minor
+version.
 
 ```shell
-make upgrade
+make upgrade VERSION=v1.37.4+k3s1
 ```
 
 Unlock a LUKS node after boot.
