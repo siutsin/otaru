@@ -205,7 +205,7 @@ prometheus:
       # registry.k8s.io, so both must be set.
       registry: dhi.io
       repository: kube-state-metrics
-      tag: 2.21.0@sha256:e60dbca6a7bc92b9a57755534fcd44465620fff09db1cdab3636f9fdfa2aa2b7
+      tag: 2.21.0@sha256:3910b39107974fcf1f2cb77774c8e625cc535c74145a56b64ba68c1cc29e628e
     metricLabelsAllowlist:
       - persistentvolumeclaims=[storage-alerts]
     # PDB guards against descheduler eviction storms (documentation/gotcha.md).
