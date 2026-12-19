@@ -7,6 +7,17 @@ _shared:
             topologyKey: kubernetes.io/hostname
 
 keda:
+  rbac:
+    # Only Deployments are scaled; the default grants read on every resource.
+    enabledCustomScaledRefKinds: false
+  permissions:
+    # Triggers use pod identity, so no Secret outside keda is needed.
+    operator:
+      restrict:
+        secret: true
+    metricServer:
+      restrict:
+        secret: true
   image:
     keda:
       registry: dhi.io
