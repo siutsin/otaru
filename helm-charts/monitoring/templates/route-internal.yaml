@@ -27,5 +27,38 @@ spec:
           name: {{ $v.service.name }}
           port: {{ $v.service.port }}
           weight: 1
+{{- if has $k (list "prometheus" "loki") }}
+---
+# JWT-shaped Authorization takes this route and its token policy.
+# Header matches outrank the plain route above for the same path.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $.Values.name }}-{{ $k }}-internal-jwt
+  namespace: {{ $.Values.namespace }}
+spec:
+  hostnames:
+    - {{ $k }}.internal.siutsin.com
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $gatewayName }}
+      namespace: {{ $gatewayNamespace }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $v.path | default "/" }}
+          headers:
+            - name: Authorization
+              type: RegularExpression
+              value: 'Bearer eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: {{ $v.service.name }}
+          port: {{ $v.service.port }}
+          weight: 1
+{{- end }}
 ---
 {{- end }}
