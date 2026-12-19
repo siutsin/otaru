@@ -108,7 +108,6 @@ local security = [
 
 local storage = [
   { wave: '03', name: 'snapshot-controller', namespace: 'kube-system' },
-  # Plugin renders the chart minus its support-bundle cluster-admin objects.
   { wave: '04', name: 'longhorn', namespace: 'longhorn-system', plugin: { name: 'helm-longhorn' } },
   { wave: '05', name: 'longhorn-config', namespace: 'longhorn-system' },
 ];
