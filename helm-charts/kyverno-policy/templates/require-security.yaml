@@ -30,20 +30,39 @@ spec:
       expression: >-
         !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
+    # A CIDR allow rule may stand in for JWT only with these exact ranges:
+    # tailnet, main LAN, Client and server VLANs. Guest and IoT stay out.
+    # Wider ranges fail even beside a JWT rule, so they cannot bypass it.
+    - name: allowedClientCIDRs
+      expression: "['100.64.0.0/10', '192.168.1.0/24', '192.168.4.0/24', '192.168.10.0/24']"
     - name: securityPolicyCount
       expression: >-
         dyn(resource.List('gateway.envoyproxy.io/v1alpha1', 'securitypolicies', object.metadata.namespace).items).filter(p,
         p.spec.?targetRefs.orValue([]).exists(t,
         t.?group.orValue('') == 'gateway.networking.k8s.io' && t.?kind.orValue('') == 'HTTPRoute' &&
         t.?name.orValue('') == object.metadata.name) &&
-        p.spec.?jwt.?providers.orValue([]).size() > 0 &&
-        p.spec.?authorization.?defaultAction.orValue('') == 'Deny').size()
+        p.spec.?authorization.?defaultAction.orValue('') == 'Deny' &&
+        p.spec.?authorization.?rules.orValue([]).exists(r,
+        r.?action.orValue('') == 'Allow') &&
+        p.spec.authorization.rules.all(r,
+        r.?action.orValue('') in ['Allow', 'Deny'] &&
+        (r.action != 'Allow' ||
+        (r.?principal.?clientCIDRs.orValue([]).all(c,
+        c in variables.allowedClientCIDRs) &&
+        (r.?principal.?jwt.orValue({}).size() > 0 ||
+        r.?principal.?clientCIDRs.orValue([]).size() > 0)))) &&
+        (!p.spec.authorization.rules.exists(r,
+        r.?action.orValue('') == 'Allow' &&
+        r.?principal.?jwt.orValue({}).size() > 0) ||
+        p.spec.?jwt.?providers.orValue([]).size() > 0)).size()
   validations:
     - expression: variables.securityPolicyCount > 0
       message: >-
         HTTPRoutes must have a SecurityPolicy in the same namespace with
-        targetRefs pointing at that HTTPRoute, at least one jwt.providers
-        entry, and authorization.defaultAction Deny. Envoy Gateway can
+        targetRefs pointing at that HTTPRoute, authorization.defaultAction
+        Deny, and Allow rules that each use a JWT principal or only the
+        clientCIDRs 100.64.0.0/10, 192.168.1.0/24, 192.168.4.0/24 and
+        192.168.10.0/24. Envoy Gateway can
         resolve backends to pod IPs and bypass Service waypoints, so mesh
         AuthorizationPolicy alone is not enough. Every exception must be an
         explicit, GitOps-managed PolicyException.

@@ -42,6 +42,12 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+# Shared with monitoring-checks.py: tailnet queries need a bearer token.
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[2] / "self-healing" / "bin")
+)
+from hydra_token import token_for  # noqa: E402
+
 FLOOR_MIB = 32
 WINDOW_DAYS = 30
 STEP = "1h"
@@ -80,9 +86,11 @@ def tunnel_proxy(url):
     return re.sub(r":\d+$", "", https_proxy) + ":" + TUNNEL_PORT
 
 
-def prom_query(base_url, query, timeout=180):
+def prom_query(base_url, query, timeout=180, token=None):
     params = urllib.parse.urlencode({"query": query})
     req = urllib.request.Request(base_url + "/api/v1/query?" + params)
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
     proxy = tunnel_proxy(base_url)
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({"https": proxy} if proxy else {})
@@ -107,7 +115,7 @@ def series_key(metric):
     return (metric.get("namespace", ""), metric.get("container", ""))
 
 
-def collect(base_url):
+def collect(base_url, token=None):
     # Workload-level stats per (namespace, container): pod names churn, so
     # per-pod numbers would swing with each restart. p50 is the median of
     # hourly per-pod averages; spike is the highest hourly max any pod hit.
@@ -127,11 +135,11 @@ def collect(base_url):
     )
     p50 = {
         series_key(r["metric"]): float(r["value"][1])
-        for r in prom_query(base_url, p50_q)
+        for r in prom_query(base_url, p50_q, token=token)
     }
     peak = {
         series_key(r["metric"]): float(r["value"][1])
-        for r in prom_query(base_url, max_q)
+        for r in prom_query(base_url, max_q, token=token)
     }
     rows = []
     for namespace, container in sorted(set(p50) & set(peak)):
@@ -178,6 +186,7 @@ def self_test():
         assert tunnel_proxy("https://prometheus.internal.siutsin.com") is None
     finally:
         os.environ.update(saved)
+    assert token_for("http://127.0.0.1:8080") is None
     print("self-test ok")
 
 
@@ -190,7 +199,7 @@ def main():
         self_test()
         return
     base_url = prometheus_url(repo_root(), args.prometheus_url)
-    print(json.dumps(collect(base_url), indent=1))
+    print(json.dumps(collect(base_url, token_for(base_url)), indent=1))
 
 
 if __name__ == "__main__":
