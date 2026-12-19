@@ -3,7 +3,7 @@
 #
 # Opened ports:
 # | Port  | Proto   | Scope                      | Use |
-# | 22    | TCP     | management CIDRs           | SSH administration |
+# | 22    | TCP     | management/pod CIDRs       | SSH administration |
 # | 53    | TCP/UDP | 192.168.10.51 from any     | gateway DNS |
 # | 443   | TCP     | 192.168.10.50 admin CIDRs* | k3s API VIP |
 # | 443   | TCP     | 192.168.10.51 from any     | gateway HTTPS/Home Assistant WebSocket |
@@ -75,7 +75,8 @@
       command: >-
         ufw allow proto tcp from {{ item }} to any port 22
         comment "SSH administration"
-      loop: "{{ firewall_management_cidrs }}"
+      # The Tailscale gateway pod keeps its pod IP towards its own node.
+      loop: "{{ firewall_management_cidrs + [firewall_pod_cidr] }}"
       register: firewall_allow_ssh_result
       changed_when: "'Skipping adding existing rule' not in firewall_allow_ssh_result.stdout"
 
