@@ -1,0 +1,76 @@
+#!/bin/sh
+# Render like the Argo CD helm source, minus the support-bundle objects.
+# The upstream chart hardcodes a cluster-admin binding for its diagnostics
+# feature, with no values toggle, and the feature is unused here.
+set -eu
+
+: "${LONGHORN_BACKUP_TARGET:?}"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export HOME="$work"
+
+helm repo add longhorn https://charts.longhorn.io >/dev/null
+helm dependency build . >/dev/null
+helm template longhorn . \
+  --namespace longhorn-system \
+  --set-string "longhorn.defaultBackupStore.backupTarget=${LONGHORN_BACKUP_TARGET}" \
+  >"$work/render.yaml"
+
+cat >"$work/kustomization.yaml" <<'EOF'
+resources:
+  - render.yaml
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: ServiceAccount
+      metadata:
+        name: longhorn-support-bundle
+        namespace: longhorn-system
+      $patch: delete
+  - patch: |-
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: longhorn-support-bundle
+      $patch: delete
+  # Helm hooks are not translated for plugin output, so map the two hook
+  # Jobs to the Argo CD hook equivalents the helm source would produce.
+  - target:
+      kind: Job
+      name: longhorn-post-upgrade
+      namespace: longhorn-system
+    patch: |-
+      - op: remove
+        path: /metadata/annotations/helm.sh~1hook
+      - op: remove
+        path: /metadata/annotations/helm.sh~1hook-delete-policy
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1hook
+        value: PostSync
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+        value: HookSucceeded,BeforeHookCreation
+  - target:
+      kind: Job
+      name: longhorn-uninstall
+      namespace: longhorn-system
+    patch: |-
+      - op: remove
+        path: /metadata/annotations/helm.sh~1hook
+      - op: remove
+        path: /metadata/annotations/helm.sh~1hook-delete-policy
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1hook
+        value: PreDelete
+      - op: add
+        path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
+        value: BeforeHookCreation,HookSucceeded
+EOF
+
+kustomize build "$work" >"$work/out.yaml"
+# An untranslated helm hook would become a plain resource, so fail instead.
+if grep -q 'helm.sh/hook' "$work/out.yaml"; then
+  echo "untranslated helm hook in render" >&2
+  exit 1
+fi
+cat "$work/out.yaml"

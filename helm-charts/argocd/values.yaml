@@ -115,6 +115,12 @@ argo-cd:
               - LONGHORN_BACKUP_TARGET
               - --ext-str
               - HOME_ASSISTANT_VOLUME_FROM_BACKUP
+        helm-longhorn:
+          generate:
+            command:
+              - sh
+            args:
+              - argocd-plugin.sh
   dex:
     enabled: false
   notifications:
@@ -308,6 +314,46 @@ argo-cd:
             name: plugins
           - mountPath: /home/argocd/cmp-server/config/plugin.yaml
             subPath: jsonnet-with-secret.yaml
+            name: argocd-cmp-cm
+          - mountPath: /tmp
+            name: cmp-tmp
+      # Renders the longhorn chart and strips its support-bundle objects.
+      # Same image as repo-server, so helm and kustomize versions match.
+      - name: helm-longhorn
+        env:
+          - name: LONGHORN_BACKUP_TARGET
+            valueFrom:
+              secretKeyRef:
+                name: argocd-jsonnet-secret
+                key: LONGHORN_BACKUP_TARGET
+        command:
+          - /var/run/argocd/argocd-cmp-server
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          runAsUser: 999
+          seccompProfile:
+            type: RuntimeDefault
+        image: quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+            ephemeral-storage: 512Mi
+          limits:
+            memory: 256Mi
+            ephemeral-storage: 512Mi
+        volumeMounts:
+          - mountPath: /var/run/argocd
+            name: var-files
+          - mountPath: /home/argocd/cmp-server/plugins
+            name: plugins
+          - mountPath: /home/argocd/cmp-server/config/plugin.yaml
+            subPath: helm-longhorn.yaml
             name: argocd-cmp-cm
           - mountPath: /tmp
             name: cmp-tmp
