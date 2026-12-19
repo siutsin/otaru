@@ -56,14 +56,96 @@ kubernetes-mcp-server:
     extraClusterRoles:
       - name: agent
         rules:
-          - apiGroups: ["*"]
+          # RBAC has no deny rule, so reads are listed. Never add secrets,
+          # nodes/proxy or pods/exec: the first exposes credentials, the
+          # others can run commands in any pod.
+          - apiGroups: [""]
+            resources:
+              - configmaps
+              - endpoints
+              - events
+              - limitranges
+              - namespaces
+              - nodes
+              - persistentvolumeclaims
+              - persistentvolumes
+              - pods
+              - pods/log
+              - pods/status
+              - podtemplates
+              - replicationcontrollers
+              - resourcequotas
+              - serviceaccounts
+              - services
+            verbs: ["get", "list", "watch"]
+          # A new CRD group is invisible to the agent until it is added here.
+          - apiGroups:
+              - acme.cert-manager.io
+              - admissionregistration.k8s.io
+              - apiextensions.k8s.io
+              - apiregistration.k8s.io
+              - apps
+              - apps.projectsveltos.io
+              - aquasecurity.github.io
+              - argoproj.io
+              - autoscaling
+              - autoscaling.k8s.io
+              - barmancloud.cnpg.io
+              - batch
+              - cert-manager.io
+              - certificates.k8s.io
+              - coordination.k8s.io
+              - core.siutsin.com
+              - discovery.k8s.io
+              - eventing.keda.sh
+              - events.k8s.io
+              - extensions.istio.io
+              - external-secrets.io
+              - flowcontrol.apiserver.k8s.io
+              - frrk8s.metallb.io
+              - gateway.envoyproxy.io
+              - gateway.networking.k8s.io
+              - gateway.networking.x-k8s.io
+              - generators.external-secrets.io
+              - helm.cattle.io
+              - hydra.ory.sh
+              - k3s.cattle.io
+              - keda.sh
+              - kyverno.io
+              - longhorn.io
+              - metallb.io
+              - metrics.k8s.io
+              - monitoring.grafana.com
+              - monitoring.siutsin.com
+              - networking.istio.io
+              - networking.k8s.io
+              - node.k8s.io
+              - onepassword.com
+              - policies.kyverno.io
+              - policy
+              - postgresql.cnpg.io
+              - rbac.authorization.k8s.io
+              - reports.kyverno.io
+              - resource.k8s.io
+              - scheduling.k8s.io
+              - security.istio.io
+              - snapshot.storage.k8s.io
+              - storage.k8s.io
+              - tailscale.com
+              - telemetry.istio.io
+              - wgpolicyk8s.io
             resources: ["*"]
             verbs: ["get", "list", "watch"]
           - nonResourceURLs: ["*"]
             verbs: ["get"]
+          # No create on pods, jobs or cronjobs: a new pod can use any service
+          # account in its namespace. The playground Role still allows it.
           - apiGroups: [""]
-            resources: ["pods", "pods/log", "pods/status", "pods/eviction"]
-            verbs: ["delete", "create", "patch", "update"]
+            resources: ["pods", "pods/status"]
+            verbs: ["delete", "patch", "update"]
+          - apiGroups: [""]
+            resources: ["pods/eviction"]
+            verbs: ["create"]
           - apiGroups: ["apps"]
             resources:
               - deployments
@@ -75,7 +157,7 @@ kubernetes-mcp-server:
             verbs: ["patch", "update", "delete"]
           - apiGroups: ["batch"]
             resources: ["jobs", "cronjobs"]
-            verbs: ["create", "patch", "update", "delete"]
+            verbs: ["patch", "update", "delete"]
           - apiGroups: ["argoproj.io"]
             resources: ["applications"]
             verbs: ["patch", "update"]

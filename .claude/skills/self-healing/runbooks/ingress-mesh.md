@@ -85,11 +85,12 @@ Applications) checks out clean.
 **Step 1 — confirm it is Cloudflare Access, not a workload problem:**
 
 ```bash
-kubectl get heartbeat <name> -n <namespace> -o yaml   # read status + spec.endpointsSecret
-TARGET=$(kubectl get secret <endpointsSecret.name> -n <namespace> \
-  -o jsonpath='{.data.<targetEndpointKey>}' | base64 -d)
-curl -sI "$TARGET"   # look for cf-access-domain / cf-access-aud response headers
+kubectl get heartbeat <name> -n <namespace> -o yaml   # read status
+curl -sI "https://<public hostname>"   # look for cf-access-domain / cf-access-aud response headers
 ```
+
+The target URL is in a Secret, which the MCP agent cannot read. Take the public
+hostname from the app's `HTTPRoute`.
 
 Cloudflare Access response headers (`cf-access-domain`, `cf-access-aud`) on
 a 403 confirm Cloudflare Access rejected the request before it reached the
