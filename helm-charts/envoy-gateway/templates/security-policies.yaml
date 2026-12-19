@@ -51,3 +51,24 @@ spec:
           clientCIDRs:
             - 192.168.10.0/24
             - 192.168.1.0/24
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: home-assistant-coap
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ .Values.name }}
+      sectionName: coap-udp
+  authorization:
+    defaultAction: Deny
+    rules:
+      # IoT devices send CoAP to Home Assistant from the local LAN.
+      - name: lan-coap-senders
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 192.168.0.0/16
