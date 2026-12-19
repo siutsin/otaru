@@ -112,8 +112,6 @@ argo-cd:
               - --ext-str
               - CNPG_BACKUP_ENDPOINT
               - --ext-str
-              - LONGHORN_BACKUP_TARGET
-              - --ext-str
               - HOME_ASSISTANT_VOLUME_FROM_BACKUP
         helm-longhorn:
           generate:
@@ -277,11 +275,6 @@ argo-cd:
               secretKeyRef:
                 name: argocd-jsonnet-secret
                 key: CNPG_BACKUP_ENDPOINT
-          - name: LONGHORN_BACKUP_TARGET
-            valueFrom:
-              secretKeyRef:
-                name: argocd-jsonnet-secret
-                key: LONGHORN_BACKUP_TARGET
           - name: HOME_ASSISTANT_VOLUME_FROM_BACKUP
             valueFrom:
               secretKeyRef:
@@ -355,11 +348,14 @@ argo-cd:
           - mountPath: /home/argocd/cmp-server/config/plugin.yaml
             subPath: helm-longhorn.yaml
             name: argocd-cmp-cm
+          # Own tmp, not shared with the jsonnet sidecar workspace.
           - mountPath: /tmp
-            name: cmp-tmp
+            name: helm-longhorn-tmp
     volumes:
       - name: argocd-cmp-cm
         configMap:
           name: argocd-cmp-cm
       - name: cmp-tmp
+        emptyDir: {}
+      - name: helm-longhorn-tmp
         emptyDir: {}

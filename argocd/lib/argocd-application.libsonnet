@@ -26,6 +26,7 @@ local ArgoCDApplication(config={}, revision=defaultRevision) = {
       path: std.get(config, 'path', 'helm-charts/' + config.name),
       targetRevision: revision,
       [if 'helm' in config then 'helm']: config.helm,
+      [if 'plugin' in config then 'plugin']: config.plugin,
     },
     destination: {
       server: 'https://kubernetes.default.svc',
