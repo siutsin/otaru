@@ -63,6 +63,7 @@ service:
   port: 4000
 
 grafana:
+  automountServiceAccountToken: false
   # Empty rules only; no sidecars need API access.
   rbac:
     create: false

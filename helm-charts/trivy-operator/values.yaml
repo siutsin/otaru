@@ -15,6 +15,8 @@ trivy-operator:
       seccompProfile:
         type: RuntimeDefault
   operator:
+    # Pull secrets are mapped below, so no cluster-wide Secret access is needed.
+    accessGlobalSecretsAndServiceAccount: false
     # The ConfigMap is read only at start and not in the checksum, so Reloader restarts it.
     annotations:
       configmap.reloader.stakater.com/reload: trivy-operator

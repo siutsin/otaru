@@ -40,6 +40,13 @@ integrations:
   clusterSecretStore: true
 
 external-secrets:
+  # Only ExternalSecrets and one token-authenticated ClusterSecretStore are
+  # used. Each feature below adds cluster-wide write access.
+  processClusterExternalSecret: false
+  processClusterPushSecret: false
+  processPushSecret: false
+  rbac:
+    serviceAccountTokenCreate: false
   affinity:
     <<: *preferredPodAntiAffinity
   resources: *operatorResources

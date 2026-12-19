@@ -206,6 +206,10 @@ prometheus:
       registry: dhi.io
       repository: kube-state-metrics
       tag: 2.21.0@sha256:3910b39107974fcf1f2cb77774c8e625cc535c74145a56b64ba68c1cc29e628e
+    # No dashboard or alert uses these, and both need cluster-wide list.
+    collectorsExclude:
+      - configmaps
+      - secrets
     metricLabelsAllowlist:
       - persistentvolumeclaims=[storage-alerts]
     # PDB guards against descheduler eviction storms (documentation/gotcha.md).
@@ -721,6 +725,8 @@ yace:
     tag: v0.69.0@sha256:1b942d8b5bacf5a585511206901c1febb9843c7f191aa77662be7688551bdaed
   serviceAccount:
     name: monitoring-yace
+    # The IRSA webhook mounts its own token.
+    automountServiceAccountToken: false
     annotations:
       eks.amazonaws.com/role-arn: 'arn:aws:iam::{{ .Values.irsa.awsAccountId }}:role/monitoring-yace'
   podAnnotations:
@@ -848,6 +854,7 @@ k8s-ephemeral-storage-metrics:
     readOnlyRootFilesystem: true
 
 grafana:
+  automountServiceAccountToken: false
   # Empty rules only; no sidecars need API access.
   rbac:
     create: false
@@ -969,6 +976,9 @@ grafana:
 
 loki:
   deploymentMode: SingleBinary
+  # Rule ConfigMaps live in this namespace, so the sidecar needs no ClusterRole.
+  rbac:
+    namespaced: true
   lokiCanary:
     image:
       # Chart default (3.6.12) scans 20 high; drop once the chart appVersion passes 3.6.19.
@@ -1060,6 +1070,8 @@ loki:
       limits:
         memory: 128Mi
         ephemeral-storage: 64Mi
+    rules:
+      resource: configmap
     rules:
       # Must be the store's tenant dir (auth off, so tenant "fake"); the default
       # /rules is mapper staging and never loads.
