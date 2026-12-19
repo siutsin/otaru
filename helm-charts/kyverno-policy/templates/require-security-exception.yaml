@@ -20,5 +20,5 @@ spec:
         (object.metadata.namespace == 'jung2bot' && object.metadata.name == 'jung2bot-public') ||
         (object.metadata.namespace == 'jung2bot-dev' && object.metadata.name == 'jung2bot-public') ||
         (object.metadata.namespace == 'monitoring' && object.metadata.name == 'monitoring-grafana-internal') ||
-        (object.metadata.namespace == 'teslamate' && object.metadata.name in ['teslamate-grafana-internal', 'teslamate-internal']) ||
+        (object.metadata.namespace == 'teslamate' && object.metadata.name == 'teslamate-grafana-internal') ||
         (object.metadata.namespace == 'zot' && object.metadata.name == 'zot-internal')
