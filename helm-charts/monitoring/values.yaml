@@ -1072,7 +1072,6 @@ loki:
         ephemeral-storage: 64Mi
     rules:
       resource: configmap
-    rules:
       # Must be the store's tenant dir (auth off, so tenant "fake"); the default
       # /rules is mapper staging and never loads.
       folder: /loki-rules/fake
