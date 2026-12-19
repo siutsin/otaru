@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Values.name }}-ui
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: longhorn-ui
+  policyTypes:
+    - Ingress
+  ingress:
+    # Only the gateway proxy may reach the UI pods, so a pod cannot bypass
+    # the route source check by dialling the UI Service or pod address.
+    # Port 8000 is the pod port behind Service port 80.
+    # Intent only today: k3s network policy is disabled, so this enforces
+    # once a NetworkPolicy controller is enabled.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gateway
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              gateway.networking.k8s.io/gateway-name: gateway
+      ports:
+        - protocol: TCP
+          port: 8000
