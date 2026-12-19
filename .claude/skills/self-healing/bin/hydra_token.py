@@ -117,10 +117,12 @@ def access_token():
     with opener.open(req, timeout=30) as resp:
         tok = json.loads(resp.read().decode())
     tok["expires_at"] = time.time() + tok.get("expires_in", 3600)
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    with open(cache, "w") as f:
+    os.makedirs(CACHE_DIR, mode=0o700, exist_ok=True)
+    # Create owner-only from the start: the file holds a live token.
+    fd = os.open(cache, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(tok, f)
-    os.chmod(cache, 0o600)
     return tok["access_token"]
 
 
