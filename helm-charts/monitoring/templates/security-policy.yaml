@@ -28,9 +28,12 @@ spec:
       - name: allow-lan-and-tailnet
         action: Allow
         principal:
+          # Main LAN, Client and server VLANs only. Guest and IoT stay out.
           clientCIDRs:
-            - 192.168.10.0/24
             - 100.64.0.0/10
+            - 192.168.1.0/24
+            - 192.168.4.0/24
+            - 192.168.10.0/24
       - name: allow-muse-jwt
         action: Allow
         principal:
