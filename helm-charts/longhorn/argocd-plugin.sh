@@ -35,6 +35,8 @@ patches:
       $patch: delete
   # Helm hooks are not translated for plugin output, so map the two hook
   # Jobs to the Argo CD hook equivalents the helm source would produce.
+  # The hook containers set no resources, which require-workload-resources
+  # denies; mirror longhorn-manager (same binary, values.yaml).
   - target:
       kind: Job
       name: longhorn-post-upgrade
@@ -50,6 +52,16 @@ patches:
       - op: add
         path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
         value: HookSucceeded,BeforeHookCreation
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 150m
+            memory: 250Mi
+            ephemeral-storage: 64Mi
+          limits:
+            memory: 1536Mi
+            ephemeral-storage: 64Mi
   - target:
       kind: Job
       name: longhorn-uninstall
@@ -65,6 +77,16 @@ patches:
       - op: add
         path: /metadata/annotations/argocd.argoproj.io~1hook-delete-policy
         value: BeforeHookCreation,HookSucceeded
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 150m
+            memory: 250Mi
+            ephemeral-storage: 64Mi
+          limits:
+            memory: 1536Mi
+            ephemeral-storage: 64Mi
 EOF
 
 kustomize build "$work" >"$work/out.yaml"
