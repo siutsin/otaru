@@ -579,21 +579,6 @@ prometheus:
                 title: Zot registry error rate high
                 summary: "zot in zot"
                 description: "Over 5 percent of zot registry requests returned a 5xx response in the last 10 minutes. Check the zot pod logs."
-            # Denials are per listener only; baseline ~2 in 30 days (2026-10-20).
-            # Containerd falls back to upstream on a denied pull, so this
-            # catches an otherwise silent cache bypass.
-            - alert: ZotRouteRequestsDenied
-              expr: |
-                sum(increase(envoy_http_rbac_denied{envoy_http_conn_manager_prefix="https-10443"}[15m])) >= 5
-                or
-                absent(envoy_http_rbac_denied{envoy_http_conn_manager_prefix="https-10443"})
-              for: 5m
-              labels:
-                severity: warning
-              annotations:
-                title: Gateway denied requests above baseline
-                summary: "internal gateway listener"
-                description: "The internal gateway denied at least 5 requests in 15 minutes, or the denied-request series is missing. Check the zot route SecurityPolicy client CIDRs first."
         - name: storage
           rules:
             # Skips PVCs labelled storage-alerts=disabled: full by design, expanded on demand.

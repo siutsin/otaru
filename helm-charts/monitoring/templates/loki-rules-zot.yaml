@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-zot
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Values.name }}
+    app.kubernetes.io/component: loki
+    loki_rule: "1"
+data:
+  # Containerd falls back to upstream on a denied pull, so a denial is silent.
+  # Uses logs because the Envoy denial metric has no route label.
+  zot.yaml: |
+    groups:
+      - name: zot
+        interval: 1m
+        rules:
+          - alert: ZotRouteRequestsDenied
+            expr: |
+              sum(
+                count_over_time(
+                  {namespace="gateway", container="envoy"}
+                  |= "rbac_access_denied"
+                  | json route="route_name", details="response_code_details"
+                  | route=~"httproute/zot/zot-internal/.*"
+                  | details=~"rbac_access_denied.*"
+                  [15m]
+                )
+              ) >= 5
+              or
+              sum(absent_over_time({namespace="gateway", container="envoy"}[15m]))
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              title: Gateway denied zot requests
+              summary: "zot-internal route"
+              description: "The gateway denied at least 5 zot requests in 15 minutes, or gateway logs are missing from Loki. Check the zot route SecurityPolicy client CIDRs first."
