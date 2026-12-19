@@ -1,6 +1,6 @@
 # otaru
 
-![Kubernetes Version](https://img.shields.io/badge/Kubernetes-v1.36.5+k3s1-blue)
+![Kubernetes Version](https://img.shields.io/badge/Kubernetes-v1.37.4+k3s1-blue)
 [![Cluster Health](https://img.shields.io/static/v1?label=Cluster%20Health&message=WebGazer&color=brightgreen)](https://www.webgazer.io/s?id=493)
 
 > Over-Engineering at Its Finest
@@ -226,10 +226,11 @@ Update host packages and reboot the entire cluster.
 make maintenance
 ```
 
-Upgrade the `k3s` Kubernetes version and restart workloads.
+Upgrade `k3s` one node at a time, control plane first. Do not skip a minor
+version.
 
 ```shell
-make upgrade
+make upgrade VERSION=v1.37.4+k3s1
 ```
 
 Unlock a LUKS node after boot.

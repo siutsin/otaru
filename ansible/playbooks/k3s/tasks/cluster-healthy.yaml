@@ -1,0 +1,34 @@
+---
+- name: Wait until etcd is healthy on every master
+  command: k3s kubectl get --raw=/readyz/etcd
+  delegate_to: "{{ item }}"
+  loop: "{{ groups['master'] }}"
+  register: etcd_ready
+  until: etcd_ready.stdout | default('') == 'ok'
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- name: Wait until every node is Ready
+  shell: k3s kubectl get nodes --no-headers | awk '$2 == "Ready" { n++ } END { print n+0 }'
+  delegate_to: "{{ groups['master'][0] }}"
+  register: nodes_ready
+  until: nodes_ready.stdout | default('0') | int == groups['k3s_cluster'] | length
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- name: Wait until no Longhorn volume is degraded or faulted
+  shell: |
+    set -o pipefail
+    k3s kubectl get volumes.longhorn.io -n longhorn-system \
+      -o 'jsonpath={range .items[*]}{.metadata.name} {.status.robustness}{"\n"}{end}' \
+      | awk '$2 == "degraded" || $2 == "faulted" { print; bad = 1 } END { exit bad }'
+  args:
+    executable: /bin/bash
+  delegate_to: "{{ groups['master'][0] }}"
+  register: volumes_healthy
+  until: volumes_healthy.rc == 0
+  retries: 60
+  delay: 10
+  changed_when: false

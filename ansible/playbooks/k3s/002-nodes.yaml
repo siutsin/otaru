@@ -1,13 +1,17 @@
 ---
-- hosts: k3s_cluster
+- hosts: "{{ K3S_HOSTS | default('k3s_cluster') }}"
   become: true
   gather_facts: false
+  serial: "{{ K3S_SERIAL | default('100%') }}"
+  order: "{{ K3S_ORDER | default('inventory') }}"
   vars:
     LB_API_SERVER_IP: 192.168.10.50
     K3S_CHANNEL: stable
 
   pre_tasks:
     - include_tasks: ../rpi/pre_tasks/wait-for-ssh.yaml
+    - include_tasks: tasks/cluster-healthy.yaml
+      when: K3S_VERSION is defined
 
   tasks:
     - name: Get node token from master
@@ -83,10 +87,10 @@
       # INSTALL_K3S_VERSION pins masters to master 1's version, else the stable
       # channel upgrades the control plane (v1.36 to v1.37 on 2026-11-28).
       # The installer restarts k3s when the unit changes, so run with --limit,
-      # one master at a time, to keep etcd quorum.
+      # one master at a time, to keep etcd quorum. upgrade.yaml does this itself.
       shell: |
         curl -sfL https://get.k3s.io | \
-          INSTALL_K3S_VERSION={{ hostvars['localhost']['k3s_release_version'] }} \
+          INSTALL_K3S_VERSION={{ K3S_VERSION | default(hostvars['localhost']['k3s_release_version']) }} \
           INSTALL_K3S_CHANNEL={{ K3S_CHANNEL }} \
           INSTALL_K3S_SKIP_DOWNLOAD=false \
           sh -s - \
@@ -101,6 +105,7 @@
           --disable metrics-server \
           --disable servicelb \
           --disable traefik \
+          --disable gateway-api-crd \
           --disable-network-policy \
           --flannel-backend=wireguard-native \
           --secrets-encryption \
@@ -174,7 +179,7 @@
     - name: Install k3s on workers
       shell: |
         curl -sfL https://get.k3s.io | \
-          INSTALL_K3S_VERSION={{ hostvars['localhost']['k3s_release_version'] }} \
+          INSTALL_K3S_VERSION={{ K3S_VERSION | default(hostvars['localhost']['k3s_release_version']) }} \
           INSTALL_K3S_CHANNEL={{ K3S_CHANNEL }} \
           INSTALL_K3S_SKIP_DOWNLOAD=false \
           K3S_TOKEN={{ hostvars['localhost']['k3s_master_token'] }} \
@@ -215,6 +220,10 @@
       delegate_to: "{{ groups['master'][0] }}"
       changed_when: false
       when: "'ai' in group_names"
+
+  post_tasks:
+    - include_tasks: tasks/upgrade-verified.yaml
+      when: K3S_VERSION is defined
 
   handlers:
     - name: Restart k3s

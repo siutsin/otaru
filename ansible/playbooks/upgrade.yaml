@@ -1,2 +1,28 @@
 ---
+- hosts: master
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Require a target version
+      assert:
+        that: K3S_VERSION is defined and K3S_VERSION is match('^v[0-9]+\.[0-9]+\.[0-9]+\+k3s[0-9]+$')
+        fail_msg: "Usage: make upgrade VERSION=v1.37.4+k3s1"
+      run_once: true
+
+    # etcd cannot roll back once every member runs a new minor version.
+    - name: Save an etcd snapshot on each master
+      command: k3s etcd-snapshot save --name pre-upgrade
+      throttle: 1
+
 - import_playbook: k3s/002-nodes.yaml
+  vars:
+    K3S_HOSTS: master
+    K3S_SERIAL: 1
+    K3S_ORDER: reverse_sorted
+
+- import_playbook: k3s/002-nodes.yaml
+  vars:
+    K3S_HOSTS: worker
+    K3S_SERIAL: 1
+    K3S_ORDER: reverse_sorted

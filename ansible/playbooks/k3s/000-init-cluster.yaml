@@ -56,6 +56,7 @@
           --disable metrics-server \
           --disable servicelb \
           --disable traefik \
+          --disable gateway-api-crd \
           --disable-network-policy \
           --flannel-backend=wireguard-native \
           --secrets-encryption \
