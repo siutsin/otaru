@@ -49,12 +49,13 @@ argo-cd:
         memory: 153Mi
         ephemeral-storage: 128Mi
     redisResources: &redisResources
+      # OOMKill exit 137 at 100Mi limit. Limit 100Mi to 128Mi.
       requests:
         cpu: 50m
         memory: 67Mi
         ephemeral-storage: 64Mi
       limits:
-        memory: 100Mi
+        memory: 128Mi
         ephemeral-storage: 64Mi
     readinessProbe: &readinessProbe
       initialDelaySeconds: 10
