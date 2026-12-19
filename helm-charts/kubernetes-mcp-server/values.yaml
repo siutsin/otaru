@@ -84,6 +84,11 @@ kubernetes-mcp-server:
           - apiGroups: ["storage.k8s.io"]
             resources: ["volumeattachments"]
             verbs: ["delete"]
+          # Force-sync annotation after a credential rotation, so the
+          # new secret lands at once instead of at the refresh interval.
+          - apiGroups: ["external-secrets.io"]
+            resources: ["externalsecrets"]
+            verbs: ["patch"]
     extraClusterRoleBindings:
       - name: agent
         roleRef:
