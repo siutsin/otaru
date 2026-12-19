@@ -8,10 +8,18 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: {{ .Values.name }}-internal
-  # No JWT and no app API key: OpenAI clients present neither today. The
-  # source list is the rule, the server VLAN and the tailnet range.
-  # Tailnet clients arrive through the connector pods and present a
-  # pod IP, so this list denies them until a token path exists.
+  # LAN clients pass by source, including OpenAI clients whose bearer
+  # value is not a JWT. Tailnet machine clients pass by token.
+  # failOpen: a missing or invalid token still faces the CIDR rule.
+  # Tailnet clients present a connector pod IP, so they pass by token.
+  jwt:
+    failOpen: true
+    providers:
+      - name: hydra
+        issuer: https://auth.siutsin.com/
+        remoteJWKS:
+          cacheDuration: 300s
+          uri: https://auth.siutsin.com/.well-known/jwks.json
   authorization:
     defaultAction: Deny
     rules:
@@ -21,3 +29,15 @@ spec:
           clientCIDRs:
             - 192.168.10.0/24
             - 100.64.0.0/10
+      - name: allow-muse-jwt
+        action: Allow
+        principal:
+          jwt:
+            provider: hydra
+            scopes:
+              - mcp
+            claims:
+              - name: sub
+                valueType: String
+                values:
+                  - muse

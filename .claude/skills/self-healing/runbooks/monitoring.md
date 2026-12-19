@@ -1,7 +1,10 @@
 # Monitoring
 
 Prometheus is reachable from the remote runner through the tunnel proxy
-(the same proxy `mcp-cli` uses) — no auth required. Verified 2026-09-21.
+(the same proxy `mcp-cli` uses). The route allows LAN sources by CIDR and
+tailnet machine clients by Hydra bearer token (subject `muse`), because
+tailnet clients present a connector pod IP. `monitoring-checks.py` mints
+the token itself. Verified 2026-09-21, auth added 2026-12-19.
 
 ## Query
 
@@ -16,7 +19,9 @@ series with value 0 (for example `count(up == 0)` with no down targets)
 is ok. Record the category as `partial` when the script exits 1 or any
 check reports `partial`.
 
-Manual query (when you must debug one check):
+Manual query (when you must debug one check). From the tailnet this
+needs an `Authorization: Bearer` header with a muse token; prefer the
+script, which mints one. From the LAN no header is needed.
 
 ```bash
 P="${HTTPS_PROXY%:*}:3130"

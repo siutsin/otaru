@@ -24,6 +24,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from hydra_token import token_for
+
 CHECKS = [
     ("targets_down", "count(up == 0)"),
     ("firing_alerts", 'ALERTS{alertstate="firing"}'),
@@ -80,9 +82,11 @@ def tunnel_proxy(url):
     return re.sub(r":\d+$", "", https_proxy) + ":" + TUNNEL_PORT
 
 
-def fetch(base_url, query, timeout):
+def fetch(base_url, query, timeout, token=None):
     params = urllib.parse.urlencode({"query": query})
     req = urllib.request.Request(base_url + "/api/v1/query?" + params)
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
     proxy = tunnel_proxy(base_url)
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({"https": proxy} if proxy else {})
@@ -98,10 +102,10 @@ def is_finding(result):
     return any(float(s["value"][1]) != 0 for s in result)
 
 
-def check_one(base_url, name, query):
+def check_one(base_url, name, query, token=None):
     for attempt in range(ATTEMPTS):
         try:
-            result = fetch(base_url, query, timeout=QUERY_TIMEOUT_S)
+            result = fetch(base_url, query, QUERY_TIMEOUT_S, token)
         except Exception:  # noqa: BLE001 - transport blip, retry per runbook
             if attempt < ATTEMPTS - 1:
                 time.sleep(RETRY_SLEEP_S)
@@ -123,6 +127,8 @@ def self_test():
     assert (
         is_finding([{"metric": {"alertname": "X"}, "value": [1, "1"]}]) is True
     )
+    # Local URLs need no token, so tests never mint or hit the network.
+    assert token_for("http://127.0.0.1:8080") is None
     print("self-test ok")
 
 
@@ -136,7 +142,12 @@ def main():
         return 0
     base_url = prometheus_url(repo_root(), args.prometheus_url)
     try:
-        fetch(base_url, "count(up)", timeout=PROBE_TIMEOUT_S)
+        token = token_for(base_url)
+    except Exception as e:  # noqa: BLE001 - reported, not raised
+        print("AUTH_DOWN: %s" % e, file=sys.stderr)
+        return 1
+    try:
+        fetch(base_url, "count(up)", PROBE_TIMEOUT_S, token)
     except Exception as e:  # noqa: BLE001 - reported, not raised
         print("TRANSPORT_DOWN: %s" % e, file=sys.stderr)
         return 1
@@ -144,7 +155,9 @@ def main():
         max_workers=len(CHECKS)
     ) as executor:
         checks = list(
-            executor.map(lambda c: check_one(base_url, c[0], c[1]), CHECKS)
+            executor.map(
+                lambda c: check_one(base_url, c[0], c[1], token), CHECKS
+            )
         )
     print(json.dumps({"transport": "ok", "checks": checks}, indent=1))
     return 0

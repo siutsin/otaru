@@ -30,9 +30,9 @@ spec:
       expression: >-
         !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
-    # A CIDR allowlist may stand in for JWT only with these exact ranges,
-    # the server VLAN and the tailnet range. Wider or other ranges do not
-    # count, so a route cannot pass with a tokenless public allowlist.
+    # A CIDR allow rule may stand in for JWT only with these exact ranges,
+    # the server VLAN and the tailnet range. Wider ranges fail even beside
+    # a JWT rule, so they cannot bypass it.
     - name: allowedClientCIDRs
       expression: "['192.168.10.0/24', '100.64.0.0/10']"
     - name: securityPolicyCount
@@ -42,22 +42,27 @@ spec:
         t.?group.orValue('') == 'gateway.networking.k8s.io' && t.?kind.orValue('') == 'HTTPRoute' &&
         t.?name.orValue('') == object.metadata.name) &&
         p.spec.?authorization.?defaultAction.orValue('') == 'Deny' &&
-        (p.spec.?jwt.?providers.orValue([]).size() > 0 ||
-        (p.spec.?authorization.?rules.orValue([]).size() > 0 &&
+        p.spec.?authorization.?rules.orValue([]).exists(r,
+        r.?action.orValue('') == 'Allow') &&
         p.spec.authorization.rules.all(r,
         r.?action.orValue('') in ['Allow', 'Deny'] &&
         (r.action != 'Allow' ||
-        (r.?principal.?clientCIDRs.orValue([]).size() > 0 &&
-        r.principal.clientCIDRs.all(c, c in variables.allowedClientCIDRs)))) &&
-        p.spec.authorization.rules.exists(r, r.?action.orValue('') == 'Allow')))).size()
+        (r.?principal.?clientCIDRs.orValue([]).all(c,
+        c in variables.allowedClientCIDRs) &&
+        (r.?principal.?jwt.orValue({}).size() > 0 ||
+        r.?principal.?clientCIDRs.orValue([]).size() > 0)))) &&
+        (!p.spec.authorization.rules.exists(r,
+        r.?action.orValue('') == 'Allow' &&
+        r.?principal.?jwt.orValue({}).size() > 0) ||
+        p.spec.?jwt.?providers.orValue([]).size() > 0)).size()
   validations:
     - expression: variables.securityPolicyCount > 0
       message: >-
         HTTPRoutes must have a SecurityPolicy in the same namespace with
         targetRefs pointing at that HTTPRoute, authorization.defaultAction
-        Deny, and either at least one jwt.providers entry or Allow rules
-        whose clientCIDRs are only 192.168.10.0/24 and 100.64.0.0/10.
-        Envoy Gateway can resolve backends to pod IPs and bypass Service waypoints, so mesh
+        Deny, and Allow rules that each use a JWT principal or only the
+        clientCIDRs 192.168.10.0/24 and 100.64.0.0/10. Envoy Gateway can
+        resolve backends to pod IPs and bypass Service waypoints, so mesh
         AuthorizationPolicy alone is not enough. Every exception must be an
         explicit, GitOps-managed PolicyException.
 {{- end }}
