@@ -1,0 +1,55 @@
+# Replaces the subchart role, which grants every verb on every resource.
+# A Cleaner for a new kind needs its verbs added here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k8s-cleaner-controller-role
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["list", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets"]
+    verbs: ["list", "update"]
+  # Read through a cluster-wide cache: without list and watch on both, every
+  # reconcile blocks.
+  - apiGroups: [""]
+    resources: ["namespaces", "configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["", "events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+  - apiGroups: ["apps.projectsveltos.io"]
+    resources: ["cleaners"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["apps.projectsveltos.io"]
+    resources: ["cleaners/finalizers"]
+    verbs: ["update"]
+  - apiGroups: ["apps.projectsveltos.io"]
+    resources: ["cleaners/status"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: ["apps.projectsveltos.io"]
+    resources: ["reports"]
+    verbs: ["get", "list", "watch", "create", "update", "delete"]
+  - apiGroups: ["authentication.k8s.io"]
+    resources: ["tokenreviews"]
+    verbs: ["create"]
+  - apiGroups: ["authorization.k8s.io"]
+    resources: ["subjectaccessreviews"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: k8s-cleaner-controller-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k8s-cleaner-controller-role
+subjects:
+  - kind: ServiceAccount
+    name: k8s-cleaner
+    namespace: {{ .Values.namespace }}

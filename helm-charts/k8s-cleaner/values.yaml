@@ -32,10 +32,16 @@ kyvernoHookJobs:
   namespace: kyverno
 
 k8s-cleaner:
+  # templates/rbac.yaml holds the narrower role.
+  rbac:
+    create: false
   # The policy needs an explicit UID. 65532 is the image's non-root user.
   podSecurityContext:
     runAsUser: 65532
   controller:
+    args:
+      # Telemetry needs node read access, which the role does not grant.
+      disable-telemetry: true
     # Read-only root. No volumeMounts and no local state in evidence.
     securityContext:
       readOnlyRootFilesystem: true
