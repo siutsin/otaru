@@ -104,17 +104,28 @@ serves a DoH endpoint over the internal HTTPS ingress path. Plain DNS on
 The `gateway-vip` connector is the tailnet exit node. It advertises only the
 JetKVM, API VIP, gateway VIP, and six node addresses as `/32` routes. The
 policy approves the routes and the exit node automatically. OpenTofu manages
-the tailnet policy file, DNS, and device tags, key expiry and authorisation from `infrastructure/cloud/tailscale`. The policy file
-is `policy.hujson` in that directory. Edit it there, not in the admin console,
-and review the plan before applying. The device list (node IDs and hostnames)
-comes from the private `tfconfig`. See [Secrets](secrets.md).
+the tailnet policy file, DNS, and device tags, routes, key expiry and
+authorisation from `infrastructure/cloud/tailscale`. The policy file is
+`policy.hujson` in that directory. Edit it there, not in the admin console, and
+review the plan before applying. The device list (node IDs, hostnames and
+routes) comes from the private `tfconfig`. See [Secrets](secrets.md).
+
+To add an address, such as a new node:
+
+1. Add its `/32` to both gateway devices in `tfconfig`, and its grants to
+  `policy.hujson`. Apply the unit.
+2. Add the `/32` to `advertiseRoutes` in `helm-charts/tailscale-operator`.
+
+Keep `tfconfig` and `advertiseRoutes` the same. An apply disables any route that
+`tfconfig` omits.
 
 Keep the allow-all grant commented out. `autogroup:internet` covers public
 addresses. Each advertised address needs its own grant.
 
 User devices in `autogroup:member` can use the exit node. They can use TCP
-`443` on the API VIP `192.168.10.50/32`. They can also use these ports on the
-gateway VIP `192.168.10.51/32`:
+`443` on the API VIP `192.168.10.50/32`, TCP `22` and `1024` on the nodes, and
+TCP `80`, TCP `443` and all UDP ports on the JetKVM `192.168.10.41/32`. They
+can also use these ports on the gateway VIP `192.168.10.51/32`:
 
 - `443` for HTTPS
 - `53` for DNS on TCP and UDP
