@@ -3,6 +3,9 @@
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
+  annotations:
+    # Policy must exist before Kyverno checks the route.
+    argocd.argoproj.io/sync-wave: "-1"
   name: {{ $.Values.name }}-{{ $k }}-internal-client-cidrs
   namespace: {{ $.Values.namespace }}
 spec:
@@ -29,6 +32,9 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
+  annotations:
+    # Policy must exist before Kyverno checks the route.
+    argocd.argoproj.io/sync-wave: "-1"
   name: {{ $.Values.name }}-{{ $k }}-internal-jwt
   namespace: {{ $.Values.namespace }}
 spec:

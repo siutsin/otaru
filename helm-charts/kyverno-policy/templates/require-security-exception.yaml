@@ -17,9 +17,11 @@ spec:
         (object.metadata.namespace == 'home-assistant' && object.metadata.name == 'home-assistant-internal') ||
         (object.metadata.namespace == 'httpbin' && object.metadata.name == 'httpbin-public') ||
         (object.metadata.namespace == 'hydra' && object.metadata.name == 'hydra-internal') ||
+        (object.metadata.namespace == 'inference' && object.metadata.name in ['inference-internal', 'inference-internal-jwt']) ||
         (object.metadata.namespace == 'jellyfin' && object.metadata.name == 'jellyfin-internal') ||
         (object.metadata.namespace == 'jung2bot' && object.metadata.name == 'jung2bot-public') ||
         (object.metadata.namespace == 'jung2bot-dev' && object.metadata.name == 'jung2bot-public') ||
-        (object.metadata.namespace == 'monitoring' && object.metadata.name == 'monitoring-grafana-internal') ||
+        (object.metadata.namespace == 'monitoring' && object.metadata.name in ['monitoring-grafana-internal', 'monitoring-loki-internal', 'monitoring-loki-internal-jwt',
+        'monitoring-prometheus-internal', 'monitoring-prometheus-internal-jwt']) ||
         (object.metadata.namespace == 'teslamate' && object.metadata.name in ['teslamate-grafana-internal', 'teslamate-internal']) ||
         (object.metadata.namespace == 'zot' && object.metadata.name == 'zot-internal')
