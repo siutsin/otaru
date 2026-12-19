@@ -129,6 +129,15 @@ clusters:
     namespace: hydra
     affinity:
       podAntiAffinityType: required
+      # ai-00 is unstable. Keep this single instance off it.
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: NotIn
+                  values:
+                    - ai-00
     # 2026-07-27: the replica stayed Pending (required anti-affinity, no node
     # with enough memory). One instance; 3-hourly backups and WAL archiving
     # give PITR. Restore 2/1/1 after reserving at least 1Gi on another node.
