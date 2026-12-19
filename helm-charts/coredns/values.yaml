@@ -5,7 +5,7 @@ deployment:
   replicas: 3
   image:
     repository: dhi.io/coredns
-    tag: "1.15.0@sha256:1ea888d3057cdbbc9a4995b12f6959cfa1aac37718344584079cfd2207033032"
+    tag: "1.15.0@sha256:ecce074e9a1b15e184e2f306e5a9ff5cedd09d50659ba5af65a438e2a8ddce94"
   resources:
     # 30d spike ~54Mi reached 93% of the old 58Mi limit; limit = ceil(spike*1.2).
     requests:
