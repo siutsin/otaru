@@ -4,6 +4,17 @@ metadata:
   name: default
   namespace: {{ .Values.namespace }}
 spec:
+  sourceRepos:
+    - https://github.com/siutsin/*
+    - https://cloudnative-pg.io/charts/
+  sourceNamespaces:
+    - argocd
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
   orphanedResources:
     warn: true
     ignore:
