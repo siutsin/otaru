@@ -1,8 +1,8 @@
 {{- if .Values.requireRunAsNonRootPolicy.enabled }}
 # Every container needs runAsNonRoot and an explicit non-zero runAsUser,
 # with the pod securityContext as fallback since some charts set them there.
-# CREATE only: pod security fields are immutable, so checking UPDATE would
-# deny routine patches to running pods. Background scans still report them.
+# Bare pods are checked on CREATE only, plus ephemeral-container UPDATEs:
+# pod security fields are otherwise immutable. Background scans still report.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -31,11 +31,21 @@ spec:
           - v1
         operations:
           - CREATE
+          - UPDATE
         resources:
           - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
     - name: allContainers
-      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
   validations:
     - expression: >-
         variables.allContainers.all(c,
