@@ -27,7 +27,7 @@ spec:
           name: {{ $v.service.name }}
           port: {{ $v.service.port }}
           weight: 1
-{{- if has $k (list "prometheus" "loki") }}
+{{- if has $k (list "prometheus" "loki" "grafana") }}
 ---
 # JWT-shaped Authorization takes this route and its token policy.
 # Header matches outrank the plain route above for the same path.

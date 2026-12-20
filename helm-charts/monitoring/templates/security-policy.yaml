@@ -1,4 +1,4 @@
-{{- range $k := list "prometheus" "loki" }}
+{{- range $k := list "prometheus" "loki" "grafana" }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
