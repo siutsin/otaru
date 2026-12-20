@@ -372,8 +372,9 @@ spec:
   evaluation:
     admission:
       enabled: true
+    # No background scan: it would need cluster-wide PV reads.
     background:
-      enabled: true
+      enabled: false
   matchConstraints:
     resourceRules:
       - apiGroups:
