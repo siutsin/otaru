@@ -40,12 +40,32 @@
       ],
       datasourceTemplate: 'helm',
     },
+    {
+      // Digest-pinned images written inline in templates and values.
+      customType: 'regex',
+      managerFilePatterns: [
+        '/^helm-charts/jung2bot/templates/cron-job\\.yaml$/',
+        '/^helm-charts/teslamate/values\\.yaml$/',
+        '/^helm-charts/cloudnative-pg-clusters/templates/test\\.yaml$/',
+      ],
+      matchStrings: [
+        "(?<depName>curlimages/curl|postgres):(?<currentValue>[^@\\s\"']+)@(?<currentDigest>sha256:[a-f0-9]+)",
+      ],
+      datasourceTemplate: 'docker',
+    },
   ],
   packageRules: [
     {
       // A CloudNativePG operator upgrade restarts the databases.
       matchManagers: ['custom.regex'],
       automerge: false,
+    },
+    {
+      matchManagers: ['custom.regex'],
+      matchPackageNames: ['curlimages/curl', 'postgres'],
+      automerge: true,
+      minimumReleaseAge: '1 day',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
       // CI actions and tools run with write tokens. A human merges those.

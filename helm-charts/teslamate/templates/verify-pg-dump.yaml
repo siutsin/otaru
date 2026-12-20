@@ -21,7 +21,7 @@ spec:
           shareProcessNamespace: true
           containers:
             - name: verify-pg-dump
-              image: postgres:{{ .Values.backup.database.postgresVersion }}-alpine
+              image: {{ .Values.backup.database.postgresImage }}
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
@@ -147,7 +147,7 @@ spec:
               resources: {{ toYaml .Values.backup.resources | nindent 16 }}
 
             - name: postgres-sidecar
-              image: postgres:{{ .Values.backup.database.postgresVersion }}-alpine
+              image: {{ .Values.backup.database.postgresImage }}
               # The stock postgres entrypoint chowns its data dir as root, then
               # setuids to postgres. Without these capabilities it failed and the
               # Job hit BackoffLimitExceeded (2026-08-25). The client container
