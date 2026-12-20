@@ -30,7 +30,23 @@
       password: '{{ secrets.DOCKERHUB_TOKEN }}',
     },
   ],
+  customManagers: [
+    {
+      // Charts that Argo CD installs directly have no Chart.yaml.
+      customType: 'regex',
+      managerFilePatterns: ['/^argocd/manifest\\.jsonnet$/'],
+      matchStrings: [
+        "name: '(?<depName>[^']+)',\\s+namespace: '[^']+',\\s+source: \\{\\s+repoURL: '(?<registryUrl>[^']+)',\\s+chart: s\\.name,\\s+targetRevision: '(?<currentValue>[^']+)'",
+      ],
+      datasourceTemplate: 'helm',
+    },
+  ],
   packageRules: [
+    {
+      // A CloudNativePG operator upgrade restarts the databases.
+      matchManagers: ['custom.regex'],
+      automerge: false,
+    },
     {
       // CI actions and tools run with write tokens. A human merges those.
       matchManagers: ['github-actions', 'mise'],
