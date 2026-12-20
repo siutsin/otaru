@@ -119,3 +119,6 @@ hostFieldsAuditPolicy:
 
 baselinePolicies:
   enabled: true
+
+resourceBoundsAuditPolicy:
+  enabled: true
