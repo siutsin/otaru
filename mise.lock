@@ -786,21 +786,21 @@ url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912765"
 provenance = "cosign"
 
 [[tools."aqua:opentofu/opentofu"]]
-version = "1.13.11"
+version = "1.13.12"
 backend = "aqua:opentofu/opentofu"
-specifiers = ["1.13.11"]
+specifiers = ["1.13.12"]
 
 [tools."aqua:opentofu/opentofu"."platforms.linux-x64"]
-checksum = "sha256:a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44"
+checksum = "sha256:febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7"
 checksum_source = "mise-versions"
-url = "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/813176762"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/896042155"
 
 [tools."aqua:opentofu/opentofu"."platforms.macos-arm64"]
-checksum = "sha256:c8ee182ccaef2385133724d5267143aa209908f959abfa90be327348f21d9c4e"
+checksum = "sha256:12f61c1179823f2026f62c98c47bbb1a877e6a0b31a895adb864ede393dab655"
 checksum_source = "mise-versions"
-url = "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/813176181"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/896041375"
 
 [[tools."aqua:yonahd/kor"]]
 version = "v0.7.2"
