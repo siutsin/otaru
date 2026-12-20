@@ -33,8 +33,13 @@ spec:
     # A CIDR allow rule may stand in for JWT only with these exact ranges:
     # tailnet, main LAN, Client and server VLANs. Guest and IoT stay out.
     # Wider ranges fail even beside a JWT rule, so they cannot bypass it.
+    # The two exact-path health routes also allow the pod range for probes.
     - name: allowedClientCIDRs
-      expression: "['100.64.0.0/10', '192.168.1.0/24', '192.168.4.0/24', '192.168.10.0/24']"
+      expression: >-
+        ((object.metadata.namespace == 'argocd' && object.metadata.name == 'argocd-internal-healthz') ||
+        (object.metadata.namespace == 'monitoring' && object.metadata.name == 'monitoring-grafana-internal-health'))
+        ? ['10.42.0.0/16', '100.64.0.0/10', '192.168.1.0/24', '192.168.4.0/24', '192.168.10.0/24']
+        : ['100.64.0.0/10', '192.168.1.0/24', '192.168.4.0/24', '192.168.10.0/24']
     - name: securityPolicyCount
       expression: >-
         dyn(resource.List('gateway.envoyproxy.io/v1alpha1', 'securitypolicies', object.metadata.namespace).items).filter(p,
