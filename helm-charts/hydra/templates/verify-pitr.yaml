@@ -18,33 +18,50 @@ rules:
       - create
       - delete
       - get
-      - list
-      - watch
   - apiGroups:
       - postgresql.cnpg.io
     resources:
       - backups
     verbs:
-      - get
       - list
-      - watch
   - apiGroups:
       - ""
     resources:
       - pods
-      - persistentvolumeclaims
-      - secrets
     verbs:
-      - delete
       - get
       - list
-      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods/log
+    verbs:
+      - get
   - apiGroups:
       - ""
     resources:
       - pods/exec
     verbs:
       - create
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+    verbs:
+      - delete
+      - list
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - delete
+  - apiGroups:
+      - batch
+    resources:
+      - jobs
+    verbs:
+      - get
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -122,7 +139,6 @@ spec:
                     done
 
                     kubectl delete pvc -n "${VERIFY_NAMESPACE}" -l cnpg.io/cluster="${VERIFY_CLUSTER}" --ignore-not-found=true || true
-                    kubectl delete secret -n "${VERIFY_NAMESPACE}" -l cnpg.io/cluster="${VERIFY_CLUSTER}" --ignore-not-found=true || true
                     kubectl delete secret -n "${VERIFY_NAMESPACE}" \
                       "${VERIFY_CLUSTER}-app" \
                       "${VERIFY_CLUSTER}-ca" \
