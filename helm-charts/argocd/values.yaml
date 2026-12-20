@@ -146,6 +146,7 @@ argo-cd:
     livenessProbe: *livenessProbe
     pdb: *haPdb
   applicationSet:
+    replicas: 0
     metrics:
       enabled: true
     resources: *applicationsetControllerResources
