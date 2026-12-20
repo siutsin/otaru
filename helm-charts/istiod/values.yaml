@@ -20,7 +20,6 @@ istiod:
   pilot:
     env:
       ENABLE_INGRESS_WAYPOINT_ROUTING: "true"
-      PILOT_ENABLE_GATEWAY_API_DEPLOYMENT_CONTROLLER: "false"
     resources:
       # 30d Prometheus baseline sizing. Peak ~182Mi working set (2026-07-05).
       requests:
