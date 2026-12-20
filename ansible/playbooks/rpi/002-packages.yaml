@@ -58,6 +58,7 @@
           # copied from .oh-my-zsh/plugins/kubectl/kubectl.plugin.zsh
 
           # This command is used a LOT both below and in daily life
+          alias kubectl='sudo k3s kubectl'
           alias k=kubectl
 
           # Execute a kubectl command against all namespaces

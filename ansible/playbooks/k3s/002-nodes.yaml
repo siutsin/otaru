@@ -111,7 +111,7 @@
           --secrets-encryption \
           --tls-san {{ LB_API_SERVER_IP }} \
           --tls-san {{ ansible_host }} \
-          --write-kubeconfig-mode=644 \
+          --write-kubeconfig-mode=600 \
           --kube-apiserver-arg \
           --anonymous-auth=true \
           --kube-apiserver-arg \
@@ -162,11 +162,12 @@
         - san_check.rc != 0
       notify: Restart k3s
 
-    - name: Change ownership of k3s.yaml to pi:pi
+    - name: Keep k3s.yaml root-only
       file:
         path: /etc/rancher/k3s/k3s.yaml
-        owner: pi
-        group: pi
+        owner: root
+        group: root
+        mode: '0600'
         state: file
       retries: 5
       delay: 10
