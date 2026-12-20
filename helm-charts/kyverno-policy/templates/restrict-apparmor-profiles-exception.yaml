@@ -1,0 +1,20 @@
+{{- if .Values.baselinePolicies.enabled }}
+# The Falco chart sets no AppArmor profile. Apiserver defaulting keys off
+# the mutated Unconfined seccomp profile and fills AppArmor Unconfined on
+# the main container, so the DaemonSet cannot recreate a pod without this.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: falco-apparmor-profile
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: restrict-apparmor-profiles
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: falco-namespace
+      expression: object.metadata.namespace == 'falco'
+    - name: falco-label
+      expression: >-
+        object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') == 'falco'
+{{- end }}
