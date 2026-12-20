@@ -118,6 +118,7 @@ file with its count, so the full set is reviewed in one place.
 | `require-image-tag-exception.yaml`             | `require-image-tag`, `disallow-latest-image-tag` | 1     | standing: platform namespaces are not fully owned here      |
 | `require-pod-disruption-budget-exception.yaml` | `require-pod-disruption-budget`                  | 1     | standing: generated workloads cannot take a PDB             |
 | `require-security-exception.yaml`              | `require-security-policy`                        | 1     | temporary: remove each route when it gains a SecurityPolicy |
+| `restrict-apparmor-profiles-exception.yaml`    | `restrict-apparmor-profiles`                     | 1     | temporary: remove when Falco runs RuntimeDefault AppArmor   |
 
 Temporary entries among the per-field exceptions:
 
@@ -166,6 +167,11 @@ kubelet default.
 
 Every other per-field exception is standing: the workload needs root, a
 writable root filesystem or an Unconfined profile for its function.
+`falco-apparmor-profile` is temporary: the Falco chart sets no AppArmor
+profile, and apiserver defaulting keys off the mutated Unconfined seccomp
+profile and fills AppArmor Unconfined, which the baseline Deny policy then
+blocks on pod recreation. Remove it when Falco sets RuntimeDefault AppArmor
+and a trial shows detection still works.
 
 Falco rule exceptions live in `helm-charts/falco/values.yaml` under
 `rules-exceptions.yaml`, each with a comment that names the benign event.
