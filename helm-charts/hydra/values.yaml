@@ -52,8 +52,8 @@ backup:
     clusterName: hydra-20260726-0001
     name: hydra
     owner: app
-    imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:13f5dc1b42c5d96233724be976740df031136ca013f98a56a2877a62b362b453
-    serverName: hydra-20260726-0001-pg18
+    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:03e8e8594880bd73b261e6caa9da385adda269b61f1ca9dd94f53e4d1b03c57e
+    serverName: hydra-20260726-0001-pg19
 
 clientController:
   enabled: true

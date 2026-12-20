@@ -144,13 +144,15 @@ clusters:
     instances: 1
     minSyncReplicas: 0
     maxSyncReplicas: 0
+    # 2026-12-20: PG 19, rehearsed on restored data. New serverName keeps the 18 archive intact.
+    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:03e8e8594880bd73b261e6caa9da385adda269b61f1ca9dd94f53e4d1b03c57e
     plugins:
       - enabled: true
         isWALArchiver: false
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: b2-backup
-          serverName: hydra-20260726-0001-pg18
+          serverName: hydra-20260726-0001-pg19
     # 2026-09-23: retro sizing from 30d usage (p50 request, spike limit);
     # keep vacuum headroom.
     resources:
