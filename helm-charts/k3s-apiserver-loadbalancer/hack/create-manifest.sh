@@ -6,7 +6,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 CRD_PATH="$SCRIPT_DIR/../templates"
 
-LATEST_TAG=$(curl -sL "https://api.github.com/repos/siutsin/k3s-apiserver-loadbalancer/releases/latest" | jq -r '.tag_name')
+RELEASE_JSON=$(curl -sfL "https://api.github.com/repos/siutsin/k3s-apiserver-loadbalancer/releases/latest")
+LATEST_TAG=$(echo "${RELEASE_JSON}" | jq -r '.tag_name')
+PUBLISHED_AT=$(echo "${RELEASE_JSON}" | jq -r '.published_at')
+ASSET_DIGEST=$(echo "${RELEASE_JSON}" | jq -r '.assets[] | select(.name == "install.yaml") | .digest // empty')
 export LATEST_TAG
 
 if [ -z "${LATEST_TAG}" ] || [ "${LATEST_TAG}" = "null" ]; then
@@ -14,15 +17,32 @@ if [ -z "${LATEST_TAG}" ] || [ "${LATEST_TAG}" = "null" ]; then
   exit 1
 fi
 
+# Same 3 day wait Renovate applies to routine updates. A compromised release
+# gets 3 days to be noticed before it can auto-merge manifests and RBAC.
+PUBLISHED_EPOCH=$(date -d "${PUBLISHED_AT}" +%s)
+if [ "$(( $(date +%s) - PUBLISHED_EPOCH ))" -lt 259200 ]; then
+  echo "Release ${LATEST_TAG} is under 3 days old; skipping"
+  exit 0
+fi
+
 echo "Using latest release: ${LATEST_TAG}"
 
 MANIFEST_URL="https://github.com/siutsin/k3s-apiserver-loadbalancer/releases/download/${LATEST_TAG}/install.yaml"
+MANIFEST_FILE=$(mktemp)
+trap 'rm -f "${MANIFEST_FILE}"' EXIT
+curl -sfL "${MANIFEST_URL}" -o "${MANIFEST_FILE}"
+
+# Fail closed: no digest in the release, or a mismatch, stops the update.
+if [ -z "${ASSET_DIGEST}" ] || [ "sha256:$(sha256sum "${MANIFEST_FILE}" | cut -d' ' -f1)" != "${ASSET_DIGEST}" ]; then
+  echo "Error: install.yaml digest does not match the release asset digest" >&2
+  exit 1
+fi
 
 pushd "${CRD_PATH}" >/dev/null
 
 # Split filenames come from kind/name, so drop docs without both: a stray
 # doc otherwise becomes templates/-.yaml and breaks helm lint.
-yaml_content=$(curl -sL --fail "${MANIFEST_URL}" | yq e 'select(.kind != null and .metadata.name != null)')
+yaml_content=$(yq e 'select(.kind != null and .metadata.name != null)' "${MANIFEST_FILE}")
 echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.", "-")) + ".yaml" | downcase'
 
 popd >/dev/null
@@ -61,6 +81,27 @@ if [[ -f "${SERVICE_FILE}" ]]; then
   yq -i '
     .metadata.labels."app.kubernetes.io/version" = strenv(LATEST_TAG)
   ' "${SERVICE_FILE}"
+fi
+
+# Pin the manager image by index digest, so a re-pushed tag cannot change
+# what runs after this manifest merges.
+if [[ -f "${DEPLOYMENT_FILE}" ]]; then
+  IMAGE=$(yq -r '.spec.template.spec.containers[] | select(.name == "manager") | .image' "${DEPLOYMENT_FILE}")
+  if [[ "${IMAGE}" != *"@sha256:"* ]]; then
+    IMAGE_REPO="${IMAGE%:*}"
+    IMAGE_TAG="${IMAGE##*:}"
+    GHCR_TOKEN=$(curl -sf "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE_REPO#ghcr.io/}:pull" | jq -r '.token')
+    IMAGE_DIGEST=$(curl -sfI -H "Authorization: Bearer ${GHCR_TOKEN}" \
+      -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json" \
+      "https://ghcr.io/v2/${IMAGE_REPO#ghcr.io/}/manifests/${IMAGE_TAG}" | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}')
+    if [ -z "${IMAGE_DIGEST}" ]; then
+      echo "Error: could not resolve digest for ${IMAGE}" >&2
+      exit 1
+    fi
+    IMAGE="${IMAGE}@${IMAGE_DIGEST}" yq -i \
+      '(.spec.template.spec.containers[] | select(.name == "manager").image) = strenv(IMAGE)' \
+      "${DEPLOYMENT_FILE}"
+  fi
 fi
 
 echo "Created k3s-apiserver-loadbalancer manifest"

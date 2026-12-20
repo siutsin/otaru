@@ -75,8 +75,9 @@ jobs:
             exit 1
           fi
 
-          # Tag after the last colon, e.g. "v1.2.3"
-          NEW_VERSION="${IMAGE##*:}"
+          # Tag after the last colon, digest stripped, e.g. "v1.2.3"
+          NEW_VERSION="${IMAGE%@sha256:*}"
+          NEW_VERSION="${NEW_VERSION##*:}"
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
 
       - name: Generate App Token
