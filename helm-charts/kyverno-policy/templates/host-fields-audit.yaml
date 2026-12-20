@@ -1,0 +1,77 @@
+{{- if .Values.hostFieldsAuditPolicy.enabled }}
+# Audit first: host namespaces, hostPath, host ports, privileged containers,
+# capability adds and sysctls had no policy at all. Reports name the current
+# violators; exceptions get written from that list before this flips to Deny.
+# Background on, so existing pods report without waiting for a rollout.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-host-fields
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        !object.spec.?hostNetwork.orValue(false) &&
+        !object.spec.?hostPID.orValue(false) &&
+        !object.spec.?hostIPC.orValue(false) &&
+        !object.spec.?shareProcessNamespace.orValue(false)
+      message: Pods must not use hostNetwork, hostPID, hostIPC or shareProcessNamespace.
+    - expression: >-
+        !object.spec.?volumes.orValue([]).exists(v, has(v.hostPath))
+      message: Pods must not use hostPath volumes.
+    - expression: >-
+        variables.allContainers.all(c,
+        !c.?ports.orValue([]).exists(p, p.?hostPort.orValue(0) != 0))
+      message: Containers must not set hostPort.
+    - expression: >-
+        variables.allContainers.all(c,
+        !c.?securityContext.?privileged.orValue(false))
+      message: Containers must not be privileged.
+    - expression: >-
+        variables.allContainers.all(c,
+        c.?securityContext.?capabilities.?add.orValue([]).all(a, a == 'NET_BIND_SERVICE'))
+      message: Containers must not add capabilities beyond NET_BIND_SERVICE.
+    - expression: >-
+        object.spec.?securityContext.?sysctls.orValue([]).size() == 0
+      message: Pods must not set sysctls.
+    - expression: >-
+        object.spec.?hostAliases.orValue([]).size() == 0
+      message: Pods must not set hostAliases.
+{{- end }}

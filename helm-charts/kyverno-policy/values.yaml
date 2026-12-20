@@ -110,3 +110,9 @@ seccompMutatingPolicies:
 # workloads are excepted in templates/require-pod-disruption-budget-exception.yaml.
 requirePodDisruptionBudgetPolicy:
   enabled: true
+
+# Audit-first host-field policy: host namespaces, hostPath, hostPort,
+# privileged, capability adds, sysctls. Flip to Deny once reports are clean
+# or excepted.
+hostFieldsAuditPolicy:
+  enabled: true
