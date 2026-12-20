@@ -116,3 +116,6 @@ requirePodDisruptionBudgetPolicy:
 # or excepted.
 hostFieldsAuditPolicy:
   enabled: true
+
+baselinePolicies:
+  enabled: true

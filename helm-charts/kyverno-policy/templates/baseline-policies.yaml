@@ -1,0 +1,395 @@
+{{- if .Values.baselinePolicies.enabled }}
+# Baseline set: six Deny policies with no known violators, four Audit
+        # policies to name violators first. UPDATEs that leave the checked field
+        # unchanged stay exempt, so routine patches are not blocked.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-proc-mount
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c, c.?securityContext.?procMount.orValue('Default') != 'Unmasked')
+      message: Containers must not use procMount Unmasked.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-apparmor-profiles
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        object.spec.?securityContext.?appArmorProfile.?type.orValue('') != 'Unconfined' &&
+        variables.allContainers.all(c, c.?securityContext.?appArmorProfile.?type.orValue('') != 'Unconfined')
+      message: Pods must not use the Unconfined AppArmor profile.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-node-port
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - services
+  matchConditions:
+    - name: unchanged-on-update
+      expression: >-
+        request.operation != 'UPDATE' || oldObject == null || object.spec != oldObject.spec
+  validations:
+    - expression: >-
+        object.spec.?type.orValue('ClusterIP') != 'NodePort'
+      message: Services must not use type NodePort.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-service-external-ips
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - services
+  matchConditions:
+    - name: unchanged-on-update
+      expression: >-
+        request.operation != 'UPDATE' || oldObject == null || object.spec != oldObject.spec
+  validations:
+    - expression: >-
+        object.spec.?externalIPs.orValue([]).size() == 0
+      message: Services must not set externalIPs.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-localhost-services
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - services
+  matchConditions:
+    - name: unchanged-on-update
+      expression: >-
+        request.operation != 'UPDATE' || oldObject == null || object.spec != oldObject.spec
+  validations:
+    - expression: >-
+        !(object.spec.?clusterIP.orValue('') in ['127.0.0.1', '::1']) && object.spec.?externalName.orValue('') != 'localhost'
+      message: Services must not point at localhost.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: deny-secret-service-account-token-type
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - secrets
+  matchConditions:
+    - name: unchanged-on-update
+      expression: >-
+        request.operation != 'UPDATE' || oldObject == null || object.?type.orValue('') != oldObject.?type.orValue('')
+  validations:
+    - expression: >-
+        object.?type.orValue('') != 'kubernetes.io/service-account-token'
+      message: Secrets must not use the service-account-token type.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-disallow-selinux
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        object.spec.?securityContext.?seLinuxOptions.map(x, true).orValue(false) == false &&
+        variables.allContainers.all(c, c.?securityContext.?seLinuxOptions.map(x, true).orValue(false) == false)
+      message: Pods should not set seLinuxOptions.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-disallow-host-probes
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c, c.?livenessProbe.?httpGet.?host.orValue('') in ['', 'localhost', '127.0.0.1', '::1'] &&
+        c.?livenessProbe.?tcpSocket.?host.orValue('') in ['', 'localhost', '127.0.0.1', '::1'] &&
+        c.?readinessProbe.?httpGet.?host.orValue('') in ['', 'localhost', '127.0.0.1', '::1'] &&
+        c.?readinessProbe.?tcpSocket.?host.orValue('') in ['', 'localhost', '127.0.0.1', '::1'] &&
+        c.?startupProbe.?httpGet.?host.orValue('') in ['', 'localhost', '127.0.0.1', '::1'] &&
+        c.?startupProbe.?tcpSocket.?host.orValue('') in ['', 'localhost', '127.0.0.1', '::1'])
+      message: Probe hosts should be empty or localhost.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-check-serviceaccount-secrets
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - serviceaccounts
+  matchConditions:
+    - name: unchanged-on-update
+      expression: >-
+        request.operation != 'UPDATE' || oldObject == null || object.?secrets.orValue([]) != oldObject.?secrets.orValue([])
+  validations:
+    - expression: >-
+        object.?secrets.orValue([]).size() == 0
+      message: ServiceAccounts should not reference legacy token Secrets.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-limit-hostpath-type-pv
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - persistentvolumes
+  matchConditions:
+    - name: unchanged-on-update
+      expression: >-
+        request.operation != 'UPDATE' || oldObject == null || object.spec != oldObject.spec
+  validations:
+    - expression: >-
+        object.spec.?hostPath.map(x, true).orValue(false) == false
+      message: PersistentVolumes should not use hostPath.
+{{- end }}
