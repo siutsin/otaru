@@ -62,7 +62,7 @@
           --secrets-encryption \
           --tls-san {{ LB_API_SERVER_IP }} \
           --tls-san {{ ansible_host }} \
-          --write-kubeconfig-mode=644 \
+          --write-kubeconfig-mode=600 \
           --kube-apiserver-arg \
           --anonymous-auth=true \
           --kube-apiserver-arg \
@@ -89,6 +89,15 @@
       retries: 3
       delay: 10
       until: first_master_setup.rc == 0
+
+    - name: Keep k3s.yaml root-only
+      file:
+        path: /etc/rancher/k3s/k3s.yaml
+        owner: root
+        group: root
+        mode: '0600'
+        state: file
+      when: "'master' in group_names and inventory_hostname == groups['master'][0]"
 
     - name: Read k3s kubeconfig from the first master node
       slurp:
