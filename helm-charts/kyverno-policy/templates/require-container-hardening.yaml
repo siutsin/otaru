@@ -31,9 +31,18 @@ spec:
           - UPDATE
         resources:
           - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
     - name: allContainers
-      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
   validations:
     - expression: >-
         variables.allContainers.all(c,
