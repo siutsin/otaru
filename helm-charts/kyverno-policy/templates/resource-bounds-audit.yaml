@@ -1,0 +1,74 @@
+{{- if .Values.resourceBoundsAuditPolicy.enabled }}
+# Audit first: require-workload-resources checks presence only, so token
+# requests pass. Reports name outliers before any bound flips to Deny.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: audit-resource-bounds
+spec:
+  validationActions:
+    - Audit
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+          - pods/ephemeralcontainers
+  matchConditions:
+    - name: not-pod-update
+      expression: >-
+        !(request.operation == 'UPDATE' && object.kind == 'Pod' &&
+        !(has(request.subResource) && request.subResource == 'ephemeralcontainers'))
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  variables:
+    - name: allContainers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+        !has(c.resources) || !has(c.resources.requests) || !('cpu' in c.resources.requests) ||
+        (quantity(c.resources.requests['cpu']).compareTo(quantity('5m')) >= 0 && quantity(c.resources.requests['cpu']).compareTo(quantity('4')) <= 0))
+      message: CPU requests must be between 5m and 4.
+    - expression: >-
+        variables.allContainers.all(c,
+        !has(c.resources) || !has(c.resources.requests) || !('memory' in c.resources.requests) ||
+        (quantity(c.resources.requests['memory']).compareTo(quantity('8Mi')) >= 0 && quantity(c.resources.requests['memory']).compareTo(quantity('8Gi')) <= 0))
+      message: Memory requests must be between 8Mi and 8Gi.
+    - expression: >-
+        variables.allContainers.all(c,
+        !has(c.resources) || !has(c.resources.limits) || !('memory' in c.resources.limits) ||
+        quantity(c.resources.limits['memory']).compareTo(quantity('16Gi')) <= 0)
+      message: Memory limits must not exceed 16Gi.
+    - expression: >-
+        variables.allContainers.all(c,
+        !has(c.resources) || !has(c.resources.requests) || !('ephemeral-storage' in c.resources.requests) ||
+        (quantity(c.resources.requests['ephemeral-storage']).compareTo(quantity('16Mi')) >= 0 &&
+        quantity(c.resources.requests['ephemeral-storage']).compareTo(quantity('50Gi')) <= 0))
+      message: Ephemeral-storage requests must be between 16Mi and 50Gi.
+    - expression: >-
+        variables.allContainers.all(c,
+        !has(c.resources) || !has(c.resources.limits) || !('ephemeral-storage' in c.resources.limits) ||
+        quantity(c.resources.limits['ephemeral-storage']).compareTo(quantity('50Gi')) <= 0)
+      message: Ephemeral-storage limits must not exceed 50Gi.
+{{- end }}
