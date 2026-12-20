@@ -19,4 +19,5 @@ spec:
         (object.metadata.namespace == 'jellyfin' && object.metadata.name == 'jellyfin-internal') ||
         (object.metadata.namespace == 'jung2bot' && object.metadata.name == 'jung2bot-public') ||
         (object.metadata.namespace == 'jung2bot-dev' && object.metadata.name == 'jung2bot-public') ||
+        (object.metadata.namespace == 'monitoring' && object.metadata.name == 'monitoring-grafana-internal') ||
         (object.metadata.namespace == 'zot' && object.metadata.name == 'zot-internal')
