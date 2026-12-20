@@ -480,6 +480,15 @@ prometheus:
                 title: Cluster node not ready
                 summary: "{{ $labels.node }}"
                 description: "This node has been NotReady for over 5 minutes. Workloads on it may be evicted."
+            # k3s runs the kubelet, so its process start time moves on every k3s restart.
+            - alert: K3sRestarted
+              expr: changes(process_start_time_seconds{job="kubernetes-nodes"}[15m]) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: k3s restarted on node
+                summary: "{{ $labels.instance }}"
+                description: "The k3s service restarted in the last 15 minutes. Ignore this if an upgrade or maintenance was running. Otherwise read the k3s journal on the node for the cause, such as a lost etcd leader lease."
             # 2026-10-26: a node fell to 139Mi before a silent OOM; 512Mi warns while it is reachable.
             - alert: NodeMemoryAvailableLow
               expr: node_memory_MemAvailable_bytes < 512 * 1024 * 1024
