@@ -61,3 +61,26 @@ spec:
                 values:
                   - muse
 {{- end }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ .Values.name }}-grafana-internal-health-client-cidrs
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.name }}-grafana-internal-health
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allow-lan-tailnet-and-probe
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 10.42.0.0/16
+            - 100.64.0.0/10
+            - 192.168.1.0/24
+            - 192.168.4.0/24
+            - 192.168.10.0/24

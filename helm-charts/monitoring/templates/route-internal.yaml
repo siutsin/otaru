@@ -60,5 +60,33 @@ spec:
           port: {{ $v.service.port }}
           weight: 1
 {{- end }}
+{{- if eq $k "grafana" }}
+---
+# Exact path outranks the prefix route, so the probe gets its own policy.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $.Values.name }}-grafana-internal-health
+  namespace: {{ $.Values.namespace }}
+spec:
+  hostnames:
+    - grafana.internal.siutsin.com
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $gatewayName }}
+      namespace: {{ $gatewayNamespace }}
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /api/health
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: {{ $v.service.name }}
+          port: {{ $v.service.port }}
+          weight: 1
+{{- end }}
 ---
 {{- end }}
