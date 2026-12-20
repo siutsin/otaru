@@ -187,8 +187,8 @@ during its restart.
   between. Check that the Barman Cloud plugin supports the new version.
 2. Confirm that both clusters are healthy, Longhorn volumes are healthy, and the
   latest `Backup` of each cluster completed within the last day.
-3. Merge outside the repave runs (01:40, 07:40, 13:40 and 19:40 UTC). Upgrade
-  the operator alone, never with a PostgreSQL image change.
+3. Merge outside the hourly repave run at :40. Upgrade the operator alone, never
+  with a PostgreSQL image change.
 4. Wait until both clusters report `Cluster in healthy state` with all instances
   ready and WAL archiving working: `kubectl cnpg status <cluster> -n <ns>`.
 5. Take a new backup of each cluster, then run its `verify-pitr` CronJob once to

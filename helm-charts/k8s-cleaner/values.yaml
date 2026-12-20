@@ -14,6 +14,9 @@ excludeNamespaces: &excludeNamespaces
 
 repave:
   maxAgeSeconds: 259200
+  # 2026-12-20: 37 restarts in one run evicted etcd's database from memory on
+  # every control-plane node.
+  maxPerRun: 6
   excludeNamespaces: *excludeNamespaces
 
 failedPods:

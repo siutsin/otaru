@@ -6,7 +6,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
-  schedule: "40 1/6 * * *"
+  # Hourly with a cap, so workloads restarted together drift apart.
+  schedule: "40 * * * *"
   action: Transform
   transform: |
     function transform()
@@ -75,13 +76,22 @@ spec:
             age = os.difftime(now, convertTimestamp(resource.metadata.creationTimestamp))
           end
 
-          if age > maxAge then
-            table.insert(stale, {resource = resource})
+          -- The Tailscale operator strips restartedAt, so its sets always look stale.
+          local managed = resource.metadata.labels ~= nil
+            and resource.metadata.labels["tailscale.com/managed"] == "true"
+          if age > maxAge and not managed then
+            table.insert(stale, {resource = resource, age = age})
           end
         end
 
-        if #stale > 0 then
-          hs.resources = stale
+        table.sort(stale, function(a, b) return a.age > b.age end)
+        local batch = {}
+        for i = 1, math.min(#stale, {{ .Values.repave.maxPerRun }}) do
+          table.insert(batch, {resource = stale[i].resource})
+        end
+
+        if #batch > 0 then
+          hs.resources = batch
         end
         return hs
       end
