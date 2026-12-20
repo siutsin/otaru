@@ -19,3 +19,60 @@ spec:
             - 192.168.1.0/24
             - 192.168.4.0/24
             - 192.168.10.0/24
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ .Values.name }}-grafana-internal-client-cidrs
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.name }}-grafana-internal
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allow-lan-and-tailnet
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 100.64.0.0/10
+            - 192.168.1.0/24
+            - 192.168.4.0/24
+            - 192.168.10.0/24
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ .Values.name }}-grafana-internal-jwt
+  namespace: {{ .Values.namespace }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ .Values.name }}-grafana-internal-jwt
+  # No jwt.failOpen in the live CRD, so token requests need their own
+  # route and policy. Plain requests take the CIDR route instead.
+  jwt:
+    providers:
+      - name: hydra
+        issuer: https://auth.siutsin.com/
+        remoteJWKS:
+          cacheDuration: 300s
+          uri: https://auth.siutsin.com/.well-known/jwks.json
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: allow-muse-jwt
+        action: Allow
+        principal:
+          jwt:
+            provider: hydra
+            scopes:
+              - mcp
+            claims:
+              - name: sub
+                valueType: String
+                values:
+                  - muse

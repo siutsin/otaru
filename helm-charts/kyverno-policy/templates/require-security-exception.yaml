@@ -12,13 +12,11 @@ spec:
   matchConditions:
     - name: grandfathered-routes
       expression: >-
-        (object.metadata.namespace == 'argocd' && object.metadata.name in ['argocd-internal', 'argocd-public']) ||
+        (object.metadata.namespace == 'argocd' && object.metadata.name == 'argocd-public') ||
         (object.metadata.namespace == 'home-assistant' && object.metadata.name == 'home-assistant-internal') ||
         (object.metadata.namespace == 'httpbin' && object.metadata.name == 'httpbin-public') ||
         (object.metadata.namespace == 'hydra' && object.metadata.name == 'hydra-internal') ||
         (object.metadata.namespace == 'jellyfin' && object.metadata.name == 'jellyfin-internal') ||
         (object.metadata.namespace == 'jung2bot' && object.metadata.name == 'jung2bot-public') ||
         (object.metadata.namespace == 'jung2bot-dev' && object.metadata.name == 'jung2bot-public') ||
-        (object.metadata.namespace == 'monitoring' && object.metadata.name == 'monitoring-grafana-internal') ||
-        (object.metadata.namespace == 'teslamate' && object.metadata.name == 'teslamate-grafana-internal') ||
         (object.metadata.namespace == 'zot' && object.metadata.name == 'zot-internal')

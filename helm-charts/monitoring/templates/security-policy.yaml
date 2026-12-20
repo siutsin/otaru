@@ -1,4 +1,4 @@
-{{- range $k := list "prometheus" "loki" }}
+{{- range $k := list "prometheus" "loki" "grafana" }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
@@ -36,9 +36,8 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: {{ $.Values.name }}-{{ $k }}-internal-jwt
-  # Split by Authorization header shape: the live SecurityPolicy CRD has
-  # no jwt.failOpen, so one policy cannot pass LAN by source and tailnet
-  # by token. JWT-shaped requests take the -jwt route, the rest this one.
+  # No jwt.failOpen in the live CRD, so token requests need their own
+  # route and policy. Plain requests take the CIDR route instead.
   jwt:
     providers:
       - name: hydra
