@@ -10,7 +10,7 @@ kind: MutatingPolicy
 metadata:
   name: tailscale-exit-guard-volumes
 spec:
-  failurePolicy: Ignore
+  failurePolicy: Fail
   evaluation:
     admission:
       enabled: true
@@ -68,7 +68,7 @@ kind: MutatingPolicy
 metadata:
   name: tailscale-exit-guard-container
 spec:
-  failurePolicy: Ignore
+  failurePolicy: Fail
   evaluation:
     admission:
       enabled: true
