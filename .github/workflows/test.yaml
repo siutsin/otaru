@@ -13,7 +13,6 @@ permissions: {}
 jobs:
   test:
     runs-on: ubuntu-latest
-    environment: automation
     permissions:
       contents: read
       packages: read
