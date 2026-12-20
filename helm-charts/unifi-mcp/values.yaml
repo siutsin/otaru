@@ -47,7 +47,7 @@ containers:
     enabled: true
     image:
       repository: ghcr.io/sirkirby/unifi-network-mcp
-      tag: 0.60.1@sha256:68d34bf242d706d2d7bed989c319ce99bccd1d581f037d2ce439ec903a50c0c0
+      tag: 0.60.2@sha256:558872e40f14f81af461f3321e5a263cee4a3993b8c8a7ae0d39fcf7b7132ea5
       pullPolicy: IfNotPresent
     port: 3000
     env:
