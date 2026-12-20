@@ -31,7 +31,7 @@ spec:
             - --health-probe-bind-address=:8081
           command:
             - /manager
-          image: ghcr.io/siutsin/k3s-apiserver-loadbalancer:v1.293.20
+          image: ghcr.io/siutsin/k3s-apiserver-loadbalancer:v1.293.20@sha256:d2830f6e737b2b84d835098f115d68816e18df8540cff9ff9b55441725675ef8
           livenessProbe:
             httpGet:
               path: /healthz

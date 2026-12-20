@@ -30,7 +30,7 @@ spec:
             - --health-probe-bind-address=:8081
           command:
             - /manager
-          image: ghcr.io/siutsin/heartbeats:v0.218.18
+          image: ghcr.io/siutsin/heartbeats:v0.218.18@sha256:33b13fa7836499e095f916f35e3f45603ecd6e55f170f6c5f06d34a84c204f0f
           livenessProbe:
             httpGet:
               path: /healthz
