@@ -45,8 +45,15 @@ external-secrets:
   processClusterExternalSecret: false
   processClusterPushSecret: false
   processPushSecret: false
+  processClusterGenerator: false
+  processSecretStore: false
   rbac:
     serviceAccountTokenCreate: false
+    servicebindings:
+      create: false
+    aggregateToView: false
+    aggregateToEdit: false
+    aggregateToAdmin: false
   affinity:
     <<: *preferredPodAntiAffinity
   resources: *operatorResources
