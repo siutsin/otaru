@@ -4,6 +4,8 @@ namespace: kyverno
 clusterSecretStorePolicy:
   enabled: true
   storeName: onepassword-secret-store
+  # Keep keys in step with spec.conditions in
+  # helm-charts/external-secrets/templates/cluster-secret-store.yaml.
   allowedNamespaces:
     argocd:
       - argocd-secret
