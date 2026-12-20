@@ -205,8 +205,9 @@ spec:
   evaluation:
     admission:
       enabled: true
+    # No background scan: it would need cluster-wide Secret reads.
     background:
-      enabled: true
+      enabled: false
   matchConstraints:
     resourceRules:
       - apiGroups:
@@ -272,8 +273,8 @@ spec:
       expression: object.spec.containers + object.spec.?initContainers.orValue([]) + object.spec.?ephemeralContainers.orValue([])
   validations:
     - expression: >-
-        object.spec.?securityContext.?seLinuxOptions.map(x, true).orValue(false) == false &&
-        variables.allContainers.all(c, c.?securityContext.?seLinuxOptions.map(x, true).orValue(false) == false)
+        !object.spec.?securityContext.?seLinuxOptions.hasValue() &&
+        variables.allContainers.all(c, !c.?securityContext.?seLinuxOptions.hasValue())
       message: Pods should not set seLinuxOptions.
 ---
 apiVersion: policies.kyverno.io/v1
@@ -390,6 +391,6 @@ spec:
         request.operation != 'UPDATE' || oldObject == null || object.spec != oldObject.spec
   validations:
     - expression: >-
-        object.spec.?hostPath.map(x, true).orValue(false) == false
+        !object.spec.?hostPath.hasValue()
       message: PersistentVolumes should not use hostPath.
 {{- end }}
