@@ -36,7 +36,7 @@ kyverno:
       image:
         registry: dhi.io
         repository: kyverno
-        tag: 1.20.0@sha256:cbd5f36e060f734a9b36bef6b18b337f544d0fb7f7099efeb771d13a124cb9cc
+        tag: 1.20.0@sha256:090c410dfbf840d8c0b94e09c7242e98a5f8240a73989c8adabf8194e2d095ac
       # Must sit under container: chart 3.10.0 ignores
       # admissionController.resources. 30d peak 247Mi, so the old 219Mi limit
       # would OOM-kill a fail-closed webhook. Limit 300Mi = ceil(spike * 1.2).
