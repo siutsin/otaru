@@ -112,7 +112,7 @@ The old prefix stays until you remove it.
   `cnpg-floor/<old serverName>-<YYYYMMDDTHHMMSS>/` set with
   `aws s3 rm --recursive`. Keep the trailing slash: `aws s3 rm` treats the
   path as a plain prefix, and a missing slash or a `-*` pattern also matches
-  the live `-pg18` names. This is a database operator action: get approval
+  the live `-pg19` names. This is a database operator action: get approval
   first.
 
 ## Generated Resources

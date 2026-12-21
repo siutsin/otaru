@@ -198,8 +198,8 @@ backup:
   backoffLimit: 4
   concurrencyPolicy: Forbid
   database:
-    imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:13f5dc1b42c5d96233724be976740df031136ca013f98a56a2877a62b362b453
-    serverName: teslamate-20260412-0619-pg18
+    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:03e8e8594880bd73b261e6caa9da385adda269b61f1ca9dd94f53e4d1b03c57e
+    serverName: teslamate-20260412-0619-pg19
     secretName: *databaseAppSecretName
     # Major must match the server: pg_dump refuses a newer major (2026-10-23).
-    postgresImage: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    postgresImage: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8

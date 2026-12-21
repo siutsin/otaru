@@ -13,7 +13,7 @@ defaults:
     enablePDB: true
     failoverDelay: 0
     # One central pin for every cluster's server image.
-    imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:13f5dc1b42c5d96233724be976740df031136ca013f98a56a2877a62b362b453
+    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:03e8e8594880bd73b261e6caa9da385adda269b61f1ca9dd94f53e4d1b03c57e
     logLevel: info
     maxSyncReplicas: 0
     minSyncReplicas: 0
@@ -144,8 +144,6 @@ clusters:
     instances: 1
     minSyncReplicas: 0
     maxSyncReplicas: 0
-    # 2026-12-20: PG 19, rehearsed on restored data. New serverName keeps the 18 archive intact.
-    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:03e8e8594880bd73b261e6caa9da385adda269b61f1ca9dd94f53e4d1b03c57e
     plugins:
       - enabled: true
         isWALArchiver: false
@@ -216,7 +214,7 @@ clusters:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: b2-backup
-          serverName: teslamate-20260412-0619-pg18
+          serverName: teslamate-20260412-0619-pg19
     # 2026-10-06: 30d p50 ~211Mi, spike ~288Mi; request 267Mi -> 235Mi, limit 386Mi -> 346Mi.
     # CPU and ephemeral-storage repeat the defaults: a per-cluster block replaces the whole default.
     resources:
@@ -274,5 +272,5 @@ clusters:
           name: barman-cloud.cloudnative-pg.io
           parameters:
             barmanObjectName: b2-backup
-            serverName: teslamate-20260412-0619-pg18
+            serverName: teslamate-20260412-0619-pg19
 
