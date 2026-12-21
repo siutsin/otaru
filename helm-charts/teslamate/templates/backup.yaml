@@ -58,7 +58,7 @@ spec:
                   echo "Summary: ${BACKUP_FILE_NAME}, positions ${CONTENT_COUNT}, size ${DUMP_SIZE} bytes, upload ${UPLOAD_SECONDS}s."
 
                   if [ -n "$BACKUP_HEARTBEAT" ]; then
-                    echo "Sending heartbeat to $BACKUP_HEARTBEAT..."
+                    echo "Sending heartbeat..."
                     RESPONSE=$(curl -m 10 --retry 5 -sS "$BACKUP_HEARTBEAT")
                     echo "Response body: $RESPONSE"
                   fi
