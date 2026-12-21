@@ -15,8 +15,6 @@ defaults:
     # One central pin for every cluster's server image.
     imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:03e8e8594880bd73b261e6caa9da385adda269b61f1ca9dd94f53e4d1b03c57e
     logLevel: info
-    maxSyncReplicas: 0
-    minSyncReplicas: 0
     monitoring:
       customQueriesConfigMap:
         - name: cnpg-default-monitoring
@@ -139,8 +137,6 @@ clusters:
                   values:
                     - ai-00
     instances: 2
-    minSyncReplicas: 1
-    maxSyncReplicas: 1
     plugins:
       - enabled: true
         isWALArchiver: false
@@ -174,6 +170,11 @@ clusters:
       storageClass: longhorn-crypto-global
     postgresql:
       <<: *postgresql
+      # Tested 2026-12-21: with the replica down, writes pause about 30s, then continue.
+      synchronous: &synchronous
+        method: any
+        number: 1
+        dataDurability: preferred
       pg_hba:
         - hostssl all all 0.0.0.0/0 scram-sha-256
         - hostssl all all ::0/0 scram-sha-256
@@ -203,8 +204,6 @@ clusters:
     affinity:
       podAntiAffinityType: required
     instances: 2
-    minSyncReplicas: 1
-    maxSyncReplicas: 1
     plugins:
       - enabled: true
         isWALArchiver: false
@@ -241,6 +240,7 @@ clusters:
     namespace: teslamate
     postgresql:
       <<: *postgresql
+      synchronous: *synchronous
       pg_hba: # Use password authentication
         - hostssl all all 0.0.0.0/0 scram-sha-256
         - hostssl all all ::0/0 scram-sha-256
