@@ -33,10 +33,12 @@ spec:
   authorization:
     defaultAction: Deny
     rules:
-      - name: allow-lan-and-tailnet
+      # Tailnet browsers arrive SNATed to a pod address. Login gates this page.
+      - name: allow-lan-tailnet-and-pod
         action: Allow
         principal:
           clientCIDRs:
+            - 10.42.0.0/16
             - 100.64.0.0/10
             - 192.168.1.0/24
             - 192.168.4.0/24

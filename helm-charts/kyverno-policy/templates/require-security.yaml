@@ -34,10 +34,13 @@ spec:
     # tailnet, main LAN, Client and server VLANs. Guest and IoT stay out.
     # Wider ranges fail even beside a JWT rule, so they cannot bypass it.
     # The two exact-path health routes also allow the pod range for probes.
+    # Three login-gated pages also allow it: tailnet browsers arrive
+    # SNATed to a pod address, and the app login gates those pages.
     - name: allowedClientCIDRs
       expression: >-
-        ((object.metadata.namespace == 'argocd' && object.metadata.name == 'argocd-internal-healthz') ||
-        (object.metadata.namespace == 'monitoring' && object.metadata.name == 'monitoring-grafana-internal-health'))
+        ((object.metadata.namespace == 'argocd' && object.metadata.name in ['argocd-internal', 'argocd-internal-healthz']) ||
+        (object.metadata.namespace == 'monitoring' && object.metadata.name in ['monitoring-grafana-internal', 'monitoring-grafana-internal-health']) ||
+        (object.metadata.namespace == 'teslamate' && object.metadata.name == 'teslamate-grafana-internal'))
         ? ['10.42.0.0/16', '100.64.0.0/10', '192.168.1.0/24', '192.168.4.0/24', '192.168.10.0/24']
         : ['100.64.0.0/10', '192.168.1.0/24', '192.168.4.0/24', '192.168.10.0/24']
     - name: securityPolicyCount
@@ -67,7 +70,8 @@ spec:
         targetRefs pointing at that HTTPRoute, authorization.defaultAction
         Deny, and Allow rules that each use a JWT principal or only the
         clientCIDRs 100.64.0.0/10, 192.168.1.0/24, 192.168.4.0/24 and
-        192.168.10.0/24. Envoy Gateway can
+        192.168.10.0/24, plus 10.42.0.0/16 on the named health and
+        login-gated routes only. Envoy Gateway can
         resolve backends to pod IPs and bypass Service waypoints, so mesh
         AuthorizationPolicy alone is not enough. Every exception must be an
         explicit, GitOps-managed PolicyException.
