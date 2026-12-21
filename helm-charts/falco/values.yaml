@@ -320,6 +320,11 @@ falco:
             comps: [=, =, =]
             values:
               - [bridge, ghcr.io/siutsin/images/proton-bridge, playground]
+          - name: proton_bridge_proton_mail_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [bridge, ghcr.io/siutsin/images/proton-bridge, proton-mail]
         override:
           exceptions: append
       - rule: Non sudo setuid
