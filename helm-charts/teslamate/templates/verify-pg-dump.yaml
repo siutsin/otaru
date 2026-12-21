@@ -114,7 +114,7 @@ spec:
                     "download ${DOWNLOAD_SECONDS}s, restore ${RESTORE_SECONDS}s, count ${VERIFY_COUNT}."
 
                   if [ -n "$VERIFY_PG_DUMP_HEARTBEAT" ]; then
-                    echo "Sending heartbeat to $VERIFY_PG_DUMP_HEARTBEAT..."
+                    echo "Sending heartbeat..."
                     RESPONSE=$(curl -m 10 --retry 5 -sS "$VERIFY_PG_DUMP_HEARTBEAT")
                     echo "Response body: $RESPONSE"
                   fi
