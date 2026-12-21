@@ -24,3 +24,26 @@ spec:
         - key: request.auth.claims[sub]
           values:
             {{- toYaml .Values.authentication.allowedSubjects | nindent 12 }}
+---
+# Pod-IP traffic bypasses the Service waypoint policy. This makes
+# ztunnel enforce L4 authorization on the pod itself.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Values.name }}-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.name }}
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/{{ .Values.gateway.namespace }}/sa/{{ .Values.gateway.name }}
+              - cluster.local/ns/istio-waypoints/sa/waypoint
+      to:
+        - operation:
+            ports:
+              - {{ .Values.wrapper.port | quote }}

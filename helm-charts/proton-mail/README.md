@@ -9,7 +9,8 @@ auth of its own. Route auth and mesh policy are the boundary.
 
 Namespace `proton-mail`. Deployment, Service, ServiceAccount,
 AuthorizationPolicy and PodDisruptionBudget are all named
-`proton-mail`. HTTPRoute `proton-mail-internal`, SecurityPolicy
+`proton-mail`. Workload AuthorizationPolicy
+`proton-mail-workload`. HTTPRoute `proton-mail-internal`, SecurityPolicy
 `proton-mail-authentication`, ExternalSecret and synced secret
 `proton-mail-secrets`, PVC `proton-mail-pvc`, PV
 `proton-mail-pv`, Longhorn volume `proton-mail-vol`.
@@ -98,13 +99,14 @@ stop and do not delete. Then delete, if present, by exact kind
 and name, in order, verifying each absent before the next:
 HTTPRoute `proton-mail-internal`, SecurityPolicy
 `proton-mail-authentication`, AuthorizationPolicy
-`proton-mail`, each `kubectl delete <kind> <name> -n
+`proton-mail`, AuthorizationPolicy `proton-mail-workload`, each
+`kubectl delete <kind> <name> -n
 proton-mail`, never by label or wildcard. NotFound with the
 object verified absent counts as absent. Any other delete error
 stops the sequence there. Then request an Argo refresh with
 `kubectl annotate application proton-mail -n argocd
 argocd.argoproj.io/refresh=normal --overwrite` and require
-Synced at a revision containing the merge with all three absent,
+Synced at a revision containing the merge with all four absent,
 inside the same 15 minute bound. End state: replicas 0, no pod,
 both Applications registered, PVC UID unchanged and Bound, no
 Service endpoints, route reaches no wrapper. ExternalSecret and
@@ -128,7 +130,7 @@ auth templates verbatim from before the rollback merge, diffed
 against that revision, `values.yaml` untouched at
 `replicaCount: 0`; that restore merges with CI green twice and
 head SHA confirmed; Argo is Synced at a revision containing the
-restore merge with the three objects present by exact name at
+restore merge with the four objects present by exact name at
 replicas 0; the one approved scale to 1 for proof runs; the
 denial proof rerun passes (Service and pod IP denial, route 401
 no token, route 403 wrong subject from a fresh temporary test
@@ -147,8 +149,8 @@ Before any scale to 1 outside the approved proof scale: check
 master history for a rollback merge deleting
 `templates/route-internal.yaml`, check the completion record
 against that history by ancestry, check the live HTTPRoute,
-SecurityPolicy and AuthorizationPolicy present by exact name
-with the Application Synced, and check no other open
+SecurityPolicy and both AuthorizationPolicies present by exact
+name with the Application Synced, and check no other open
 proton-mail scale, rollback or restore PR exists. Any check
 fails: close any scale-to-1 PR unmerged, hard stop.
 
