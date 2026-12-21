@@ -16,11 +16,16 @@ spec:
   authorization:
     defaultAction: Deny
     rules:
-      - name: allow-lan-and-tailnet
+      - name: allow-lan-and-tailnet{{ if eq $k "grafana" }}-and-pod{{ end }}
         action: Allow
         principal:
           # Main LAN, Client and server VLANs only. Guest and IoT stay out.
+          # Grafana also allows the pod range: tailnet browsers arrive
+          # SNATed to a pod address, and its login gates the page.
           clientCIDRs:
+            {{- if eq $k "grafana" }}
+            - 10.42.0.0/16
+            {{- end }}
             - 100.64.0.0/10
             - 192.168.1.0/24
             - 192.168.4.0/24
