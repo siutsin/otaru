@@ -20,7 +20,7 @@ Current cluster layout:
 - Flannel `wireguard-native` for pod networking
 - MetalLB + Envoy Gateway for service and ingress virtual IPs, with the Envoy Gateway controller in `envoy-gateway-system` and the ingress proxy in `gateway`
 - Istio ambient mesh
-- MCP servers (Kubernetes and UniFi) are JWT-gated at Envoy Gateway;
+- MCP servers (Kubernetes, Proton Mail and UniFi) are JWT-gated at Envoy Gateway;
   local agents reach them through a workstation agentgateway that
   injects short-lived Hydra tokens (see
   [MCP authentication](documentation/mcp-auth.md))
@@ -106,6 +106,7 @@ Key addresses on the Server network:
 | Application  | [Kubernetes MCP Server](https://github.com/containers/kubernetes-mcp-server)                        | Model Context Protocol server for Kubernetes cluster operations                                                                                                         |
 | Application  | [SearXNG](https://github.com/searxng/searxng)                                                       | Self-hosted web search                                                                                                                                                  |
 | Application  | [TeslaMate](https://github.com/teslamate-org/teslamate/)                                            | Self-hosted data logger for Tesla                                                                                                                                       |
+| Application  | [Proton Mail MCP](helm-charts/proton-mail)                                                              | Read-only Proton Mail tools over Bridge IMAP on pod loopback                                                                                                     |
 | Application  | [UniFi MCP](https://github.com/sirkirby/unifi-mcp)                                                  | Model Context Protocol server for UniFi Network controller operations                                                                                                   |
 | Application  | [冗PowerBot](https://github.com/siutsin/telegram-jung2-bot)                                          | Telegram bot tracks and counts individual message counts in groups                                                                                                      |
 | CI/CD        | [Argo CD](https://github.com/argoproj/argo-cd)                                                      | GitOps, drift detection, and reconciliation                                                                                                                             |

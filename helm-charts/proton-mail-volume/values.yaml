@@ -1,0 +1,10 @@
+longhorn-volume-lib:
+  namespace: proton-mail
+  volumes:
+    proton-mail:
+      size: "5Gi"
+      sizeBytes: "5368709120"
+      fromBackup: ""
+      numberOfReplicas: 2
+      enableBackup: false
+      enableTrim: true

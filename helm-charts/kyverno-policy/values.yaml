@@ -39,6 +39,8 @@ clusterSecretStorePolicy:
       - grafana
       - heartbeats
       - monitoring
+    proton-mail:
+      - proton-mail
     tailscale:
       - tailscale-operator
     teslamate:

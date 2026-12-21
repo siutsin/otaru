@@ -42,6 +42,7 @@ spec:
                   - kubernetes-mcp-server
                   - longhorn-system
                   - monitoring
+                  - proton-mail
                   - searxng
                   - teslamate
                   - unifi-mcp
