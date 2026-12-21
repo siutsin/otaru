@@ -1,0 +1,59 @@
+name: proton-mail
+namespace: proton-mail
+replicaCount: 1
+
+gateway:
+  name: gateway
+  namespace: gateway
+
+authentication:
+  issuer: https://auth.siutsin.com/
+  jwksUri: https://auth.siutsin.com/.well-known/jwks.json
+  allowedSubjects:
+    - muse
+  requiredScopes:
+    - mcp
+
+externalSecret:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword-secret-store
+  remoteRef:
+    key: proton-mail
+    properties:
+      address: PROTON_ADDRESS
+      bridgePassword: BRIDGE_PASSWORD
+      fingerprint: BRIDGE_TLS_FINGERPRINT
+
+secret:
+  name: proton-mail-secrets
+
+bridge:
+  image:
+    repository: ghcr.io/siutsin/images/proton-bridge
+    tag: v3.27.3@sha256:b9ffebf29872e9da96e37184f866540dfe1256f1b173a929896c811230ea884a
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+      ephemeralStorage: 256Mi
+    limits:
+      memory: 512Mi
+      ephemeralStorage: 256Mi
+
+wrapper:
+  image:
+    repository: ghcr.io/siutsin/images/proton-mail-mcp
+    tag: 0.1.2@sha256:08b7c9adf9786fc8989ae868743486ea4610b92751129f383c6d6c7ed24a8a9c
+    pullPolicy: IfNotPresent
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+      ephemeralStorage: 128Mi
+    limits:
+      memory: 128Mi
+      ephemeralStorage: 128Mi

@@ -39,6 +39,7 @@ namespaces:
   - name: monitoring
   - name: onepassword
   - name: playground
+  - name: proton-mail
   - name: reloader
   - name: searxng
   # Connector and TUN pods build network paths with netfilter in the pod network namespace instead of using the network.

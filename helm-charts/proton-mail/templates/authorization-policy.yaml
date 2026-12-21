@@ -1,0 +1,26 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  targetRefs:
+    - group: ""
+      kind: Service
+      name: {{ .Values.name }}
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/{{ .Values.gateway.namespace }}/sa/{{ .Values.gateway.name }}
+            requestPrincipals:
+              - "*"
+      to:
+        - operation:
+            ports:
+              - {{ .Values.wrapper.port | quote }}
+      when:
+        - key: request.auth.claims[sub]
+          values:
+            {{- toYaml .Values.authentication.allowedSubjects | nindent 12 }}
