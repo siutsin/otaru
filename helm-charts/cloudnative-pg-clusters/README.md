@@ -26,8 +26,6 @@ defaults:
       isWALArchiver: false
       parameters:
         barmanObjectName: "b2-backup"
-    backup:
-      retentionPolicy: "30d"
   scheduledBackup:
     enabled: true
     schedule: "0 0 */3 * * *"  # Every 3 hours
@@ -51,8 +49,6 @@ clusters:
     instances: 3
     storage:
       size: "10Gi"
-    backup:
-      retentionPolicy: "1d"
     bootstrap:
       initdb:
         database: "production"
