@@ -508,7 +508,14 @@ prometheus:
               annotations:
                 title: Kernel OOM kill on node
                 summary: "{{ $labels.node }}"
-                description: "The kernel OOM killer killed at least one process on this node in the last 30 minutes. Check node memory pressure and the largest pods on the node."
+                description: >-
+                  About {{ $value | printf "%.0f" }} kernel OOM kills in 30m on {{ $labels.node }}.
+                  Memory available now:
+                  {{ range query (printf "node_memory_MemAvailable_bytes{node=\"%s\"}" $labels.node) }}{{ .Value | humanize1024 }}B{{ end }}
+                  ({{ range query (printf "100 * node_memory_MemAvailable_bytes{node=\"%s\"} / node_memory_MemTotal_bytes{node=\"%s\"}" $labels.node $labels.node) }}{{ .Value | printf "%.0f" }}%{{ end }}).
+                  Largest pod:
+                  {{ range query (printf "topk(1, sum by (namespace,pod) (container_memory_working_set_bytes{instance=\"%s\",container!=\"\"}))" $labels.node) }}{{ .Labels.namespace }}/{{ .Labels.pod }} {{ .Value | humanize1024 }}B{{ end }}.
+                  Cgroup limit kills count too. If available memory is high, check OOMKilled containers and short-lived jobs, not only node pressure.
             - alert: CertificateExpiringSoon
               expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 7 * 24 * 3600
               for: 1h
