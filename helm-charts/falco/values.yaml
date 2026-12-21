@@ -195,7 +195,8 @@ falco:
     # - Sensitive file: dracut greps one root line of /etc/shadow on the host.
     # - Setuid/setgid bit: k3s-server chmods projected SA tokens on rotation;
     #   dpkg on the dbus helper; containerd restoring packaged bits on unpack;
-    #   postgres /var/run/postgresql; Home Assistant s6 fifos; PITR restore tar.
+    #   postgres /var/run/postgresql; Home Assistant s6 fifos; PITR restore tar;
+    #   pg_basebackup replica bootstrap; bridge entrypoint chmods its gnupg dir.
     # - Non sudo setuid: each entry drops to its own uid on start (off-work
     #   busybox, host sshd and chronyc, Xvfb, Grafana, SearXNG, redis,
     #   nginx-unprivileged).
@@ -309,6 +310,16 @@ falco:
             comps: [=, =, =]
             values:
               - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, hydra]
+          - name: teslamate_bootstrap_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [bootstrap-instance, ghcr.io/cloudnative-pg/postgresql, teslamate]
+          - name: proton_bridge_playground_setuid
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [bridge, ghcr.io/siutsin/images/proton-bridge, playground]
         override:
           exceptions: append
       - rule: Non sudo setuid
