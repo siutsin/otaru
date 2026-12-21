@@ -57,7 +57,6 @@ defaults:
     switchoverDelay: 3600
     backup:
       target: primary
-      retentionPolicy: 30d
     plugins:
       - enabled: true
         isWALArchiver: false
