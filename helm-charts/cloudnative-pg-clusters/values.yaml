@@ -138,12 +138,9 @@ clusters:
                   operator: NotIn
                   values:
                     - ai-00
-    # 2026-07-27: the replica stayed Pending (required anti-affinity, no node
-    # with enough memory). One instance; 3-hourly backups and WAL archiving
-    # give PITR. Restore 2/1/1 after reserving at least 1Gi on another node.
-    instances: 1
-    minSyncReplicas: 0
-    maxSyncReplicas: 0
+    instances: 2
+    minSyncReplicas: 1
+    maxSyncReplicas: 1
     plugins:
       - enabled: true
         isWALArchiver: false
