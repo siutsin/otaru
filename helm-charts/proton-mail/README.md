@@ -17,7 +17,7 @@ AuthorizationPolicy and PodDisruptionBudget are all named
 Deployment selector and pod label: `app.kubernetes.io/name:
 proton-mail`. Containers: `bridge` and `wrapper`. Wrapper port
 8080, named `mcp`, path `/mcp`, host
-`proton-mail.internal.siutsin.com`.
+`agentmail.internal.siutsin.com`.
 
 ## Verified Argo and volume settings
 

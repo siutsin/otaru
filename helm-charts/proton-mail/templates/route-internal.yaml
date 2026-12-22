@@ -5,7 +5,7 @@ metadata:
   namespace: {{ .Values.namespace }}
 spec:
   hostnames:
-    - {{ printf "%s.internal.siutsin.com" .Values.name }}
+    - agentmail.internal.siutsin.com
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
