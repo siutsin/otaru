@@ -22,9 +22,9 @@ externalSecret:
   remoteRef:
     key: proton-mail
     properties:
-      address: PROTON_ADDRESS
-      bridgePassword: BRIDGE_PASSWORD
-      fingerprint: BRIDGE_TLS_FINGERPRINT
+      imapUsername: BRIDGE_IMAP_USERNAME
+      imapPassword: BRIDGE_IMAP_PASSWORD
+      tlsCertificateSha256: BRIDGE_TLS_CERTIFICATE_SHA256
 
 secret:
   name: proton-mail-secrets
