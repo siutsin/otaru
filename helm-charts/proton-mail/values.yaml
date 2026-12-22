@@ -32,7 +32,7 @@ secret:
 bridge:
   image:
     repository: ghcr.io/siutsin/images/proton-bridge
-    tag: v3.27.3@sha256:23f11b8bffd1693760a1cf16f897bd8a8eeaabf9ea2143641cc051ec903511a2
+    tag: v3.27.3@sha256:769b96248a340b6e39d914eab15f39f87dc55ed6e68ae8c40aca63b1de5d06d7
     pullPolicy: IfNotPresent
   resources:
     requests:
