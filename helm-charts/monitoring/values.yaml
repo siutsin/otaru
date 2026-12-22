@@ -249,7 +249,7 @@ prometheus:
     automountServiceAccountToken: false
     image:
       repository: dhi.io/pushgateway
-      tag: 1.11.5@sha256:ef481d0724840c6a9e47a664427da306e6d3ec75295589159aca2535e36e9bd2
+      tag: 1.11.5@sha256:3242c0a13de61c8287f1b031770e3fa4fe4488e6b4cdafc07dd2859037dbe5e4
     # PDB guards against descheduler eviction storms (documentation/gotcha.md).
     podDisruptionBudget:
       minAvailable: 1
