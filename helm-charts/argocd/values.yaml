@@ -292,6 +292,8 @@ argo-cd:
           readOnlyRootFilesystem: true
           runAsNonRoot: true
           runAsUser: 999
+          seccompProfile:
+            type: RuntimeDefault
         image: ghcr.io/siutsin/images/go-jsonnet:v0.22.0@sha256:03a39b6762df5960f9af93bbbb99b58dbc0f1ad7e98c4b6fbd8773c7841f8491
         resources:
           requests:
