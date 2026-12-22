@@ -81,6 +81,11 @@ spec:
           env:
             - name: PORT
               value: {{ .Values.wrapper.port | quote }}
+            # The image binds loopback by default. The Service and
+            # probes reach the pod IP, so opt in to a wider bind.
+            # Route auth and mesh policy stay the boundary.
+            - name: BIND_ADDR
+              value: "0.0.0.0"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
