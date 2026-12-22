@@ -47,9 +47,18 @@ rollback step.
 `replicaCount` in `values.yaml` is the only git scale knob,
 default 1. The PDB `minAvailable` follows `replicaCount`, so at
 0 the PDB stays present for policy and does not block drain, and
-at 1 it blocks voluntary drain of the single amd64 node. There
-is no reschedule target: node loss means mail waits for that
-node.
+at 1 it blocks voluntary drain of the node that runs the pod.
+
+The pod prefers amd64 and can fall back to the Raspberry Pi nodes,
+never `ai-00`. It does not move back by itself. Both images must be
+multi-arch, so check the digests before pinning older ones.
+
+Failover after node loss is not automatic. Longhorn
+`node-down-pod-deletion-policy` is `do-nothing`, so the old pod
+stays Terminating and holds the RWO volume. Confirm the node is
+powered off, then add the taint
+`node.kubernetes.io/out-of-service=nodeshutdown:NoExecute` to it.
+Remove the taint once the node is back.
 
 Kill switch: a PR changing only the top-level `replicaCount: 1`
 line to `replicaCount: 0` in `values.yaml`, one file, one line.
@@ -68,7 +77,7 @@ but is never the kill switch test.
 
 Scale back to 1 is the reverse one-line PR, same checks, plus
 the rollback ban checks below before branching and again before
-merging. Pod Ready on the amd64 node, both containers Ready,
+merging. Pod Ready, both containers Ready,
 PDB present with `minAvailable: 1`, PVC UID unchanged.
 
 ## Rollback
