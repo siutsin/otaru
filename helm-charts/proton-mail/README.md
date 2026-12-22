@@ -3,7 +3,9 @@
 Read-only Proton Mail MCP wrapper with Bridge in the same pod.
 Bridge IMAP 1143 and SMTP 1025 stay on pod loopback. Only the
 wrapper MCP port is in the Service and route. The wrapper has no
-auth of its own. Route auth and mesh policy are the boundary.
+auth of its own. Route auth and mesh policy are the boundary. The
+image binds loopback by default, so the deployment sets
+`BIND_ADDR=0.0.0.0` for the Service and probes to reach the pod IP.
 
 ## Rendered names
 
@@ -159,3 +161,4 @@ fails: close any scale-to-1 PR unmerged, hard stop.
 First login is done by the account owner alone, by the login-pod
 route in the plan, never beside a running main Bridge. Split
 address mode must be on before the wrapper first logs in.
+
