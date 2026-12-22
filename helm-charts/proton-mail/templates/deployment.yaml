@@ -132,4 +132,3 @@ spec:
           emptyDir: {}
         - name: wrapper-tmp
           emptyDir: {}
-
