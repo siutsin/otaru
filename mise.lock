@@ -805,21 +805,21 @@ url = "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13
 url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/896041375"
 
 [[tools."aqua:yonahd/kor"]]
-version = "v0.7.3"
+version = "v0.8.0"
 backend = "aqua:yonahd/kor"
-specifiers = ["v0.7.3"]
+specifiers = ["v0.8.0"]
 
 [tools."aqua:yonahd/kor"."platforms.linux-x64"]
-checksum = "sha256:b69ac3f01c18e6b255647fd7dccc822949e1acfc31550c3728b1d01d2ce8f67f"
+checksum = "sha256:fbcbde26de2d61cc984ff358f80a10d81ad150b8091554ed911c0e6bc8a8d2ef"
 checksum_source = "mise-versions"
-url = "https://github.com/yonahd/kor/releases/download/v0.7.3/kor_Linux_x86_64.tar.gz"
-url_api = "https://api.github.com/repos/yonahd/kor/releases/assets/896542722"
+url = "https://github.com/yonahd/kor/releases/download/v0.8.0/kor_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/yonahd/kor/releases/assets/909387298"
 
 [tools."aqua:yonahd/kor"."platforms.macos-arm64"]
-checksum = "sha256:d97649968f0e771b20f214869f57ba852cdcbc1c7b103b64c82305ee2030d448"
+checksum = "sha256:7677a5d820d8336e07c68576743f57cfb0b4dd6e8d923b40f6164e6f8f0b153b"
 checksum_source = "mise-versions"
-url = "https://github.com/yonahd/kor/releases/download/v0.7.3/kor_Darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/yonahd/kor/releases/assets/896542484"
+url = "https://github.com/yonahd/kor/releases/download/v0.8.0/kor_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/yonahd/kor/releases/assets/909387338"
 
 [[tools."aqua:zizmorcore/zizmor"]]
 version = "1.33.1"
