@@ -5,7 +5,7 @@ image:
   # Rebuild of the same upstream commit: the upstream 2023 Go build has
   # critical and high CVEs and no fixed image.
   repository: ghcr.io/siutsin/images/generic-device-plugin
-  tag: 2a30fdce45cd8abe4cf8d705b656824fd9dd3a0f@sha256:68227519e8e1f663e9f6e72fc839bc70c9f79f3b29d1d67828206d1746b0af2c
+  tag: 2a30fdce45cd8abe4cf8d705b656824fd9dd3a0f@sha256:621bb8824cbf79342ccefb1af889c9f7f53f31f894cfe988e2e72dab1cae289c
 
 nodeSelector:
   otaru.io/ai: "true"
