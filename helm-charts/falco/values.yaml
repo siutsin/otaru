@@ -196,7 +196,8 @@ falco:
     # - Setuid/setgid bit: k3s-server chmods projected SA tokens on rotation;
     #   dpkg on the dbus helper; containerd restoring packaged bits on unpack;
     #   postgres /var/run/postgresql; Home Assistant s6 fifos; PITR restore tar;
-    #   pg_basebackup replica bootstrap; bridge entrypoint chmods its gnupg dir.
+    #   pg_basebackup replica bootstrap; bridge entrypoint chmods its gnupg dir;
+    #   host initramfs rebuild copies setuid mount, umount and ntfs-3g.
     # - Non sudo setuid: each entry drops to its own uid on start (off-work
     #   busybox, host sshd and chronyc, Xvfb, Grafana, SearXNG, redis,
     #   nginx-unprivileged).
@@ -325,6 +326,14 @@ falco:
             comps: [=, =, =]
             values:
               - [bridge, ghcr.io/siutsin/images/proton-bridge, proton-mail]
+          - name: host_initramfs_rebuild_setuid
+            fields: [proc.name, proc.pname, container.name, fd.name]
+            comps: [=, =, =, startswith]
+            values:
+              - [cp, dracut-install, host, /var/tmp/dracut.]
+              - [strip, xargs, host, /var/tmp/dracut.]
+              - [cp, ntfs_3g, host, /var/tmp/mkinitramfs_]
+              - [cp, ntfs_3g, host, /tmp/tmp.]
         override:
           exceptions: append
       - rule: Non sudo setuid
