@@ -7,7 +7,7 @@ descheduler:
       type: RuntimeDefault
   image:
     repository: dhi.io/descheduler
-    tag: 0.37.0@sha256:70a3526d770ef9cdf148d9db66d19addf6eb7469d19f4e545450d1b6f3d0f5f2
+    tag: 0.37.0@sha256:e597588d0715bda7a71a0d2203b04be99525add47e8b8cf764999fa65f74ee16
   kind: Deployment
   resources:
     # 14d peak ~10m CPU and ~100Mi memory. The 500m CPU limit is the chart
