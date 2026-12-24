@@ -135,6 +135,7 @@
       retries: 5
       delay: 10
       register: k3s_master_install
+      no_log: true
       changed_when: k3s_master_install.stdout is not search('No change detected so skipping service start')
       when: "'master' in group_names"
 
@@ -189,6 +190,7 @@
       retries: 5
       delay: 10
       register: k3s_worker_install
+      no_log: true
       changed_when: k3s_worker_install.stdout is not search('No change detected so skipping service start')
       when: "'worker' in group_names"
 
