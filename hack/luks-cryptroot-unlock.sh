@@ -22,10 +22,19 @@ if [[ $# -gt 0 && "$1" =~ ^[0-9]+$ ]]; then
   shift
 fi
 
+pins="${OTARU_DROPBEAR_KNOWN_HOSTS_FILE:-${OTARU_SECRETS_DIR:-$HOME/dotfiles/secrets/otaru}/dropbear_known_hosts}"
+if [[ ! -s "$pins" ]]; then
+  echo "Restore dropbear_known_hosts from 1Password before unlocking. See documentation/luks_remote_unlock.md." >&2
+  exit 1
+fi
+
 ssh_args=(
   -p "${port}"
-  -o StrictHostKeyChecking=no
-  -o UserKnownHostsFile=/dev/null
+  -S none
+  -o StrictHostKeyChecking=yes
+  -o "UserKnownHostsFile=\"$pins\""
+  -o GlobalKnownHostsFile=/dev/null
+  -o HostKeyAlgorithms=ssh-ed25519
   "root@${host}"
 )
 

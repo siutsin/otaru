@@ -47,7 +47,7 @@
     ansible_host: "{{ luks_rescue_host }}"
     ansible_user: "{{ luks_rescue_user }}"
     ansible_python_interpreter: /usr/bin/python3
-    ansible_ssh_common_args: "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+    ansible_ssh_args: -o ControlPath=none -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/otaru_rescue_hosts -o GlobalKnownHostsFile=/dev/null
 
 - name: Prompt to insert rescue SD card and boot target
   pause:
@@ -79,7 +79,18 @@
     LUKS_NODE_INIT_CONFIRM: "yes"
     LUKS_PASSWORD_FILE: "{{ luks_password_file }}"
     OTARU_LUKS_PASSWORD: "{{ luks_password_value | default('', true) }}"
+  register: luks_rebuild
   no_log: true
+
+- name: Pin the new Dropbear key from the authenticated rescue session
+  known_hosts:
+    path: "{{ dropbear_known_hosts }}"
+    name: "[{{ luks_target_ip }}]:{{ luks_target_dropbear_port }}"
+    key: "{{ luks_rebuild.stdout_lines | last }}"
+
+- name: Remind the operator to back up the new pin
+  debug:
+    msg: "Update the dropbear_known_hosts document in 1Password from {{ dropbear_known_hosts }}. See documentation/secrets.md."
 
 - name: Power off rescue host after rebuild
   shell: nohup bash -c 'sleep 2; systemctl poweroff' >/dev/null 2>&1 &

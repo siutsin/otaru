@@ -1,6 +1,8 @@
 all:
   vars:
     ansible_python_interpreter: /usr/bin/python3
+    otaru_secrets_dir: "{{ lookup('env', 'OTARU_SECRETS_DIR') or lookup('env', 'HOME') ~ '/dotfiles/secrets/otaru' }}"
+    dropbear_known_hosts: "{{ lookup('env', 'OTARU_DROPBEAR_KNOWN_HOSTS_FILE') or otaru_secrets_dir ~ '/dropbear_known_hosts' }}"
 
   children:
     # Nodes

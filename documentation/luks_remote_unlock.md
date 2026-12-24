@@ -2,17 +2,14 @@
 
 This runbook covers the early-boot unlock flow for LUKS-encrypted root on SSD-backed nodes.
 
-Current rollout target:
+## Restore the public keys on a new controller
 
-- `raspberrypi-00`
+[Restore the Dropbear pins](secrets.md#dropbear_known_hosts) before the first reboot. Unlock uses the local copy and works offline.
+The rescue SD has a [separate SSH identity](create_rpi_image.md#preconditions).
 
-Assumptions:
-
-- the node has `dropbear-initramfs` configured
-- initramfs networking is statically configured
-- initramfs `dropbear` gives a shell on port `1024`
-- your SSH public key is present in `/etc/dropbear/initramfs/authorized_keys`
-- the first-node workflow uses explicit manual SSH unlock, not automated reboot helpers
+Maintenance compares the Ed25519 key in the boot image with the installed Dropbear key and the saved pin before draining the node.
+If the keys differ, investigate the boot image. After a deliberate key change, verify the replacement at the console and update the local file and 1Password.
+If a node is already waiting for unlock and you lack a trusted pin, use the local console. Never trust a key from an unauthenticated network scan.
 
 ## Expected connection details
 
@@ -26,12 +23,6 @@ The initramfs environment is temporary. Host keys and prompts there are not the 
 host OS after boot.
 
 ## Unlock the node
-
-Preferred path when initramfs is already waiting on `Please unlock disk cryptroot`:
-
-```shell
-printf '%s' '<your LUKS passphrase>' | ./hack/luks-cryptroot-unlock.sh 192.168.10.61 --passfifo
-```
 
 You can use the Make shortcut with any LUKS-enabled inventory node:
 
@@ -57,12 +48,6 @@ command:
 
 ```shell
 ./hack/luks-cryptroot-unlock.sh 192.168.10.61
-```
-
-Or use plain SSH directly:
-
-```shell
-ssh -p 1024 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@192.168.10.61
 ```
 
 If you manually run:

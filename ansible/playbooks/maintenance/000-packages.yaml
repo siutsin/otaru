@@ -29,13 +29,7 @@
         msg: "Skipping {{ node_name }} because /var/run/reboot-required is absent."
       when: not reboot_required_marker.stat.exists
 
-    - name: Assert LUKS reboot passphrase is provided locally
-      delegate_to: localhost
-      become: false
-      assert:
-        that:
-          - lookup('ansible.builtin.env', 'OTARU_LUKS_PASSWORD') | length > 0
-        fail_msg: "Set OTARU_LUKS_PASSWORD in the controller environment before rebooting a LUKS node."
+    - include_tasks: ../rpi/luks/check-unlock.yaml
       when:
         - reboot_required_marker.stat.exists
         - luks_enabled | default(false)

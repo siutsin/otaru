@@ -17,6 +17,7 @@ Create this layout:
 ~/dotfiles/secrets/otaru/
 ├── envrc
 ├── tfconfig
+├── dropbear_known_hosts
 ├── 1password-credentials.json
 ├── token
 └── etcd/
@@ -37,6 +38,7 @@ export OTARU_ETCD_CA_FILE="${OTARU_SECRETS_DIR}/etcd/ca.pem"
 export OTARU_ETCD_CLIENT_CERT_FILE="${OTARU_SECRETS_DIR}/etcd/client.pem"
 export OTARU_ETCD_CLIENT_KEY_FILE="${OTARU_SECRETS_DIR}/etcd/client-key.pem"
 export OTARU_TF_CONFIG_FILE="${OTARU_SECRETS_DIR}/tfconfig"
+export OTARU_DROPBEAR_KNOWN_HOSTS_FILE="${OTARU_SECRETS_DIR}/dropbear_known_hosts"
 
 export B2_APPLICATION_KEY=...
 export B2_APPLICATION_KEY_ID=...
@@ -64,6 +66,24 @@ export UNIFI_LHR_WLAN04_SSID=...
 # OpenTofu GitHub provider (Access unit IP data source). Prefer env over
 # embedding tokens in generated provider.tf / .terragrunt-cache.
 export GITHUB_TOKEN="$(gh auth token)"
+```
+
+## `dropbear_known_hosts`
+
+Keep the public host keys for early boot SSH in the `dropbear_known_hosts` Document in the `github-otaru` vault.
+Each line has the form `[IP]:1024 ssh-ed25519 <public-key>`. Keep the file outside Git because it identifies the nodes.
+
+On a new controller, load the repository environment and restore the file before maintenance. The local copy works without a connection to 1Password.
+
+```shell
+op document get dropbear_known_hosts --vault github-otaru --out-file "$OTARU_DROPBEAR_KNOWN_HOSTS_FILE"
+```
+
+After a rebuild, verify that only the intended entry changed against the latest vault copy. Back up the complete file and compare the saved copy.
+
+```shell
+op document edit dropbear_known_hosts "$OTARU_DROPBEAR_KNOWN_HOSTS_FILE" --vault github-otaru
+op document get dropbear_known_hosts --vault github-otaru | cmp - "$OTARU_DROPBEAR_KNOWN_HOSTS_FILE"
 ```
 
 ## `tfconfig`
