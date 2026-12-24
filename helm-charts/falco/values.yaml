@@ -199,7 +199,7 @@ falco:
     #   pg_basebackup replica bootstrap; bridge entrypoint chmods its gnupg dir;
     #   host initramfs rebuild copies setuid mount, umount and ntfs-3g.
     # - Non sudo setuid: each entry drops to its own uid on start (off-work
-    #   busybox, host sshd and chronyc, Xvfb, Grafana, SearXNG, redis,
+    #   busybox, host sshd and chrony, Xvfb, Grafana, SearXNG, redis,
     #   nginx-unprivileged).
     # - Mount: Longhorn CSI volume attach; instance-manager host bind mounts.
     rules-exceptions.yaml: |-
@@ -355,6 +355,11 @@ falco:
             comps: [=, =, =]
             values:
               - [/usr/bin/chronyc, chrony-onofflin, host]
+          - name: host_chronyd_setuid
+            fields: [proc.exepath, proc.pname, container.name]
+            comps: [=, =, =]
+            values:
+              - [/usr/sbin/chronyd, chronyd-starter, host]
           - name: browserless_xvfb_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
