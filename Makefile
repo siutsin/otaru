@@ -296,10 +296,17 @@ test-monitoring: ## Regression tests for the monitoring checks script (stubbed P
 	@bash .claude/skills/self-healing/tests/monitoring-checks.test.sh
 	@echo "$(GREEN)monitoring-checks regression tests passed!$(NC)"
 
+.PHONY: test-redaction
+test-redaction: ## Regression tests for the Fluent Bit log redaction script
+	@echo "$(GREEN)Running log redaction regression tests...$(NC)"
+	@bash helm-charts/monitoring/tests/redact.test.sh
+	@echo "$(GREEN)Log redaction regression tests passed!$(NC)"
+
 .PHONY: test
 test: validate-argocd-manifest check-yaml lint-editorconfig lint-terraform \
 	lint-terragrunt check-markdown lint-zizmor validate-helm-charts \
-	check-image-digests validate-grafana-dashboards test-pods-sweep test-sizing test-monitoring ## Run all validation and quality checks
+	check-image-digests validate-grafana-dashboards test-pods-sweep test-sizing test-monitoring \
+	test-redaction ## Run all validation and quality checks
 	@echo "$(GREEN)All validation and quality checks passed!$(NC)"
 
 # Utility targets
