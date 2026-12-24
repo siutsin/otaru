@@ -166,3 +166,40 @@
       when:
         - reboot_required_marker.stat.exists
         - external_lb_excluded_before_result.rc == 1
+
+    - name: Read the boot ID after the reboot
+      command: cat /proc/sys/kernel/random/boot_id
+      changed_when: false
+      register: boot_id_result
+      when: reboot_required_marker.stat.exists
+
+    # The node can still show Ready from before the reboot.
+    - name: Wait for the kubelet to report the new boot
+      delegate_to: localhost
+      become: false
+      shell: |
+        KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}" kubectl wait node/{{ node_name }} \
+          --for=jsonpath='{.status.nodeInfo.bootID}'={{ boot_id_result.stdout }} --timeout=30s
+      changed_when: false
+      register: new_boot_result
+      retries: 20
+      delay: 5
+      until: new_boot_result.rc == 0
+      when: reboot_required_marker.stat.exists
+
+    - name: Wait for the cluster to recover before the next node
+      include_tasks: ../k3s/tasks/cluster-healthy.yaml
+      when: reboot_required_marker.stat.exists
+
+    - name: Wait until every database instance is ready
+      delegate_to: localhost
+      become: false
+      shell: |
+        KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}" kubectl get clusters.postgresql.cnpg.io -A -o json \
+          | jq -e 'all(.items[]; .status.readyInstances == .spec.instances)'
+      changed_when: false
+      register: databases_ready_result
+      retries: 60
+      delay: 10
+      until: databases_ready_result.rc == 0
+      when: reboot_required_marker.stat.exists

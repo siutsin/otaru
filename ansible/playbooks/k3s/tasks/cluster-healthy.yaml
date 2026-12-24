@@ -29,6 +29,7 @@
   delegate_to: "{{ groups['master'][0] }}"
   register: volumes_healthy
   until: volumes_healthy.rc == 0
-  retries: 60
+  # A 100 GB replica took 17 minutes to rebuild (2026-12-24).
+  retries: 180
   delay: 10
   changed_when: false
