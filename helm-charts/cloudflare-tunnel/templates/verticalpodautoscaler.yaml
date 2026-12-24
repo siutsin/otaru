@@ -17,7 +17,7 @@ spec:
         controlledResources: [memory]
         controlledValues: RequestsAndLimits
         minAllowed:
-          memory: 32Mi
+          memory: 80Mi  # was 32Mi; 58Mi peak left 3Mi under the 61Mi target
         maxAllowed:
           memory: 128Mi
       - containerName: cloudflared
