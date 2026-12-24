@@ -91,6 +91,16 @@ spec:
             # Route auth and mesh policy stay the boundary.
             - name: BIND_ADDR
               value: "0.0.0.0"
+            - name: WRITE
+              value: "true"
+            # Mail can carry instructions for the agent, so it can only send
+            # to the owner of the mailbox.
+            - name: SEND_TO
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name }}
+                  key: PROTON_ADDRESS
+                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

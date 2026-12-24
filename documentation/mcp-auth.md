@@ -47,7 +47,7 @@ location alone is not enough.
 |----------------|----------------------------------------------|--------------------------------------|
 | Hydra          | `helm-charts/hydra`, host `auth.siutsin.com` | Token issuer and JWKS                |
 | K8s MCP        | `helm-charts/kubernetes-mcp-server`          | Cluster tools; SA-backed kube client |
-| Proton MCP     | `helm-charts/proton-mail`                    | Read-only Proton Mail tools          |
+| Proton MCP     | `helm-charts/proton-mail`                    | Proton Mail tools                    |
 | UniFi MCP      | `helm-charts/unifi-mcp`                      | UniFi Network tools                  |
 | SecurityPolicy | per MCP chart                                | JWT on the internal HTTPRoute        |
 | Kyverno        | `helm-charts/kyverno-policy`                 | Require SecurityPolicy on HTTPRoutes |
