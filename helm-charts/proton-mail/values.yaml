@@ -1,6 +1,6 @@
 name: proton-mail
 namespace: proton-mail
-replicaCount: 1
+replicaCount: 0
 
 gateway:
   name: gateway
