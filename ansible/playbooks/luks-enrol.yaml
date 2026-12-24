@@ -1,0 +1,18 @@
+---
+- hosts: luks_root_nodes
+  gather_facts: false
+  serial: 1
+  vars:
+    ansible_ssh_args: -o ControlPath=none -o StrictHostKeyChecking=yes
+    endpoint: "[{{ hostvars[inventory_hostname].ansible_host }}]:{{ luks_dropbear_port }}"
+
+  tasks:
+    - import_tasks: rpi/luks/read-key.yaml
+      become: true
+
+    - name: Save the verified Dropbear public key on the controller
+      delegate_to: localhost
+      known_hosts:
+        path: "{{ lookup('env', 'HOME') }}/.ssh/otaru_luks_hosts"
+        name: "{{ endpoint }}"
+        key: "{{ endpoint }} {{ luks_boot_key.stdout }}"

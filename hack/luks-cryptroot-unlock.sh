@@ -24,8 +24,11 @@ fi
 
 ssh_args=(
   -p "${port}"
-  -o StrictHostKeyChecking=no
-  -o UserKnownHostsFile=/dev/null
+  -S none
+  -o StrictHostKeyChecking=yes
+  -o UserKnownHostsFile="$HOME/.ssh/otaru_luks_hosts"
+  -o GlobalKnownHostsFile=/dev/null
+  -o HostKeyAlgorithms=ssh-ed25519
   "root@${host}"
 )
 

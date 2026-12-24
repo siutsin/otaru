@@ -57,9 +57,11 @@ else
 fi
 chmod 600 "${local_pass_file}"
 
+rescue_ssh=(ssh -S none -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/otaru_luks_hosts" -o GlobalKnownHostsFile=/dev/null "$rescue_host")
+
 # Capture operator SSH keys before touching the disk, for both normal and initramfs access.
 authorized_keys_b64="$(
-  ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$rescue_host" \
+  "${rescue_ssh[@]}" \
     "base64 -w0 /home/pi/.ssh/authorized_keys 2>/dev/null || base64 /home/pi/.ssh/authorized_keys | tr -d '\n'"
 )"
 if [[ -z "${authorized_keys_b64}" ]]; then
@@ -67,12 +69,12 @@ if [[ -z "${authorized_keys_b64}" ]]; then
   exit 1
 fi
 
-ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$rescue_host" \
+"${rescue_ssh[@]}" \
   "sudo install -m 600 /dev/null ${remote_pass_file}"
-ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$rescue_host" \
+"${rescue_ssh[@]}" \
   "sudo tee ${remote_pass_file} >/dev/null" < "${local_pass_file}"
 
-ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$rescue_host" \
+"${rescue_ssh[@]}" \
   "sudo env \
     REMOTE_IMAGE_PATH=$(printf '%q' "$remote_image_path") \
     TARGET_DISK=$(printf '%q' "$target_disk") \
@@ -339,4 +341,6 @@ sed -n '1,20p' "$dst_root/etc/fstab"
 grep -E '^(DROPBEAR|IP)=' "$dst_root/etc/initramfs-tools/initramfs.conf"
 grep '^DROPBEAR_OPTIONS=' "$dst_root/etc/dropbear/initramfs/dropbear.conf"
 cat "$dst_root/boot/firmware/cmdline.txt"
+chroot "$dst_root" dropbearkey -y -f /etc/dropbear/initramfs/dropbear_ed25519_host_key |
+  awk -v host="[$TARGET_IP]:$DROPBEAR_PORT" '$1 == "ssh-ed25519" {print host, $1, $2; found=1} END {exit !found}'
 EOF

@@ -1,0 +1,18 @@
+---
+- name: Read the public host key from the next boot image
+  shell: |
+    set -euo pipefail
+    work=$(mktemp -d /var/tmp/otaru-initrd.XXXXXXXX)
+    trap 'rm -rf "$work"' EXIT
+    unmkinitramfs {{ luks_boot_image | quote }} "$work"
+    key=$(find "$work" -type f -name dropbear_ed25519_host_key -print -quit)
+    cmp "$key" /etc/dropbear/initramfs/dropbear_ed25519_host_key
+    dropbearkey -y -f "$key" | awk '$1 == "ssh-ed25519" {print $1, $2}'
+  args:
+    executable: /bin/bash
+  vars:
+    luks_boot_image: "{{ '/boot/firmware/initrd.img' if 'raspberrypi' in group_names else '/boot/initrd.img' }}"
+  register: luks_boot_key
+  failed_when: luks_boot_key.rc != 0 or not luks_boot_key.stdout.startswith('ssh-ed25519 ')
+  changed_when: false
+  check_mode: false

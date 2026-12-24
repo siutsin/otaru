@@ -1,0 +1,12 @@
+---
+- import_tasks: read-key.yaml
+
+- name: Require a matching Dropbear pin and passphrase before reboot
+  vars:
+    endpoint: "[{{ ansible_host }}]:{{ luks_dropbear_port }}"
+    pins: "{{ lookup('file', lookup('env', 'HOME') ~ '/.ssh/otaru_luks_hosts') }}"
+  assert:
+    that:
+      - lookup('env', 'OTARU_LUKS_PASSWORD') | length > 0
+      - (endpoint ~ ' ' ~ luks_boot_key.stdout) in pins.splitlines()
+    fail_msg: "Check OTARU_LUKS_PASSWORD and the pin for {{ endpoint }} in documentation/luks_remote_unlock.md before rebooting."

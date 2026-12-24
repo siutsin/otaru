@@ -25,7 +25,8 @@ The wrapper:
 Before running the wrapper:
 
 1. The target node is removed from the cluster or otherwise safe to rebuild.
-2. The rescue SD is booted and reachable at `192.168.10.40`.
+2. Boot the rescue SD. At its console, read `/etc/ssh/ssh_host_ed25519_key.pub`. Add the verified public key to `~/.ssh/otaru_luks_hosts` on the controller as
+    `192.168.10.40 ssh-ed25519 <public-key>`.
 3. The local vault file contains `otaru_luks_password`.
 4. Do not pass the LUKS password on the command line during rescue work.
 5. Set `EXPECTED_DISK_MODEL_SUBSTRING` to a stable substring for the target NVMe model.
@@ -46,11 +47,13 @@ session and clear it immediately afterward.
 
 ## After the rebuild
 
-1. Power off the rescue system.
-2. Remove the rescue SD card.
-3. Boot from NVMe.
-4. Unlock the encrypted root through initramfs SSH.
-5. Verify normal boot:
+1. Save the final `[IP]:1024 ssh-ed25519 ...` line from the authenticated wrapper output in `~/.ssh/otaru_luks_hosts`. Replace any old entry for that endpoint.
+    The Ansible rebuild does this automatically before power-off.
+2. Power off the rescue system.
+3. Remove the rescue SD card.
+4. Boot from NVMe.
+5. Unlock the encrypted root through initramfs SSH.
+6. Verify normal boot:
 
 ```shell
 make unlock <node-name>
