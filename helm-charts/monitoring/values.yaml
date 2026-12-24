@@ -489,6 +489,15 @@ prometheus:
                 title: k3s restarted on node
                 summary: "{{ $labels.instance }}"
                 description: "The k3s service restarted in the last 15 minutes. Ignore this if an upgrade or maintenance was running. Otherwise read the k3s journal on the node for the cause, such as a lost etcd leader lease."
+            - alert: VpaWebhookFailing
+              expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[10m])) > 0
+              for: 30m
+              labels:
+                severity: warning
+              annotations:
+                title: VPA admission webhook failing
+                summary: "vpa-webhook in vpa"
+                description: "The API server has skipped VPA webhook calls for over 30 minutes, so pods start at their Git sizes. Check the VPA admission controller and ztunnel policy rejections."
             # 2026-10-26: a node fell to 139Mi before a silent OOM; 512Mi warns while it is reachable.
             - alert: NodeMemoryAvailableLow
               expr: node_memory_MemAvailable_bytes < 512 * 1024 * 1024
