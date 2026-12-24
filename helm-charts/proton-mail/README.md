@@ -1,6 +1,10 @@
 # proton-mail
 
-Read-only Proton Mail MCP wrapper with Bridge in the same pod.
+Proton Mail MCP wrapper with Bridge in the same pod. `WRITE` lets the
+agent organise mail and save drafts. `SEND_TO` is the mailbox's own
+address, so the agent can send mail to its owner only. Nothing deletes
+mail for good.
+
 Bridge IMAP 1143 and SMTP 1025 stay on pod loopback. Only the
 wrapper MCP port is in the Service and route. The wrapper has no
 auth of its own. Route auth and mesh policy are the boundary. The
@@ -146,7 +150,7 @@ replicas 0; the one approved scale to 1 for proof runs; the
 denial proof rerun passes (Service and pod IP denial, route 401
 no token, route 403 wrong subject from a fresh temporary test
 client deleted after with cleanup verified, SecurityPolicy
-inspection, muse token lists exactly 4 tools, no mail read
+inspection, muse token lists exactly 12 tools, no mail read
 before it passes); and the completion record is written in the
 goal implementation log naming the rollback merge, restore
 merge, Argo Synced revision, proof scale merge, denial rerun

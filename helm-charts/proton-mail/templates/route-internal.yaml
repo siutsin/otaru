@@ -22,3 +22,6 @@ spec:
           name: {{ .Values.name }}
           port: {{ .Values.wrapper.port }}
           weight: 1
+      # Bridge can take minutes to send, and a lost reply hides the result.
+      timeouts:
+        request: 300s
