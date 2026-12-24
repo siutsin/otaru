@@ -7,6 +7,10 @@ metadata:
 spec:
   mtls:
     mode: {{ .mtlsMode }}
+  {{- with .portLevelMtls }}
+  portLevelMtls:
+{{ toYaml . | nindent 4 }}
+  {{- end }}
   selector:
 {{ toYaml .selector | nindent 4 }}
 ---

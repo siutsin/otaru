@@ -60,6 +60,17 @@ peerAuthentication:
           app.kubernetes.io/component: controller
           app.kubernetes.io/instance: metallb
           app.kubernetes.io/name: metallb
+    - name: vpa-webhook
+      namespace: vpa
+      mtlsMode: STRICT
+      portLevelMtls:
+        "8000":
+          mode: PERMISSIVE
+      selector:
+        matchLabels:
+          app.kubernetes.io/component: admission-controller
+          app.kubernetes.io/instance: vpa
+          app.kubernetes.io/name: vertical-pod-autoscaler
     - name: cloudnative-pg-webhook
       namespace: cnpg-system
       mtlsMode: PERMISSIVE
