@@ -73,6 +73,7 @@
         --from-literal=token="$token" \
         --dry-run=client -o yaml | kubectl apply -f -
     register: onepassword_secret_result
+    no_log: true
     retries: 5
     delay: 10
     until: onepassword_secret_result.rc == 0
@@ -83,6 +84,7 @@
       helm template onepassword-connect ../../../helm-charts/onepassword-connect -n onepassword \
         --set-file connect.connect.credentials="$credentials_file" | kubectl apply -f -
     register: onepassword_init_result
+    no_log: true
     retries: 5
     delay: 10
     until: onepassword_init_result.rc == 0
