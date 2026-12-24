@@ -181,11 +181,19 @@ spec:
             principals:
               - {{ $gatewayPrincipal }}
               - {{ $grafanaPrincipal }}
-              - {{ $fluentBitPrincipal }}
               - {{ $lokiPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "3100"
+    - from:
+        - source:
+            principals:
               - {{ $heartbeatPrincipal }}
       to:
         - operation:
+            paths:
+              - /ready
             ports:
               - "3100"
     # Loki calls its compactor over gRPC on the Service.
@@ -197,11 +205,12 @@ spec:
         - operation:
             ports:
               - "9095"
-    # Alloy ships the syslog ingest stream; it gets the push path and nothing else.
+    # Log shippers get the push path and nothing else.
     - from:
         - source:
             principals:
               - {{ $alloyPrincipal }}
+              - {{ $fluentBitPrincipal }}
       to:
         - operation:
             paths:
@@ -453,11 +462,7 @@ spec:
     - from:
         - source:
             principals:
-              - {{ $grafanaPrincipal }}
-              - {{ $fluentBitPrincipal }}
-              - {{ $prometheusPrincipal }}
               - {{ $lokiCanaryPrincipal }}
-              - {{ $heartbeatPrincipal }}
       to:
         - operation:
             ports:
@@ -578,3 +583,86 @@ spec:
         - operation:
             ports:
               - "3200"
+---
+# Loki has no auth, and pod-IP traffic bypasses the Service policies.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-loki-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: single-binary
+      app.kubernetes.io/name: loki
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "3100"
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "3100"
+              - "7946"
+              - "9095"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-loki-gateway-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: gateway
+      app.kubernetes.io/name: loki
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "8080"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-loki-results-cache-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: memcached-results-cache
+      app.kubernetes.io/name: loki
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $lokiPrincipal }}
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "11211"
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "9150"
