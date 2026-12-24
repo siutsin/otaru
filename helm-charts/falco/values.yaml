@@ -334,6 +334,7 @@ falco:
               - [strip, xargs, host, /var/tmp/dracut.]
               - [cp, ntfs_3g, host, /var/tmp/mkinitramfs_]
               - [cp, ntfs_3g, host, /tmp/tmp.]
+              - [3cpio, bash, host, /var/tmp/otaru-initrd.]
         override:
           exceptions: append
       - rule: Non sudo setuid
