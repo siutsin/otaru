@@ -2,6 +2,7 @@
 {{- $gatewayName := $gateway.name | default "gateway" -}}
 {{- $gatewayNamespace := $gateway.namespace | default "gateway" -}}
 {{- range $k, $v := .Values.httpRoutes }}
+{{- if ne $k "loki" }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -27,10 +28,12 @@ spec:
           name: {{ $v.service.name }}
           port: {{ $v.service.port }}
           weight: 1
+{{- end }}
 {{- if has $k (list "prometheus" "loki" "grafana") }}
 ---
 # JWT-shaped Authorization takes this route and its token policy.
 # Header matches outrank the plain route above for the same path.
+# Loki has no login, so it gets no plain route.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
