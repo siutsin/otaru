@@ -1214,6 +1214,80 @@ fluent-bit:
       operator: Exists
     - key: node-role.kubernetes.io/master
       operator: Exists
+  luaScripts:
+    # Test: helm-charts/monitoring/tests/redact.test.sh
+    redact.lua: |
+      local MASK = "[REDACTED]"
+      local END = "[^%s\"'\\,;&]+"
+      local KEYS = {
+        password = 1, passwd = 1, token = 16, api_key = 16, auth_key = 16,
+        client_secret = 8, secret_key = 16, access_key = 16, signature = 16,
+      }
+
+      -- Lua patterns have no case-insensitive flag. "_" also matches "-" or nothing.
+      local function any_case(word)
+        return (word:gsub("%a", function(c) return "[" .. c:upper() .. c .. "]" end):gsub("_", "[_-]?"))
+      end
+
+      local rules = {}
+      for key, min in pairs(KEYS) do
+        rules[#rules + 1] = { any_case(key), min, key:match("^%a+") }
+      end
+
+      local function long(min)
+        return function(prefix, value)
+          if #value >= min and value ~= "false" and value ~= "true" and value ~= "null" then
+            return prefix .. MASK
+          end
+        end
+      end
+
+      local function redact(s)
+        s = s:gsub("%-%-%-%-%-BEGIN [%u ]*PRIVATE KEY.*", MASK)
+        s = s:gsub("eyJ[%w_-]+%.eyJ[%w_-]+%.?[%w_-]*", MASK)
+        s = s:gsub("(://[^/%s:@\"']*:)[^/%s@\"']+@", "%1" .. MASK .. "@")
+        s = s:gsub("(%d+:)(AA[%w_-]+)", long(30))
+        s = s:gsub("(gh[pousr]_)(%w+)", long(30))
+        s = s:gsub("(github_pat_)([%w_]+)", long(30))
+        s = s:gsub("(K10)(%x+::" .. END .. ")", long(40))
+        s = s:gsub("([Bb][Ee][Aa][Rr][Ee][Rr]%s+)(" .. END .. ")", long(16))
+        s = s:gsub("([Bb][Aa][Ss][Ii][Cc]%s+)(" .. END .. ")", long(16))
+        local lower = s:lower()
+        for _, r in ipairs(rules) do
+          if lower:find(r[3], 1, true) then
+            s = s:gsub("(" .. r[1] .. "[\"'\\]*%s*[=:]%s*[\"'\\]*)(" .. END .. ")", long(r[2]))
+          end
+        end
+        return s
+      end
+
+      local function walk(t)
+        local changed = false
+        for k, v in pairs(t) do
+          if type(v) == "table" then
+            changed = walk(v) or changed
+          elseif type(v) == "string" then
+            local new = redact(v)
+            for _, r in ipairs(rules) do
+              if tostring(k):find(r[1] .. "$") then
+                new = long(r[2])("", new) or new
+              end
+            end
+            if new ~= v then
+              t[k] = new
+              changed = true
+            end
+          end
+        end
+        return changed
+      end
+
+      function redact_record(_, timestamp, record)
+        if walk(record) then
+          return 2, timestamp, record
+        end
+        return 0, timestamp, record
+      end
   config:
     inputs: |
       [INPUT]
@@ -1225,6 +1299,16 @@ fluent-bit:
           Mem_Buf_Limit 5MB
           Skip_Long_Lines On
 
+      [INPUT]
+          Name systemd
+          Path /var/log/journal
+          DB /var/fluent-bit-state/fluent-bit-systemd.db
+          Tag host.*
+          Systemd_Filter _SYSTEMD_UNIT=k3s.service
+          Systemd_Filter _SYSTEMD_UNIT=k3s-agent.service
+          Read_From_Tail On
+          Mem_Buf_Limit 5MB
+
     filters: |
       [FILTER]
           Name kubernetes
@@ -1234,6 +1318,21 @@ fluent-bit:
           K8S-Logging.Parser On
           K8S-Logging.Exclude On
           buffer_size 128k
+
+      # Drops the other journal fields, such as the process command line.
+      [FILTER]
+          Name record_modifier
+          Match host.*
+          Allowlist_key MESSAGE
+          Allowlist_key _HOSTNAME
+          Allowlist_key _SYSTEMD_UNIT
+
+      # Keep this filter last, so that it sees the merged fields.
+      [FILTER]
+          Name lua
+          Match *
+          script /fluent-bit/scripts/redact.lua
+          call redact_record
 
     outputs: |
       [OUTPUT]
@@ -1245,6 +1344,17 @@ fluent-bit:
           Labels job=fluent-bit
           Label_Map_Path /fluent-bit/etc/conf/loki-labels.json
           buffer_size 1M
+          Retry_Limit 5
+
+      [OUTPUT]
+          Name loki
+          Match host.*
+          Host monitoring-loki
+          Port 3100
+          URI /loki/api/v1/push
+          Labels job=k3s-journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
+          Remove_Keys _HOSTNAME, _SYSTEMD_UNIT
+          Drop_Single_Key raw
           Retry_Limit 5
 
     extraFiles:
