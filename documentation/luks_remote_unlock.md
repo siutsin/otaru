@@ -2,21 +2,14 @@
 
 This runbook covers the early-boot unlock flow for LUKS-encrypted root on SSD-backed nodes.
 
-## Enrol Dropbear before the first reboot
+## Restore the public keys on a new controller
 
-Each controller needs a separate pin for the early boot SSH server. First verify the normal SSH host keys against the node consoles. Run this from the
-repository root while the nodes are online:
+[Restore the Dropbear pins](secrets.md#dropbear_known_hosts) before the first reboot. Unlock uses the local copy and works offline.
+The rescue SD has a [separate SSH identity](create_rpi_image.md#preconditions).
 
-```shell
-ansible-playbook -i ansible/inventory.yaml ansible/playbooks/luks-enrol.yaml
-```
-
-The playbook uses strict SSH verification on port 22. It compares the Ed25519 key in the boot image with the installed Dropbear key on each node. Only the
-public key returns to the controller. It records each endpoint as `[IP]:1024` in `~/.ssh/otaru_luks_hosts`. After a deliberate key rotation, verify the new
-identity and use `--limit <inventory-host>` to update that entry.
-
-Maintenance checks the pin before draining the node. If the keys differ, investigate the boot image before rebooting. If a node is already waiting for unlock
-and you lack a trusted pin, use the local console. Never trust a key from an unauthenticated network scan.
+Maintenance compares the Ed25519 key in the boot image with the installed Dropbear key and the saved pin before draining the node.
+If the keys differ, investigate the boot image. After a deliberate key change, verify the replacement at the console and update the local file and 1Password.
+If a node is already waiting for unlock and you lack a trusted pin, use the local console. Never trust a key from an unauthenticated network scan.
 
 ## Expected connection details
 

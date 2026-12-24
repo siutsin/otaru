@@ -57,7 +57,7 @@ else
 fi
 chmod 600 "${local_pass_file}"
 
-rescue_ssh=(ssh -S none -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/otaru_luks_hosts" -o GlobalKnownHostsFile=/dev/null "$rescue_host")
+rescue_ssh=(ssh -S none -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/otaru_rescue_hosts" -o GlobalKnownHostsFile=/dev/null "$rescue_host")
 
 # Capture operator SSH keys before touching the disk, for both normal and initramfs access.
 authorized_keys_b64="$(

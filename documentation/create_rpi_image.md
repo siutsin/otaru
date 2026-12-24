@@ -25,7 +25,7 @@ The wrapper:
 Before running the wrapper:
 
 1. The target node is removed from the cluster or otherwise safe to rebuild.
-2. Boot the rescue SD. At its console, read `/etc/ssh/ssh_host_ed25519_key.pub`. Add the verified public key to `~/.ssh/otaru_luks_hosts` on the controller as
+2. Boot the rescue SD. At its console, read `/etc/ssh/ssh_host_ed25519_key.pub`. Add the verified public key to `~/.ssh/otaru_rescue_hosts` on the controller as
     `192.168.10.40 ssh-ed25519 <public-key>`.
 3. The local vault file contains `otaru_luks_password`.
 4. Do not pass the LUKS password on the command line during rescue work.
@@ -47,8 +47,8 @@ session and clear it immediately afterward.
 
 ## After the rebuild
 
-1. Save the final `[IP]:1024 ssh-ed25519 ...` line from the authenticated wrapper output in `~/.ssh/otaru_luks_hosts`. Replace any old entry for that endpoint.
-    The Ansible rebuild does this automatically before power-off.
+1. Save the final `[IP]:1024 ssh-ed25519 ...` line from the authenticated wrapper output in `$OTARU_DROPBEAR_KNOWN_HOSTS_FILE`. Replace the old entry for that endpoint.
+    The Ansible rebuild updates the local file before power-off. [Back up the changed file in 1Password](secrets.md#dropbear_known_hosts).
 2. Power off the rescue system.
 3. Remove the rescue SD card.
 4. Boot from NVMe.
