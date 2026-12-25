@@ -42,7 +42,7 @@ spec:
               - {{ if hasPrefix "recommender" . }}"8942"{{ else if hasPrefix "updater" . }}"8943"{{ else }}"8944"{{ end }}
 ---
 {{- end }}
-{{- range $component, $port := dict "recommender" "8942" "updater" "8943" }}
+{{- range $component, $port := dict "recommender" "8942" "updater" "8943" "admission-controller" "8944" }}
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -64,5 +64,11 @@ spec:
         - operation:
             ports:
               - {{ $port | quote }}
+{{- if eq $component "admission-controller" }}
+    - to:
+        - operation:
+            ports:
+              - "8000"
+{{- end }}
 ---
 {{- end }}
