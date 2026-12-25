@@ -21,3 +21,14 @@ spec:
         - operation:
             ports:
               - "8443"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: k3s-apiserver-loadbalancer-controller-manager-workload
+  namespace: k3s-apiserver-loadbalancer-system
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: k3s-apiserver-loadbalancer
