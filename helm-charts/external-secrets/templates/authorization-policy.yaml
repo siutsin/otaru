@@ -15,6 +15,23 @@ spec:
         - operation:
             ports:
               - "443"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: external-secrets-webhook-workload
+  namespace: external-secrets
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: external-secrets
+      app.kubernetes.io/name: external-secrets-webhook
+  action: ALLOW
+  rules:
+    - to:
+        - operation:
+            ports:
+              - "10250"
 {{- range list "external-secrets" "external-secrets-cert-controller" }}
 ---
 # No rules: nothing calls this pod, so deny all inbound mesh traffic.
