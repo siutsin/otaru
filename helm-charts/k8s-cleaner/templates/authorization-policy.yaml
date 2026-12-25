@@ -21,3 +21,14 @@ spec:
         - operation:
             ports:
               - "8081"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: k8s-cleaner-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: k8s-cleaner
