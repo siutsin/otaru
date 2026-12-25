@@ -42,3 +42,27 @@ spec:
               - {{ if hasPrefix "recommender" . }}"8942"{{ else if hasPrefix "updater" . }}"8943"{{ else }}"8944"{{ end }}
 ---
 {{- end }}
+{{- range $component, $port := dict "recommender" "8942" "updater" "8943" }}
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: vpa-vertical-pod-autoscaler-{{ $component }}-workload
+  namespace: {{ $.Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vertical-pod-autoscaler
+      app.kubernetes.io/instance: vpa
+      app.kubernetes.io/component: {{ $component }}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $prometheusPrincipal }}
+      to:
+        - operation:
+            ports:
+              - {{ $port | quote }}
+---
+{{- end }}
