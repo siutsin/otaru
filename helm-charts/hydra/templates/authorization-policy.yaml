@@ -73,3 +73,46 @@ spec:
             ports:
               - "5432"
 {{- end }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: hydra-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: hydra
+      app.kubernetes.io/name: hydra
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
+              - cluster.local/ns/istio-waypoints/sa/waypoint
+      to:
+        - operation:
+            ports:
+              - "4444"
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-waypoints/sa/waypoint
+      to:
+        - operation:
+            ports:
+              - "4445"
+---
+# Nothing calls hydra-maester, so no rules: deny all inbound.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: hydra-maester-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: hydra
+      app.kubernetes.io/name: hydra-maester
