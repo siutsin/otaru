@@ -71,3 +71,46 @@ spec:
             ports:
               - {{ $.Values.database.port | quote }}
 {{- end }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Values.name }}-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Values.name }}
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+              - cluster.local/ns/istio-waypoints/sa/waypoint
+      to:
+        - operation:
+            ports:
+              - {{ .Values.service.containerPort | quote }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .Values.name }}-grafana-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Values.name }}
+      app.kubernetes.io/name: grafana
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+              - cluster.local/ns/istio-waypoints/sa/waypoint
+      to:
+        - operation:
+            ports:
+              - "3000"
