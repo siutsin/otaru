@@ -62,7 +62,7 @@ spec:
         - operation:
             ports:
               - "443"
-{{- range list "background-controller" "reports-controller" }}
+{{- range list "background-controller" "reports-controller" "admission-controller" "cleanup-controller" }}
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -85,4 +85,10 @@ spec:
         - operation:
             ports:
               - "8000"
+{{- if has . (list "admission-controller" "cleanup-controller") }}
+    - to:
+        - operation:
+            ports:
+              - "9443"
+{{- end }}
 {{- end }}
