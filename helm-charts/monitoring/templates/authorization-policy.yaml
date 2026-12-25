@@ -79,9 +79,11 @@ spec:
         - operation:
             ports:
               - "9093"
-    # Open path kept for a future falcosidekick (disabled today); give it a
-    # principal rule when enabled.
-    - to:
+    - from:
+        - source:
+            principals:
+              - {{ $lokiPrincipal }}
+      to:
         - operation:
             paths:
               - /api/v2/alerts
@@ -666,3 +668,204 @@ spec:
         - operation:
             ports:
               - "9150"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: blackbox-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-blackbox-exporter
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "9115"
+---
+# No rules: only the exempt kubelet probes call these pods.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: loki-canary-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: canary
+      app.kubernetes.io/name: loki
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-alertmanager-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $prometheusPrincipal }}
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "9093"
+---
+# Syslog on 5514 is UDP, which ztunnel does not capture, so it needs no rule.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-alloy-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: alloy
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "4317"
+              - "4318"
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "12345"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-fluent-bit-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fluent-bit
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-grafana-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "3000"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-kube-state-metrics-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kube-state-metrics
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $prometheusPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "8080"
+              - "8081"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-prometheus-pushgateway-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-pushgateway
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "9091"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-prometheus-server-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: server
+      app.kubernetes.io/name: prometheus
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "9090"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: monitoring-tempo-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tempo
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "3200"
+              - "4317"
