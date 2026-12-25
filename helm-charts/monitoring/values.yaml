@@ -1162,7 +1162,7 @@ fluent-bit:
       type: RuntimeDefault
   image:
     repository: dhi.io/fluent-bit
-    tag: 5.2.2@sha256:db57dac280f4e552a9ee2d34b7c2f85102a863f7b2ca669034db40ed9d919f39
+    tag: 5.2.2@sha256:29f0b36f0611a54ec9d0be1a74bca49ec0063a54269e29d99d8629241c88e6e9
   # Tail DB is on emptyDir. No write to host logs. No docker on containerd nodes.
   daemonSetVolumes:
     - name: varlog
