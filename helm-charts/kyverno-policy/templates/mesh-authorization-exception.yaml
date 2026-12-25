@@ -65,10 +65,8 @@ spec:
     - name: known-policies-and-ports
       expression: >-
         [{
-        'argocd/argocd-applicationset-controller': ['7000'],
         'cert-manager/cert-manager-webhook': ['443'],
-        'cert-manager/cert-manager-webhook-workload': ['10250', '6080'],
-        'cert-manager/cert-manager-workload': ['9403'],
+        'cert-manager/cert-manager-webhook-workload': ['10250'],
         'cnpg-system/cnpg-webhook-service': ['443'],
         'default/amazon-eks-pod-identity-webhook': ['8443', '9999'],
         'default/amazon-eks-pod-identity-webhook-workload': ['8443'],
