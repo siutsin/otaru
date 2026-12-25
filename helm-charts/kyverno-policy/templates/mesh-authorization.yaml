@@ -1,7 +1,6 @@
 {{- if .Values.meshAuthorizationPolicy.enabled }}
-# Three policies, one per check, each scoped to ambient namespaces. dyn()
-# around .items: the compiler types it as any, which a comprehension cannot
-# range over. Background off.
+# One policy per check. dyn() around .items: the compiler types it as any,
+# which a comprehension cannot range over. Background off.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -171,4 +170,189 @@ spec:
       message: >-
         Services annotated as non-ambient endpoint Services may only select
         pods with istio.io/dataplane-mode=none.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-workload-authorization-policy
+spec:
+  validationActions:
+    - Audit
+    - Warn
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - statefulsets
+  matchConstraints:
+    namespaceSelector:
+{{- toYaml .Values.meshAuthorizationPolicy.namespaceSelector | nindent 6 }}
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: >-
+        !((has(object.metadata.deletionTimestamp) ||
+        request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector') &&
+        oldObject != null && object.spec == oldObject.spec)
+    - name: in-mesh
+      expression: >-
+        !object.spec.?hostNetwork.orValue(false) &&
+        object.metadata.?labels.orValue({})[?'istio.io/dataplane-mode'].orValue('') != 'none'
+    - name: not-job-pod
+      expression: >-
+        !object.metadata.?ownerReferences.orValue([]).exists(o, o.apiVersion == 'batch/v1' && o.kind == 'Job')
+  variables:
+    - name: podLabels
+      expression: object.metadata.?labels.orValue({})
+    - name: workloadAuthorizationPolicyCount
+      expression: >-
+        dyn(resource.List('security.istio.io/v1', 'authorizationpolicies', object.metadata.namespace).items).filter(p,
+        p.?spec.?action.orValue('ALLOW') == 'ALLOW' &&
+        p.?spec.?selector.?matchLabels.orValue({}).size() > 0 &&
+        p.spec.selector.matchLabels.all(k,
+        k in variables.podLabels && variables.podLabels[k] == p.spec.selector.matchLabels[k])).size()
+  validations:
+    - expression: variables.workloadAuthorizationPolicyCount > 0
+      message: >-
+        Pods in ambient mesh namespaces must have an ALLOW AuthorizationPolicy
+        in the same namespace whose selector matchLabels all match the Pod's
+        labels. Service targetRefs policies do not cover traffic to the pod IP.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-mesh-opt-outs
+spec:
+  validationActions:
+    - Audit
+    - Warn
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  autogen:
+    podControllers:
+      controllers:
+        - daemonsets
+        - deployments
+        - jobs
+        - statefulsets
+        - cronjobs
+  matchConstraints:
+    namespaceSelector:
+{{- toYaml .Values.meshAuthorizationPolicy.namespaceSelector | nindent 6 }}
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pods
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: >-
+        !((has(object.metadata.deletionTimestamp) ||
+        request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector') &&
+        oldObject != null && object.spec == oldObject.spec)
+  validations:
+    - expression: object.metadata.?labels.orValue({})[?'istio.io/dataplane-mode'].orValue('') != 'none'
+      message: >-
+        Pods in ambient mesh namespaces must not set
+        istio.io/dataplane-mode=none.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-authorization-policy-callers
+spec:
+  validationActions:
+    - Audit
+    - Warn
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - security.istio.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - authorizationpolicies
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+    - name: allow-action
+      expression: object.?spec.?action.orValue('ALLOW') == 'ALLOW'
+  validations:
+    - expression: >-
+        object.?spec.?rules.orValue([]).all(r,
+        {{- include "kyverno-policy.ruleNamesCallers" . | nindent 8 }})
+      message: >-
+        Every rule of an ALLOW AuthorizationPolicy must name its callers: each
+        source needs principals or namespaces, and not a bare '*'.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-strict-peer-authentication
+spec:
+  validationActions:
+    - Audit
+    - Warn
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - security.istio.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - peerauthentications
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+  validations:
+    # UNSET inherits. In the root namespace it inherits the PERMISSIVE default.
+    - expression: >-
+        object.?spec.?mtls.?mode.orValue('UNSET') == 'STRICT' ||
+        (object.?spec.?mtls.?mode.orValue('UNSET') == 'UNSET' && object.metadata.namespace != 'istio-system')
+      message: A PeerAuthentication must not weaken STRICT mTLS.
+    - expression: >-
+        object.?spec.?portLevelMtls.orValue({}).all(p,
+        object.spec.portLevelMtls[p].?mode.orValue('UNSET') in ['STRICT', 'UNSET'])
+      message: A PeerAuthentication must not weaken STRICT mTLS on a port.
 {{- end }}

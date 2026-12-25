@@ -50,7 +50,7 @@ model) — never one process per call.
   `app.kubernetes.io/name` label. If the chart does not set one, add it to
   the pod template (additive, alongside the chart's own selector label) plus
   a `minAvailable: 1` PodDisruptionBudget — do not edit the policy itself.
-- **Kyverno `require-mesh-authorization-policy` flags a Service with no
+- **Kyverno `require-authorization-policy-for-ambient-services` flags a Service with no
   matching AuthorizationPolicy `targetRefs`, even though a pod-`selector`
   AuthorizationPolicy already exists for the same workload:** selector- and
   `targetRefs`-based AuthorizationPolicies cover different traffic paths
@@ -58,6 +58,7 @@ model) — never one process per call.
   needed, not either/or — adding a `targetRefs` policy alongside the
   existing selector one is normally the fix, not replacing it. See
   `helm-charts/argocd/templates/authorization-policy.yaml` for the pattern.
+  `require-workload-authorization-policy` checks the selector side.
 - Cluster-wide policy chart change → escalate.
 
 ## Kyverno PolicyException

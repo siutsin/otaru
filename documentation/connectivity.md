@@ -52,6 +52,19 @@ exceptions such as `metrics-server` without requiring a misleading Service polic
 The Kyverno admission, background, and reports controllers need read access to Istio `AuthorizationPolicy`
 resources so the guard can count existing Service `targetRefs` and workload selector policies during admission
 and reports scans.
+
+Four more Kyverno guards protect the mesh:
+
+- `require-workload-authorization-policy`: each mesh pod needs an ALLOW policy whose `selector` matches its labels. Host-network, opted-out and Job pods are skipped.
+- `require-authorization-policy-callers`: each ALLOW rule names principals or namespaces.
+- `require-strict-peer-authentication`: no `PeerAuthentication` weakens `STRICT`, also not on one port.
+- `restrict-mesh-opt-outs`: no pod in an ambient namespace sets `istio.io/dataplane-mode=none`.
+
+Known exceptions are in `helm-charts/kyverno-policy/templates/mesh-authorization-exception.yaml`. A new entry in
+`peerAuthentication.exceptions` of `helm-charts/istio-base/values.yaml` also needs an entry there.
+On a first install, Argo CD creates policies after Services and workloads. Kyverno denies those at first, and the
+automatic retry admits them a few seconds later.
+
 Generated workload checks intentionally skip ReplicaSet history; live Pods and desired-state controllers still
 carry the pod-level opt-out validation without reporting old zero-replica rollout templates.
 
@@ -75,6 +88,7 @@ Temporary `PERMISSIVE` carveouts remain for known non-mesh callers:
 - `default/amazon-eks-pod-identity-webhook`
 - `metallb-system/metallb-webhook`
 - `cnpg-system/cloudnative-pg-webhook`
+- `vpa/vpa-webhook`, port `8000` only
 
 Not protected by Istio mTLS:
 

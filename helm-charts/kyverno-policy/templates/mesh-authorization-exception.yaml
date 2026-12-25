@@ -1,0 +1,123 @@
+# Throwaway diagnostic pods get no AuthorizationPolicy.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: playground-workload-authorization-policy
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-workload-authorization-policy
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: playground-namespace
+      expression: object.metadata.namespace == 'playground'
+---
+# Platform callers without a mesh identity reach these pods directly.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: platform-mesh-opt-outs
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: restrict-mesh-opt-outs
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: known-workloads
+      expression: >-
+        {
+        'argocd': ['argocd-redis', 'argocd-repo-server'],
+        'cnpg-system': ['barman-cloud', 'cloudnative-pg'],
+        'monitoring': ['k8s-ephemeral-storage-metrics', 'metrics-server'],
+        'onepassword': ['onepassword-connect']
+        }[?object.metadata.namespace].orValue([]).exists(w,
+        object.metadata.name == w || object.metadata.name.startsWith(w + '-'))
+---
+# CloudNativePG sets the label on its instance and Job pods. Cluster names
+# change with each restore.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: cloudnative-pg-mesh-opt-outs
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: restrict-mesh-opt-outs
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: database-namespaces
+      expression: object.metadata.namespace in ['hydra', 'teslamate']
+    - name: cnpg-cluster-label
+      expression: "'cnpg.io/cluster' in object.metadata.?labels.orValue({})"
+---
+# Webhook and gateway callers have no mesh identity. Only the listed ports may
+# stay open to them.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: authorization-policies-open-to-callers-without-identity
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-authorization-policy-callers
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: known-policies-and-ports
+      expression: >-
+        [{
+        'argocd/argocd-applicationset-controller': ['7000'],
+        'cert-manager/cert-manager-webhook': ['443'],
+        'cert-manager/cert-manager-webhook-workload': ['10250', '6080'],
+        'cert-manager/cert-manager-workload': ['9403'],
+        'cnpg-system/cnpg-webhook-service': ['443'],
+        'default/amazon-eks-pod-identity-webhook': ['8443', '9999'],
+        'default/amazon-eks-pod-identity-webhook-workload': ['8443'],
+        'external-secrets/external-secrets-webhook': ['443'],
+        'external-secrets/external-secrets-webhook-workload': ['10250'],
+        'gateway/gateway': ['443', '53'],
+        'gateway/gateway-envoy-workload': ['10443', '10053', '5683'],
+        'kyverno/kyverno-admission-controller-workload': ['9443'],
+        'kyverno/kyverno-cleanup-controller': ['443'],
+        'kyverno/kyverno-cleanup-controller-workload': ['9443'],
+        'kyverno/kyverno-svc': ['443'],
+        'longhorn-system/longhorn-admission-webhook': ['9502'],
+        'metallb-system/metallb-controller-workload': ['9443'],
+        'metallb-system/metallb-webhook-service': ['443'],
+        'vpa/vpa-vertical-pod-autoscaler-admission-controller-workload': ['8000'],
+        'vpa/vpa-webhook': ['443']
+        }[?object.metadata.namespace + '/' + object.metadata.name].orValue([])].exists(ports,
+        ports.size() > 0 && object.?spec.?rules.orValue([]).all(r,
+        ({{ include "kyverno-policy.ruleNamesCallers" . | nindent 8 | trim }}) ||
+        (r.?to.orValue([]).size() > 0 && r.to.all(t,
+        t.?operation.?ports.orValue([]).size() > 0 && t.operation.ports.all(p, p in ports)))))
+---
+# Keep in step with peerAuthentication.exceptions in
+# helm-charts/istio-base/values.yaml.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: permissive-peer-authentications
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-strict-peer-authentication
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: selects-a-workload
+      expression: object.?spec.?selector.?matchLabels.orValue({}).size() > 0
+    - name: known-policies
+      expression: >-
+        (object.spec.?mtls.?mode.orValue('') == 'PERMISSIVE' && !has(object.spec.portLevelMtls) &&
+        object.metadata.namespace + '/' + object.metadata.name in [
+        'cert-manager/cert-manager-webhook',
+        'cnpg-system/cloudnative-pg-webhook',
+        'default/amazon-eks-pod-identity-webhook',
+        'external-secrets/external-secrets-webhook',
+        'gateway/gateway',
+        'kyverno/kyverno-admission-controller',
+        'kyverno/kyverno-cleanup-controller',
+        'metallb-system/metallb-webhook'
+        ]) ||
+        (object.metadata.namespace == 'vpa' && object.metadata.name == 'vpa-webhook' &&
+        object.spec.?mtls.?mode.orValue('') == 'STRICT' &&
+        object.spec.?portLevelMtls.orValue({}) == {'8000': {'mode': 'PERMISSIVE'}})

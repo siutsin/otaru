@@ -234,7 +234,11 @@ Ready on a wrong probe path). Use a peer chart (for example `httpbin`,
   the workload needs the API)
 - [ ] Ambient mesh: `AuthorizationPolicy` with `targetRefs` on the `Service` and
   `from.source.principals` allowing the gateway SA
-  (`cluster.local/ns/gateway/sa/gateway`) for ingress-backed ports
+  (`cluster.local/ns/gateway/sa/gateway`) for ingress-backed ports, plus a
+  `<workload>-workload` policy with a pod `selector`, because traffic to the
+  pod IP bypasses the `Service` policy. Every ALLOW rule names its callers.
+  Do not set `istio.io/dataplane-mode: none` or relax `STRICT` mTLS.
+  Exceptions: `helm-charts/kyverno-policy/templates/mesh-authorization-exception.yaml`
 - [ ] HTTPRoute JWT: Envoy Gateway `SecurityPolicy` targeting the route
   (issuer/JWKS + deny-by-default authz). Mesh AuthZ is not enough because EG
   can bypass Service waypoints via pod IPs. ClusterPolicy
