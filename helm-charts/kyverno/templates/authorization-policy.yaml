@@ -62,3 +62,27 @@ spec:
         - operation:
             ports:
               - "443"
+{{- range list "background-controller" "reports-controller" }}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: kyverno-{{ . }}-workload
+  namespace: {{ $.Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: {{ . }}
+      app.kubernetes.io/instance: kyverno
+      app.kubernetes.io/part-of: kyverno
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $prometheusPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "8000"
+{{- end }}
