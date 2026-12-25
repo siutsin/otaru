@@ -45,8 +45,8 @@ bridge:
 
 wrapper:
   image:
-    repository: ghcr.io/siutsin/images/proton-mail-mcp
-    tag: 0.3.0@sha256:97c48811bdb7df735a76eb0313cfd4977606fc32f1637c07f2ed7c97616a065d
+    repository: ghcr.io/siutsin/proton-mail-mcp
+    tag: 0.4.0@sha256:75aae026ccd764c2a402f362b2220aa0c09d1e50828b0432e5d522ac750a08c9
     pullPolicy: IfNotPresent
   port: 8080
   resources:
