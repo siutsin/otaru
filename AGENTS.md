@@ -255,9 +255,9 @@ Ready on a wrong probe path). Use a peer chart (for example `httpbin`,
   workload by its `app.kubernetes.io/name` label (ClusterPolicy
   `require-pod-disruption-budget`, every `Deployment` and `StatefulSet`),
   plus the `SecurityPolicy` and `AuthorizationPolicy` items above
-  (`require-security-policy`, `require-mesh-authorization-policy`), and a
-  workload-selector `AuthorizationPolicy` if the pods are
-  Prometheus-scraped (`require-mesh-authorization-policy`)
+  (`require-security-policy`,
+  `require-authorization-policy-for-ambient-services`,
+  `require-workload-authorization-policy`)
 - [ ] Fields the Kyverno policies mandate on every container and
   initContainer: cpu, memory and ephemeral-storage requests, and memory
   and ephemeral-storage limits (`require-workload-resources`);
