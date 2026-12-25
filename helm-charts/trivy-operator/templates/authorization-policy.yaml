@@ -61,3 +61,24 @@ spec:
         - operation:
             ports:
               - "4954"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: trivy-server-workload
+  namespace: trivy-operator
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-server
+      app.kubernetes.io/instance: trivy-server
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-waypoints/sa/waypoint
+      to:
+        - operation:
+            ports:
+              - "4954"
