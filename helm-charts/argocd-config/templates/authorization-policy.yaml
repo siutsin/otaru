@@ -106,8 +106,3 @@ spec:
     - group: ""
       kind: Service
       name: argocd-applicationset-controller
-  rules:
-    - to:
-        - operation:
-            ports:
-              - "7000"

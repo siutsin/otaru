@@ -93,10 +93,6 @@ spec:
         - operation:
             ports:
               - "9402"
-    - to:
-        - operation:
-            ports:
-              - "9403"
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
@@ -143,4 +139,3 @@ spec:
         - operation:
             ports:
               - "10250"
-              - "6080"
