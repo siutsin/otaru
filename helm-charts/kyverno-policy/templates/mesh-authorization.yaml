@@ -55,65 +55,6 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: require-workload-authorization-policy-for-prometheus-scrapes
-spec:
-  validationActions:
-    - Deny
-  evaluation:
-    admission:
-      enabled: true
-    background:
-      enabled: false
-  autogen:
-    podControllers:
-      controllers:
-        - daemonsets
-        - deployments
-        - jobs
-        - statefulsets
-        - cronjobs
-  matchConstraints:
-    namespaceSelector:
-{{- toYaml .Values.meshAuthorizationPolicy.namespaceSelector | nindent 6 }}
-    resourceRules:
-      - apiGroups:
-          - ''
-        apiVersions:
-          - v1
-        operations:
-          - CREATE
-          - UPDATE
-        resources:
-          - pods
-  matchConditions:
-    # Let a deletion finish: companion state may no longer match. Autogen
-    # rewrites metadata to the pod template, so also exempt the garbage collector.
-    - name: not-finalising-deletion
-      expression: >-
-        !(oldObject != null && object.spec == oldObject.spec &&
-        (has(object.metadata.deletionTimestamp) ||
-        request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector'))
-    - name: prometheus-scrape
-      expression: object.metadata.?annotations.orValue({})[?'prometheus.io/scrape'].orValue('') == 'true'
-    - name: has-app-name-label
-      expression: object.metadata.?labels.orValue({})[?'app.kubernetes.io/name'].orValue('') != ''
-  variables:
-    - name: workloadAuthorizationPolicyCount
-      expression: >-
-        dyn(resource.List('security.istio.io/v1', 'authorizationpolicies', object.metadata.namespace).items).filter(p,
-        has(p.spec.selector) && has(p.spec.selector.matchLabels) && 'app.kubernetes.io/name' in p.spec.selector.matchLabels &&
-        p.spec.selector.matchLabels['app.kubernetes.io/name'] == object.metadata.labels['app.kubernetes.io/name']).size()
-  validations:
-    - expression: variables.workloadAuthorizationPolicyCount > 0
-      message: >-
-        Prometheus-scraped Pods in ambient mesh namespaces must have a
-        workload-selector AuthorizationPolicy in the same namespace selecting
-        the Pod's app.kubernetes.io/name label. Service targetRefs policies do
-        not cover Prometheus pod-IP scrapes.
----
-apiVersion: policies.kyverno.io/v1
-kind: ValidatingPolicy
-metadata:
   name: require-non-ambient-pods-for-non-ambient-service-opt-outs
 spec:
   validationActions:
@@ -177,8 +118,7 @@ metadata:
   name: require-workload-authorization-policy
 spec:
   validationActions:
-    - Audit
-    - Warn
+    - Deny
   evaluation:
     admission:
       enabled: true
@@ -239,8 +179,7 @@ metadata:
   name: restrict-mesh-opt-outs
 spec:
   validationActions:
-    - Audit
-    - Warn
+    - Deny
   evaluation:
     admission:
       enabled: true
@@ -285,8 +224,7 @@ metadata:
   name: require-authorization-policy-callers
 spec:
   validationActions:
-    - Audit
-    - Warn
+    - Deny
   evaluation:
     admission:
       enabled: true
@@ -323,8 +261,7 @@ metadata:
   name: require-strict-peer-authentication
 spec:
   validationActions:
-    - Audit
-    - Warn
+    - Deny
   evaluation:
     admission:
       enabled: true
