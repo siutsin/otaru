@@ -15,4 +15,22 @@ spec:
         - operation:
             ports:
               - "443"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: metallb-controller-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: controller
+      app.kubernetes.io/instance: metallb
+      app.kubernetes.io/name: metallb
+  action: ALLOW
+  rules:
+    - to:
+        - operation:
+            ports:
+              - "9443"
 {{- end }}
