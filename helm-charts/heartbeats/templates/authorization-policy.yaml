@@ -21,3 +21,14 @@ spec:
         - operation:
             ports:
               - "8443"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: heartbeats-operator-controller-manager-workload
+  namespace: heartbeats-operator-system
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: heartbeats-operator
