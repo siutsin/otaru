@@ -19,7 +19,7 @@ fi
 
 # Same 3 day wait Renovate applies to routine updates. A compromised release
 # gets 3 days to be noticed before it can auto-merge manifests and RBAC.
-PUBLISHED_EPOCH=$(date -d "${PUBLISHED_AT}" +%s)
+PUBLISHED_EPOCH=$(jq -rn --arg t "${PUBLISHED_AT}" '$t | fromdate')
 if [ "$(( $(date +%s) - PUBLISHED_EPOCH ))" -lt 259200 ]; then
   echo "Release ${LATEST_TAG} is under 3 days old; skipping"
   exit 0

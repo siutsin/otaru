@@ -21,6 +21,34 @@
       delay: 10
       until: gateway_api_result.rc == 0
 
+    # Bootstrap charts render AuthorizationPolicies long before Argo CD installs Istio.
+
+    - name: Ensure Istio Helm repository is configured locally
+      command: helm repo add istio-release https://blob.istio.io/istio-release/charts --force-update
+      register: istio_repo_result
+      retries: 3
+      delay: 10
+      until: istio_repo_result.rc == 0
+      changed_when: false
+
+    - name: Update istio-base dependency
+      command: helm dependency build --skip-refresh ../../../helm-charts/istio-base
+      register: istio_base_dep_result
+      retries: 3
+      delay: 10
+      until: istio_base_dep_result.rc == 0
+      changed_when: false
+
+    - name: Apply Istio CRDs
+      shell: |
+        helm template istio-base ../../../helm-charts/istio-base -n istio-system | \
+          yq 'select(.kind == "CustomResourceDefinition")' - | \
+          kubectl apply --server-side --force-conflicts -f -
+      register: istio_crds_result
+      retries: 5
+      delay: 10
+      until: istio_crds_result.rc == 0
+
     # Apply MetalLB before configuring LoadBalancer IP allocations.
 
     - name: Ensure MetalLB Helm repository is configured locally
