@@ -1,0 +1,8 @@
+# zizmor reports 64-character SHA-256 commit ids as unpinned, and siutsin/actions uses them.
+# Remove this file when zizmor accepts them.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "siutsin/actions/*": ref-pin
+        "*": hash-pin
