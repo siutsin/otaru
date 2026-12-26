@@ -26,9 +26,10 @@ jobs:
     steps:
       - name: Claude review
         # The offline audit ignores the policy and misreads SHA-256 pins.
-        uses: siutsin/actions/claude-review@c9835afcb5408558075a38acfb0900dfa5f522d990681e7d384871f29801e036 # claude-review/v1.0.0 # zizmor: ignore[unpinned-uses]
+        uses: siutsin/actions/claude-review@3e28fe5bcc4dee7f8c1f885f2644113b968c03e21ccd9b69c86c2534572d6c5a # claude-review/v1.1.0 # zizmor: ignore[unpinned-uses]
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          max_turns: ""
           instructions: |
             - Check that Helm, Terraform and YAML configuration is correct.
             - Skip auto-generated files, such as CRDs, dashboard JSON and lock files.
