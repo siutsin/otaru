@@ -12,7 +12,10 @@ namespaces:
   - name: cert-manager
   - name: cloudflare-tunnel
   - name: cnpg-system
+  # Pods must reach the Kubernetes API when the waypoint is down.
   - name: default
+    labels:
+      istio.io/use-waypoint: none
   - name: descheduler
   - name: external-secrets
   - name: falco
