@@ -6,6 +6,8 @@ integrations:
 argo-cd:
   global:
     addPrometheusAnnotations: true
+    networkPolicy:
+      create: false
   # Upstream hook Job has no resources, so Kyverno require-workload-resources
   # blocks it and stalls the whole sync. One-shot job, small values suffice.
   redisSecretInit:
