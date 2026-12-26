@@ -160,11 +160,22 @@ argo-cd:
       enabled: true
     pdb: *singletonPdb
   redis:
+    service:
+      labels:
+        istio.io/use-waypoint: none
+      annotations:
+        mesh.otaru.io/non-ambient-endpoints: "false"
     resources: *redisResources
     pdb: *singletonPdb
     secretInit:
       enabled: false
   repoServer:
+    service:
+      labels:
+        istio.io/use-waypoint: none
+      annotations:
+        mesh.otaru.io/non-ambient-endpoints: "false"
+        istio.io/use-waypoint: none
     # argo-cd 10.2.3+ defaults --client-ca-path to a non-empty path, which
     # repo-server rejects with --disable-tls: CrashLoopBackOff
     # (argoproj/argo-cd#26715). Only an explicit empty flag works. Setting

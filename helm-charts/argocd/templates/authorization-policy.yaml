@@ -62,3 +62,33 @@ spec:
             ports:
               - {{ .port | quote }}
 {{- end }}
+{{- $callers := list "argocd-application-controller" "argocd-applicationset-controller" "argocd-server" -}}
+{{- $directWorkloads := list
+  (dict "name" "argocd-redis" "port" "6379" "callers" (append $callers "argocd-repo-server"))
+  (dict "name" "argocd-repo-server" "port" "8081" "callers" $callers)
+-}}
+{{- range $directWorkloads }}
+---
+# Off the waypoint: Argo CD must be able to repair the waypoint.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ .name }}-workload
+  namespace: {{ $.Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .name }}
+  rules:
+    - from:
+        - source:
+            principals:
+            {{- range .callers }}
+              - cluster.local/ns/{{ $.Values.namespace }}/sa/{{ . }}
+            {{- end }}
+      to:
+        - operation:
+            ports:
+              - {{ .port | quote }}
+{{- end }}
