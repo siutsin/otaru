@@ -1,10 +1,9 @@
-name: Auto Update K3s Apiserver Loadbalancer
+name: Auto Update Operators
 
 on:
   schedule:
-    # Run daily at 09:00 UTC
     - cron: '17 9 * * *'
-  workflow_dispatch: # Allow manual triggering
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,11 +16,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update-k3s-apiserver-loadbalancer:
+  update:
     # Prevent execution from forks to protect PAT-backed operations
     if: github.event.repository.fork == false
     runs-on: ubuntu-latest
     environment: automation
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chart: heartbeats
+            deployment: heartbeats-operator-controller-manager
+          - chart: k3s-apiserver-loadbalancer
+            deployment: k3s-apiserver-loadbalancer-controller-manager
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,29 +36,28 @@ jobs:
           persist-credentials: false
 
       - name: Setup mise
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        # The offline audit ignores the policy and misreads SHA-256 pins.
+        uses: siutsin/actions/setup-mise@c9835afcb5408558075a38acfb0900dfa5f522d990681e7d384871f29801e036 # setup-mise/v1.0.0 # zizmor: ignore[unpinned-uses]
         with:
-          version: 2026.12.15
           install_args: --locked
 
       - name: Update Helm dependencies
         run: make update-helm-deps
 
-      - name: Run k3s-apiserver-loadbalancer upgrade
-        id: upgrade
-        run: |
-          cd helm-charts/k3s-apiserver-loadbalancer
-          make run
+      - name: Run upgrade
+        working-directory: helm-charts/${{ matrix.chart }}
+        run: make run
 
       - name: Run tests
         run: make test
 
       - name: Check for changes
         id: check_changes
+        env:
+          CHART: ${{ matrix.chart }}
         run: |
-          # `make update-helm-deps` also refreshes other charts' lock files, so
-          # only count changes under the k3s-apiserver-loadbalancer chart.
-          if [[ -n $(git status --porcelain -- helm-charts/k3s-apiserver-loadbalancer) ]]; then
+          # The dependency update can also change other charts.
+          if [[ -n $(git status --porcelain -- "helm-charts/$CHART") ]]; then
             echo "changes=true" >> $GITHUB_OUTPUT
             echo "Changes detected"
           else
@@ -62,10 +68,13 @@ jobs:
       - name: Get new version
         if: steps.check_changes.outputs.changes == 'true'
         id: version
+        env:
+          CHART: ${{ matrix.chart }}
+          DEPLOYMENT: ${{ matrix.deployment }}
         run: |
-          TEMPLATE=$(helm template k3s-apiserver-loadbalancer ./helm-charts/k3s-apiserver-loadbalancer)
+          TEMPLATE=$(helm template "$CHART" "./helm-charts/$CHART")
           IMAGE=$(echo "$TEMPLATE" | yq eval \
-            'select(.kind == "Deployment" and .metadata.name == "k3s-apiserver-loadbalancer-controller-manager") |
+            'select(.kind == "Deployment" and .metadata.name == strenv(DEPLOYMENT)) |
             .spec.template.spec.containers[] |
             select(.name == "manager") |
             .image' -)
@@ -97,20 +106,20 @@ jobs:
         with:
           token: ${{ steps.app_token.outputs.token }}
           base: ${{ github.event.repository.default_branch }}
-          add-paths: helm-charts/k3s-apiserver-loadbalancer
+          add-paths: helm-charts/${{ matrix.chart }}
           commit-message: |
-            chore: update k3s-apiserver-loadbalancer operator to ${{ steps.version.outputs.new_version }}
+            chore: update ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}
 
-            Created by .github/workflows/auto-update-k3s-apiserver-loadbalancer.yaml
-          branch: automated/k3s-apiserver-loadbalancer-update-${{ steps.version.outputs.new_version }}
+            Created by .github/workflows/auto-update-operators.yaml
+          branch: automated/${{ matrix.chart }}-update-${{ steps.version.outputs.new_version }}
           delete-branch: true
-          title: 'chore: update k3s-apiserver-loadbalancer operator to ${{ steps.version.outputs.new_version }}'
+          title: 'chore: update ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}'
           body: |
-            Automated update of k3s-apiserver-loadbalancer operator to ${{ steps.version.outputs.new_version }}.
+            Automated update of ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}.
           labels: |
             automated
             dependencies
-            k3s-apiserver-loadbalancer
+            ${{ matrix.chart }}
 
       - name: Enable auto-merge
         if: steps.create_pr.outputs.pull-request-number && steps.create_pr.outputs.pull-request-operation == 'created'

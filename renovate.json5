@@ -56,6 +56,11 @@
   ],
   packageRules: [
     {
+      // Each action has its own tags, such as setup-mise/v1.0.0.
+      matchPackageNames: ['siutsin/actions'],
+      versioning: 'regex:^(?<compatibility>.+)/v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
+    },
+    {
       // A CloudNativePG operator upgrade restarts the databases.
       matchManagers: ['custom.regex'],
       automerge: false,
@@ -78,6 +83,7 @@
         'ghcr.io/siutsin/images/generic-device-plugin',
         'ghcr.io/siutsin/images/go-jsonnet',
         'ghcr.io/siutsin/images/proton-bridge',
+        'ghcr.io/siutsin/proton-bridge',
         'ghcr.io/siutsin/proton-mail-mcp',
       ],
       automerge: false,
