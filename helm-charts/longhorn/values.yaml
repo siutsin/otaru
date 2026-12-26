@@ -2,6 +2,9 @@ name: longhorn
 namespace: longhorn-system
 
 longhorn:
+  # Off: these also cover the instance managers, which carry replica traffic.
+  networkPolicies:
+    restrictInternalTraffic: false
   csi:
     # Explicit root skips the detector pod, which Kyverno blocked
     # (deployer CrashLoopBackOff, 2026-10-05). Verified on k3s.
