@@ -9,6 +9,14 @@ data:
       replicas: {{ .Values.waypoint.deployment.replicas }}
       template:
         spec:
+          priorityClassName: system-cluster-critical
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      gateway.networking.k8s.io/gateway-name: {{ .Values.waypoint.name }}
           securityContext:
             seccompProfile:
               type: RuntimeDefault
