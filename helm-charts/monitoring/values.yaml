@@ -1419,6 +1419,8 @@ alloy:
         port: 4317
         targetPort: 4317
         protocol: TCP
+        # Istio does not read the "otlp" name prefix and would send HTTP/1.1.
+        appProtocol: grpc
       - name: otlp-http
         port: 4318
         targetPort: 4318
