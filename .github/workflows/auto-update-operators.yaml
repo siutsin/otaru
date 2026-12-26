@@ -100,7 +100,8 @@ jobs:
           permission-pull-requests: write
 
       - name: Create Pull Request
-        if: steps.check_changes.outputs.changes == 'true'
+        # The PR contains the commits of the branch that runs this workflow.
+        if: steps.check_changes.outputs.changes == 'true' && github.ref_name == github.event.repository.default_branch
         id: create_pr
         # The offline audit ignores the policy and misreads SHA-256 pins.
         uses: siutsin/actions/create-pull-request@24ba9d77cc5945b3f521a4b7f70f393528cc489e2b6243e8bf9a25ff1719a91e # create-pull-request/v1.0.0 # zizmor: ignore[unpinned-uses]
