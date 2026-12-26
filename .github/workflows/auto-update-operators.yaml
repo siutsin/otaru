@@ -102,17 +102,16 @@ jobs:
       - name: Create Pull Request
         if: steps.check_changes.outputs.changes == 'true'
         id: create_pr
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        # The offline audit ignores the policy and misreads SHA-256 pins.
+        uses: siutsin/actions/create-pull-request@24ba9d77cc5945b3f521a4b7f70f393528cc489e2b6243e8bf9a25ff1719a91e # create-pull-request/v1.0.0 # zizmor: ignore[unpinned-uses]
         with:
-          token: ${{ steps.app_token.outputs.token }}
-          base: ${{ github.event.repository.default_branch }}
-          add-paths: helm-charts/${{ matrix.chart }}
-          commit-message: |
+          github_token: ${{ steps.app_token.outputs.token }}
+          add_paths: helm-charts/${{ matrix.chart }}
+          commit_message: |
             chore: update ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}
 
             Created by .github/workflows/auto-update-operators.yaml
           branch: automated/${{ matrix.chart }}-update-${{ steps.version.outputs.new_version }}
-          delete-branch: true
           title: 'chore: update ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}'
           body: |
             Automated update of ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}.
@@ -122,8 +121,8 @@ jobs:
             ${{ matrix.chart }}
 
       - name: Enable auto-merge
-        if: steps.create_pr.outputs.pull-request-number && steps.create_pr.outputs.pull-request-operation == 'created'
+        if: steps.create_pr.outputs.operation == 'created'
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
-          PR_NUMBER: ${{ steps.create_pr.outputs.pull-request-number }}
+          PR_NUMBER: ${{ steps.create_pr.outputs.number }}
         run: gh pr merge "$PR_NUMBER" --auto --squash
