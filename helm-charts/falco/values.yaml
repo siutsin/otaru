@@ -320,12 +320,12 @@ falco:
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
             values:
-              - [bridge, ghcr.io/siutsin/images/proton-bridge, playground]
+              - [bridge, ghcr.io/siutsin/proton-bridge, playground]
           - name: proton_bridge_proton_mail_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
             values:
-              - [bridge, ghcr.io/siutsin/images/proton-bridge, proton-mail]
+              - [bridge, ghcr.io/siutsin/proton-bridge, proton-mail]
           - name: host_initramfs_rebuild_setuid
             fields: [proc.name, proc.pname, container.name, fd.name]
             comps: [=, =, =, startswith]
