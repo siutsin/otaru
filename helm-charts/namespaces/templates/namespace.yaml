@@ -12,7 +12,7 @@ metadata:
     argocd.argoproj.io/sync-options: Delete=false,Prune=false
 {{- if $ambient }}
   labels:
-{{- range $key, $value := $.Values.labels }}
+{{- range $key, $value := merge (dict) ($namespace.labels | default dict) $.Values.labels }}
     {{ $key }}: {{ $value | quote }}
 {{- end }}
 {{- end }}
