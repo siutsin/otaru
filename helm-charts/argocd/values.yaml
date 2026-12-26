@@ -164,7 +164,7 @@ argo-cd:
     pdb: *singletonPdb
   redis:
     podLabels:
-      istio.io/dataplane-mode: ambient
+      istio.io/dataplane-mode: none
     service:
       labels:
         istio.io/use-waypoint: none
@@ -176,7 +176,7 @@ argo-cd:
       enabled: false
   repoServer:
     podLabels:
-      istio.io/dataplane-mode: ambient
+      istio.io/dataplane-mode: none
     service:
       labels:
         istio.io/use-waypoint: none
