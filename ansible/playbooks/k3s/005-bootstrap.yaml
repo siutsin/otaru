@@ -82,6 +82,7 @@
     shell: |
       credentials_file={{ otaru_1password_credentials_file | quote }}
       helm template onepassword-connect ../../../helm-charts/onepassword-connect -n onepassword \
+        --set vpa.enabled=false \
         --set-file connect.connect.credentials="$credentials_file" | kubectl apply -f -
     register: onepassword_init_result
     no_log: true
@@ -175,7 +176,10 @@
     until: argocd_secret_ready_result.rc == 0
 
   - name: Initialise Argo CD
-    shell: "helm template argocd ../../../helm-charts/argocd -n argocd --include-crds --set integrations.externalSecrets=false | kubectl apply --server-side --force-conflicts -f -"
+    shell: |
+      helm template argocd ../../../helm-charts/argocd -n argocd --include-crds \
+        --set integrations.externalSecrets=false \
+        --set integrations.heartbeats=false | kubectl apply --server-side --force-conflicts -f -
     register: argocd_init_result
     retries: 5
     delay: 10

@@ -1,6 +1,7 @@
 namespace: argocd
 integrations:
   externalSecrets: true
+  heartbeats: true
 
 argo-cd:
   global:
