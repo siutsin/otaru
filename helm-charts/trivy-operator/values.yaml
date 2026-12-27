@@ -43,8 +43,8 @@ trivy-operator:
     # No outbound Maven calls from scans.
     offlineScan: true
     image:
-      # 2026-11-17: 0.76.2 fixes CVE-2026-111497 in the server image.
-      tag: 0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+      # 2026-12-27: 0.77.0 fixes CVE-2026-116591 in the server image.
+      tag: 0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     resources:
       # Use camelCase ephemeralStorage: the hyphen form is silently dropped.
       # The 500m CPU limit is the vendored default.
