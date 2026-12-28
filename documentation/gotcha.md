@@ -1889,3 +1889,29 @@ searxng (server 30 s), as in their charts. Measure the backend first,
 because the waypoint default is one hour. A backend that closes idle
 connections earlier than one hour needs the same kind of rule before it
 moves behind the waypoint.
+
+---
+
+## A New Service Port Closes Long Connections at the Waypoint
+
+**Problem:** WebSockets, downloads and long uploads through the waypoint broke
+45 s after an unrelated Service was created or deleted.
+
+**Why it happens:** the waypoint has one main listener for all Services. Most
+Service changes update it in place. When a change also touches the settings
+outside the filter chains, such as the list of ports that skip protocol
+detection, Envoy replaces the whole listener. It then closes every connection
+on the old one after `drainDuration`, 45 s by default.
+
+**Fix:** `helm-charts/waypoints` sets `drainDuration` to two hours, for the
+waypoint only. The temporary restore clusters also opt out with
+`istio.io/use-waypoint: none`. Pod shutdown has its own limit,
+`terminationDrainDuration`, so a waypoint restart still cuts connections.
+
+**Trade-off:** a connection that was open before an `AuthorizationPolicy`
+change keeps the old rules for up to two hours. To revoke access at once,
+restart the waypoint:
+
+```shell
+kubectl rollout restart deployment/waypoint -n istio-waypoints
+```
