@@ -44,6 +44,18 @@ pushd "${CRD_PATH}" >/dev/null
 # Split filenames come from kind/name, so drop docs without both: a stray
 # doc otherwise becomes templates/-.yaml and breaks helm lint.
 yaml_content=$(yq e 'select(.kind != null and .metadata.name != null)' "${MANIFEST_FILE}")
+
+# Argo CD deletes what leaves the chart, and a deleted CRD takes its objects along.
+for crd in customresourcedefinition-*.yaml; do
+  [ -e "${crd}" ] || continue
+  if ! NAME=$(yq '.metadata.name' "${crd}") yq -e 'select(.kind == "CustomResourceDefinition" and .metadata.name == strenv(NAME))' <<<"${yaml_content}" >/dev/null 2>&1; then
+    echo "Error: the release has no ${crd}; remove it by hand" >&2
+    exit 1
+  fi
+done
+
+# Only these templates are ours. The release replaces all others.
+find . -name '*.yaml' ! -name authorization-policy.yaml ! -name poddisruptionbudget.yaml -delete
 echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.", "-")) + ".yaml" | downcase'
 
 popd >/dev/null
