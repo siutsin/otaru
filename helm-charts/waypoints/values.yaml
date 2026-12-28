@@ -6,14 +6,14 @@ waypoint:
   deployment:
     replicas: 2
     resources:
-      # Request below limit (user-approved): spiky. Request from 30d p50;
-      # limit kept at the 256Mi floor (computed 238Mi).
+      # 30d peak 212.7Mi was 83% of the limit, and gateway traffic will add more.
+      # Limit 256Mi to 384Mi. Request stays 192Mi (p50 106Mi) for that growth.
       requests:
         cpu: 100m
         memory: 192Mi
         ephemeral-storage: 128Mi
       limits:
-        memory: 256Mi
+        memory: 384Mi
         ephemeral-storage: 128Mi
   podDisruptionBudget:
     minAvailable: 1
