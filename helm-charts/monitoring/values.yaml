@@ -489,6 +489,41 @@ prometheus:
                 title: k3s restarted on node
                 summary: "{{ $labels.instance }}"
                 description: "The k3s service restarted in the last 15 minutes. Ignore this if an upgrade or maintenance was running. Otherwise read the k3s journal on the node for the cause, such as a lost etcd leader lease."
+            - alert: KyvernoAdmissionRestarted
+              expr: increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[10m]) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Kyverno admission controller restarted
+                summary: "{{ $labels.pod }} in kyverno"
+                description: "Read the previous container log and termination reason. Look for memory pressure and webhook timeouts."
+            - alert: KyvernoAdmissionUnavailable
+              expr: kube_deployment_status_replicas_unavailable{namespace="kyverno",deployment="kyverno-admission-controller"} > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Kyverno admission lost redundancy
+                summary: "At least one admission replica is unavailable"
+                description: "Inspect readiness probes and pod events. If all replicas fail, the API server rejects requests that need admission."
+            - alert: KyvernoAdmissionMemoryHigh
+              expr: |
+                max by (namespace,pod,container) (container_memory_working_set_bytes{namespace="kyverno",container="kyverno"})
+                / max by (namespace,pod,container) (kube_pod_container_resource_limits{namespace="kyverno",container="kyverno",resource="memory"}) > 0.9
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                title: Kyverno admission memory above 90%
+                summary: "{{ $labels.pod }} in kyverno"
+                description: "Memory use is at {{ $value | humanizePercentage }} of the limit. Inspect policy changes and webhook latency."
+            - alert: AdmissionWebhookCallFailed
+              expr: sum by (name) (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m])) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Admission webhook call failed
+                summary: "{{ $labels.name }}"
+                description: "The API server rejected requests because a webhook call failed. Inspect the webhook endpoints and logs."
             - alert: VpaWebhookFailing
               expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[10m])) > 0
               for: 30m
