@@ -25,13 +25,8 @@ spec:
   matchConditions:
     - name: known-workloads
       expression: >-
-        {
-        'argocd': ['argocd-redis', 'argocd-repo-server'],
-        'cnpg-system': ['barman-cloud', 'cloudnative-pg'],
-        'monitoring': ['k8s-ephemeral-storage-metrics', 'metrics-server'],
-        'onepassword': ['onepassword-connect']
-        }[?object.metadata.namespace].orValue([]).exists(w,
-        object.metadata.name == w || object.metadata.name.startsWith(w + '-'))
+        object.metadata.namespace == 'monitoring' &&
+        (object.metadata.name == 'metrics-server' || object.metadata.name.startsWith('metrics-server-'))
 ---
 # CloudNativePG sets the label on its instance and Job pods. Cluster names
 # change with each restore.
