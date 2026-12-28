@@ -86,7 +86,6 @@ spec:
     - from:
         - source:
             principals:
-              - {{ $gatewayPrincipal }}
               - cluster.local/ns/istio-waypoints/sa/waypoint
       to:
         - operation:
@@ -108,7 +107,6 @@ spec:
     - from:
         - source:
             principals:
-              - {{ $gatewayPrincipal }}
               - cluster.local/ns/istio-waypoints/sa/waypoint
       to:
         - operation:
