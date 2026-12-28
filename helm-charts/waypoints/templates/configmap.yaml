@@ -8,6 +8,12 @@ data:
     spec:
       replicas: {{ .Values.waypoint.deployment.replicas }}
       template:
+        metadata:
+          annotations:
+            # A new port in the mesh replaces the whole listener. The default closes old connections after 45s.
+            # An old connection also keeps its old AuthorizationPolicy this long. Restart to revoke at once.
+            proxy.istio.io/config: |
+              drainDuration: {{ .Values.waypoint.deployment.drainDuration }}
         spec:
           priorityClassName: system-cluster-critical
           affinity:
