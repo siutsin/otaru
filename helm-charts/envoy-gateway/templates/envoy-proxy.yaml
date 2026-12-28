@@ -4,6 +4,7 @@ metadata:
   name: {{ .Values.service.name }}
   namespace: {{ .Values.namespace }}
 spec:
+  # The Service address sends traffic through the waypoint; pod endpoints skip it.
   routingType: Service
   provider:
     type: Kubernetes
