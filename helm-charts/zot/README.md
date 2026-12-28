@@ -76,8 +76,10 @@ to the upstream chart repositories when zot does not answer.
 Zot has no local users and no auth of its own. The gateway
 sends to the Service, so pulls pass the waypoint. The Service
 policy grants the gateway GET and HEAD on `/v2` and `/v2/*`. The workload
-policy is port-only, because ztunnel cannot apply L7 rules; it
-accepts the waypoint and the metrics scraper. The gateway route
+policy is port-only, because ztunnel cannot apply L7 rules. It
+accepts the waypoint, the metrics scraper and, for now, the
+gateway. Kyverno has a temporary exception for that last caller.
+The gateway route
 admits the node sources for GET and HEAD only. A DestinationRule
 closes idle waypoint connections after 60 s; the server closes at
 120 s.

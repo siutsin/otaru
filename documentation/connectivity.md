@@ -53,12 +53,13 @@ The Kyverno admission, background, and reports controllers need read access to I
 resources so the guard can count existing Service `targetRefs` and workload selector policies during admission
 and reports scans.
 
-Four more Kyverno guards protect the mesh:
+Six more Kyverno guards protect the mesh:
 
 - `require-workload-authorization-policy`: each mesh pod needs an ALLOW policy whose `selector` matches its labels. Host-network, opted-out and Job pods are skipped.
 - `require-authorization-policy-callers`: each ALLOW rule names principals or namespaces.
 - `require-strict-peer-authentication`: no `PeerAuthentication` weakens `STRICT`, also not on one port.
 - `restrict-mesh-opt-outs`: no pod in an ambient namespace sets `istio.io/dataplane-mode=none`.
+- `restrict-pod-policy-callers` and `restrict-service-policy-callers`: see [Who May Reach a Pod](#who-may-reach-a-pod).
 
 Known exceptions are in `helm-charts/kyverno-policy/templates/mesh-authorization-exception.yaml`. A new entry in
 `peerAuthentication.exceptions` of `helm-charts/istio-base/values.yaml` also needs an entry there.
@@ -213,10 +214,25 @@ check the token at the waypoint. Each of these Services has a
 the required claims. The token routes of inference, Longhorn, Grafana,
 Prometheus and Loki check the token at the gateway only.
 
-The pod selector policy accepts the waypoint plus named exceptions. A
-mesh-wide object without `targetRefs` is ignored by the waypoint. Kyverno
+The waypoint ignores a mesh-wide object without `targetRefs`. Kyverno
 `require-security-policy` enforces a SecurityPolicy on new HTTPRoutes. MCP
 edge and client flow: [MCP authentication](mcp-auth.md).
+
+### Who May Reach a Pod
+
+Unless an exception exists, a pod policy names only the waypoint, and Prometheus
+on a metrics port. So the gateway cannot reach the pod directly, and its
+requests pass the Service policy at the waypoint. Two Kyverno rules refuse a
+policy that breaks this: `restrict-pod-policy-callers` and
+`restrict-service-policy-callers`. The exceptions, for example Blocky DNS and
+the databases, are in
+`helm-charts/kyverno-policy/templates/mesh-callers-exception.yaml`.
+
+Two of these exceptions are temporary. The Home Assistant and zot pods still
+accept the gateway directly, although their normal traffic already passes the
+waypoint. Each exception matches the exact current policy, so any other change
+to that policy is refused. To remove one, first remove the gateway from the
+pod policy, then remove the exception.
 
 ## East-West Connectivity
 
