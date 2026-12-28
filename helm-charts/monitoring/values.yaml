@@ -763,12 +763,13 @@ prometheus-blackbox-exporter:
   podDisruptionBudget:
     minAvailable: 1
   resources:
+    # Blackbox peaked at 47.08Mi over 30 days. Request 36Mi to 32Mi, limit 49Mi to 57Mi.
     requests:
       cpu: 50m
-      memory: 36Mi
+      memory: 32Mi
       ephemeral-storage: 64Mi
     limits:
-      memory: 49Mi
+      memory: 57Mi
       ephemeral-storage: 64Mi
 
 yace:

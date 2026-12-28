@@ -12,14 +12,13 @@ cert-manager:
   containerSecurityContext:
     runAsUser: 65532
   resources:
-    # 30d Prometheus baseline sizing.
+    # Certificate controller peaked at 114.05Mi over 30 days. Request 52Mi to 42Mi, limit 126Mi to 137Mi.
     requests:
       cpu: 50m
-      memory: 52Mi
+      memory: 42Mi
       ephemeral-storage: 64Mi
     limits:
-      # 30d spike ~104.9Mi reached 92% of the old 114Mi limit; limit = ceil(spike*1.2).
-      memory: 126Mi
+      memory: 137Mi
       ephemeral-storage: 64Mi
   podDisruptionBudget:
     enabled: true
@@ -47,14 +46,13 @@ cert-manager:
     containerSecurityContext:
       runAsUser: 65532
     resources:
-      # 30d Prometheus baseline sizing.
+      # Certificate webhook peaked at 79.58Mi over 30 days. Request 37Mi to 32Mi, limit 80Mi to 96Mi.
       requests:
         cpu: 50m
-        memory: 37Mi
+        memory: 32Mi
         ephemeral-storage: 64Mi
       limits:
-        # 30d spike ~66.3Mi reached 88% of the old 75Mi limit; limit = ceil(spike*1.2).
-        memory: 80Mi
+        memory: 96Mi
         ephemeral-storage: 64Mi
     podDisruptionBudget:
       enabled: true
