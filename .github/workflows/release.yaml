@@ -24,7 +24,7 @@ jobs:
 
       - name: Setup mise
         # The offline audit ignores the policy and misreads SHA-256 pins.
-        uses: siutsin/actions/setup-mise@c9835afcb5408558075a38acfb0900dfa5f522d990681e7d384871f29801e036 # setup-mise/v1.0.0 # zizmor: ignore[unpinned-uses]
+        uses: siutsin/actions/setup-mise@3e28fe5bcc4dee7f8c1f885f2644113b968c03e21ccd9b69c86c2534572d6c5a # setup-mise/v1.1.0 # zizmor: ignore[unpinned-uses]
         with:
           install_args: --locked
 
