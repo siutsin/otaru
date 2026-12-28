@@ -1,0 +1,23 @@
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ .Values.httpRoutes.loki.service.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  host: {{ .Values.httpRoutes.loki.service.name }}.{{ .Values.namespace }}.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      http:
+        idleTimeout: 60s
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: {{ .Values.httpRoutes.prometheus.service.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  host: {{ .Values.httpRoutes.prometheus.service.name }}.{{ .Values.namespace }}.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      http:
+        idleTimeout: 150s
