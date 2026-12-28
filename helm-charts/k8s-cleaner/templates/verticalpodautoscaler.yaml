@@ -17,7 +17,8 @@ spec:
         controlledResources: [memory]
         controlledValues: RequestsAndLimits
         minAllowed:
-          memory: 32Mi
+          # VPA keeps request and limit equal. A 106.8Mi peak in 30d raises the floor from 32Mi to 129Mi.
+          memory: 129Mi
         maxAllowed:
           memory: 256Mi
       - containerName: controller
