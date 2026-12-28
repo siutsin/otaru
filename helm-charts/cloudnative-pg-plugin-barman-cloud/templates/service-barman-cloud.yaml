@@ -9,6 +9,8 @@ metadata:
   labels:
     app: barman-cloud
     cnpg.io/pluginName: barman-cloud.cloudnative-pg.io
+    # Backups must not depend on the waypoint.
+    istio.io/use-waypoint: none
   name: barman-cloud
   namespace: cnpg-system
 spec:

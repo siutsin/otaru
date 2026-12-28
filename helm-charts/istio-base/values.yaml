@@ -73,7 +73,10 @@ peerAuthentication:
           app.kubernetes.io/name: vertical-pod-autoscaler
     - name: cloudnative-pg-webhook
       namespace: cnpg-system
-      mtlsMode: PERMISSIVE
+      mtlsMode: STRICT
+      portLevelMtls:
+        "9443":
+          mode: PERMISSIVE
       selector:
         matchLabels:
           app.kubernetes.io/instance: cloudnative-pg
