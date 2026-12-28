@@ -21,3 +21,24 @@ spec:
             ports:
               - "8080"
               - "8081"
+---
+# The Service skips the waypoint, so the pod names the real caller.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: onepassword-connect-workload
+  namespace: {{ $namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app: onepassword-connect
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/external-secrets/sa/external-secrets
+      to:
+        - operation:
+            ports:
+              - "8080"
