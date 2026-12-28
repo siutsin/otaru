@@ -147,7 +147,6 @@ spec:
         (object.spec.?mtls.?mode.orValue('') == 'PERMISSIVE' && !has(object.spec.portLevelMtls) &&
         object.metadata.namespace + '/' + object.metadata.name in [
         'cert-manager/cert-manager-webhook',
-        'cnpg-system/cloudnative-pg-webhook',
         'default/amazon-eks-pod-identity-webhook',
         'external-secrets/external-secrets-webhook',
         'gateway/gateway',
