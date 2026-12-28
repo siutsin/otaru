@@ -5,7 +5,6 @@ metadata:
   name: {{ .Values.name }}
   namespace: {{ .Values.namespace }}
 spec:
-  # A waypoint ignores the mesh-wide policy, because that one has no targetRefs.
   targetRefs:
     - group: ""
       kind: Service
