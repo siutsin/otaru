@@ -529,10 +529,12 @@ spec:
       kind: Service
       name: monitoring-alloy
   rules:
+    # The gateway pushes spans now; the shared waypoint joins with mesh tracing.
     - from:
         - source:
             principals:
               - {{ $gatewayPrincipal }}
+              - {{ $waypointPrincipal }}
       to:
         - operation:
             paths:
@@ -543,6 +545,7 @@ spec:
         - source:
             principals:
               - {{ $gatewayPrincipal }}
+              - {{ $waypointPrincipal }}
       to:
         - operation:
             paths:
@@ -596,6 +599,14 @@ spec:
       app.kubernetes.io/component: single-binary
       app.kubernetes.io/name: loki
   rules:
+    - from:
+        - source:
+            principals:
+              - {{ $gatewayPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "3100"
     - from:
         - source:
             principals:
@@ -727,6 +738,7 @@ spec:
     - from:
         - source:
             principals:
+              - {{ $gatewayPrincipal }}
               - {{ $waypointPrincipal }}
       to:
         - operation:
@@ -830,6 +842,7 @@ spec:
     - from:
         - source:
             principals:
+              - {{ $gatewayPrincipal }}
               - {{ $waypointPrincipal }}
       to:
         - operation:
