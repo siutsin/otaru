@@ -6,7 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 CRD_PATH="$SCRIPT_DIR/../templates"
 
-RELEASE_JSON=$(curl -sfL "https://api.github.com/repos/siutsin/heartbeats/releases/latest")
+# Without a token, GitHub limits requests per IP address, which runners share.
+RELEASE_JSON=$(curl -sSfL ${GITHUB_TOKEN:+-H "Authorization: Bearer ${GITHUB_TOKEN}"} "https://api.github.com/repos/siutsin/heartbeats/releases/latest")
 LATEST_TAG=$(echo "${RELEASE_JSON}" | jq -r '.tag_name')
 PUBLISHED_AT=$(echo "${RELEASE_JSON}" | jq -r '.published_at')
 ASSET_DIGEST=$(echo "${RELEASE_JSON}" | jq -r '.assets[] | select(.name == "install.yaml") | .digest // empty')
@@ -30,7 +31,7 @@ echo "Using latest release: ${LATEST_TAG}"
 MANIFEST_URL="https://github.com/siutsin/heartbeats/releases/download/${LATEST_TAG}/install.yaml"
 MANIFEST_FILE=$(mktemp)
 trap 'rm -f "${MANIFEST_FILE}"' EXIT
-curl -sfL "${MANIFEST_URL}" -o "${MANIFEST_FILE}"
+curl -sSfL "${MANIFEST_URL}" -o "${MANIFEST_FILE}"
 
 # Fail closed: no digest in the release, or a mismatch, stops the update.
 if [ -z "${ASSET_DIGEST}" ] || [ "sha256:$(sha256sum "${MANIFEST_FILE}" | cut -d' ' -f1)" != "${ASSET_DIGEST}" ]; then
@@ -64,8 +65,8 @@ if [[ -f "${DEPLOYMENT_FILE}" ]]; then
   if [[ "${IMAGE}" != *"@sha256:"* ]]; then
     IMAGE_REPO="${IMAGE%:*}"
     IMAGE_TAG="${IMAGE##*:}"
-    GHCR_TOKEN=$(curl -sf "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE_REPO#ghcr.io/}:pull" | jq -r '.token')
-    IMAGE_DIGEST=$(curl -sfI -H "Authorization: Bearer ${GHCR_TOKEN}" \
+    GHCR_TOKEN=$(curl -sSf "https://ghcr.io/token?service=ghcr.io&scope=repository:${IMAGE_REPO#ghcr.io/}:pull" | jq -r '.token')
+    IMAGE_DIGEST=$(curl -sSfI -H "Authorization: Bearer ${GHCR_TOKEN}" \
       -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json" \
       "https://ghcr.io/v2/${IMAGE_REPO#ghcr.io/}/manifests/${IMAGE_TAG}" | tr -d '\r' | awk 'tolower($1) == "docker-content-digest:" {print $2}')
     if [ -z "${IMAGE_DIGEST}" ]; then
