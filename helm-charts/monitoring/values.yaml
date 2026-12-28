@@ -524,8 +524,11 @@ prometheus:
                 sum by (name) (
                   (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m]) > 0)
                   or (
-                    apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
-                    unless apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"} offset 10m
+                    (
+                      apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
+                      unless apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"} offset 10m
+                    )
+                    and on (job, instance) (up offset 10m == 1)
                   )
                 ) > 0
               labels:
