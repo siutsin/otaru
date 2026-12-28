@@ -26,9 +26,6 @@ connect:
     # works before mesh policy is ready.
     istio.io/use-waypoint: none
   connect:
-    podLabels:
-      # Stays until the Service has lost its non-ambient annotation.
-      istio.io/dataplane-mode: none
     api:
       resources: *resources
     sync:
