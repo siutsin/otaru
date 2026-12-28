@@ -241,8 +241,9 @@ Ready on a wrong probe path). Use a peer chart (for example `httpbin`,
   (`cluster.local/ns/gateway/sa/gateway`) for ingress-backed ports, plus a
   `<workload>-workload` policy with a pod `selector`, because traffic to the
   pod IP bypasses the `Service` policy. The pod policy names only the waypoint,
-  and Prometheus on a metrics port, not the gateway. Every ALLOW rule names
-  its callers and ports. Kyverno refuses anything else
+  and Prometheus on a metrics port, not the gateway. Add that port to
+  `metricsPorts` in `helm-charts/kyverno-policy/templates/mesh-callers.yaml`.
+  Every ALLOW rule names its callers and ports. Kyverno refuses anything else
   (`restrict-pod-policy-callers`, `restrict-service-policy-callers`).
   Do not set `istio.io/dataplane-mode: none` or relax `STRICT` mTLS.
   Exceptions: `mesh-authorization-exception.yaml` and
