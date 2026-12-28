@@ -869,3 +869,23 @@ spec:
             ports:
               - "3200"
               - "4317"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: k8s-ephemeral-storage-metrics-workload
+  namespace: {{ .Values.namespace }}
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: k8s-ephemeral-storage-metrics
+  rules:
+    - from:
+        - source:
+            principals:
+              - {{ $waypointPrincipal }}
+      to:
+        - operation:
+            ports:
+              - "9100"
