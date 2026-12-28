@@ -38,8 +38,8 @@ kyverno:
         repository: kyverno
         tag: 1.20.0@sha256:090c410dfbf840d8c0b94e09c7242e98a5f8240a73989c8adabf8194e2d095ac
       resources:
-        # Kyverno admission exited 137 near the 300Mi cap, which hides the peak.
-        # Keep resources under container. Raise request 184Mi to 300Mi and limit 300Mi to 512Mi.
+        # Chart 3.10.0 ignores admissionController.resources. Exit 137 near the cap hid the peak.
+        # Temporarily reserve the old cap. Request 184Mi to 300Mi, limit 300Mi to 512Mi.
         requests:
           cpu: 50m
           memory: 300Mi
