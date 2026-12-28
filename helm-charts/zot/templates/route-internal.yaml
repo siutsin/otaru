@@ -27,6 +27,9 @@ spec:
             type: PathPrefix
             value: /
           method: HEAD
+      # The default of 15s cuts a first pull that syncs from upstream.
+      timeouts:
+        request: 300s
       backendRefs:
         - group: ""
           kind: Service

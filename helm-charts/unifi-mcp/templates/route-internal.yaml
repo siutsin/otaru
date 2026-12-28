@@ -28,6 +28,9 @@ spec:
             path:
               type: ReplacePrefixMatch
               replacePrefixMatch: /mcp
+      # The default of 15s cuts MCP event streams and slow tool answers.
+      timeouts:
+        request: 1h
       backendRefs:
         - group: ""
           kind: Service

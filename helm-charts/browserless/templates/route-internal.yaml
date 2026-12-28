@@ -21,6 +21,9 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      # Longer than the 120s limit of browserless, so its own error arrives.
+      timeouts:
+        request: 130s
       backendRefs:
         - group: ""
           kind: Service
