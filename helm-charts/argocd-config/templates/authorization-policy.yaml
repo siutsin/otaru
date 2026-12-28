@@ -20,7 +20,6 @@ spec:
             principals:
               - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
               - {{ $heartbeatPrincipal }}
-              - {{ $waypointPrincipal }}
       to:
         - operation:
             ports:
@@ -40,8 +39,6 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
-              - {{ $heartbeatPrincipal }}
               - {{ $waypointPrincipal }}
       to:
         - operation:
