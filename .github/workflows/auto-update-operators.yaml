@@ -114,7 +114,8 @@ jobs:
             chore: update ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}
 
             Created by .github/workflows/auto-update-operators.yaml
-          branch: automated/${{ matrix.chart }}-update-${{ steps.version.outputs.new_version }}
+          # One branch per operator, so a new version updates the open PR.
+          branch: automated/${{ matrix.chart }}-update
           title: 'chore: update ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}'
           body: |
             Automated update of ${{ matrix.chart }} operator to ${{ steps.version.outputs.new_version }}.
@@ -124,7 +125,8 @@ jobs:
             ${{ matrix.chart }}
 
       - name: Enable auto-merge
-        if: steps.create_pr.outputs.operation == 'created'
+        # Every run, so that a failed attempt cannot leave the PR open.
+        if: steps.create_pr.outputs.number != ''
         env:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           PR_NUMBER: ${{ steps.create_pr.outputs.number }}
