@@ -60,4 +60,36 @@ spec:
         r.to.all(t, t.operation.ports == ['9187'])) ||
         (p.startsWith('cluster.local/ns/' + object.metadata.namespace + '/sa/') && !p.contains('*') &&
         r.to.all(t, t.operation.ports == ['5432'])))))
+{{- range $name, $port := dict "home-assistant" "8123" "zot" "5000" }}
+---
+# Keep the current grants until the Home Assistant socket and a real zot pull are proven.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: {{ $name }}-direct-gateway
+  namespace: {{ $.Values.namespace }}
+spec:
+  policyRefs:
+    - name: restrict-pod-policy-callers
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: current-pod-policy
+      expression: >-
+        object.metadata.namespace == '{{ $name }}' &&
+        object.metadata.name == '{{ $name }}-workload' &&
+        object.spec == {
+          'action': dyn('ALLOW'),
+          'selector': dyn({'matchLabels': {'app.kubernetes.io/name': '{{ $name }}'}}),
+          'rules': dyn([{
+            'from': [{'source': {'principals': [
+              'cluster.local/ns/gateway/sa/gateway',
+              {{- if eq $name "zot" }}
+              'cluster.local/ns/monitoring/sa/monitoring-prometheus-server',
+              {{- end }}
+              'cluster.local/ns/istio-waypoints/sa/waypoint'
+            ]}}],
+            'to': [{'operation': {'ports': ['{{ $port }}']}}]
+          }])
+        }
+{{- end }}
 {{- end }}
