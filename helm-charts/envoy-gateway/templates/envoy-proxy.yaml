@@ -4,6 +4,7 @@ metadata:
   name: {{ .Values.service.name }}
   namespace: {{ .Values.namespace }}
 spec:
+  routingType: Service
   provider:
     type: Kubernetes
     kubernetes:
