@@ -26,6 +26,10 @@ spec:
             ports:
               - {{ .Values.service.port | quote }}
 ---
+# Prometheus scrapes the pod IP, which targetRefs policies do not cover, and
+# Kyverno requires a workload-selector policy for scraped pods. This policy
+# makes ztunnel enforce L4 authorization on the pod, so the gateway and the
+# waypoint are re-allowed here. L7 rules would not apply at ztunnel.
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -40,6 +44,7 @@ spec:
     - from:
         - source:
             principals:
+              - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
               - cluster.local/ns/{{ $prometheusNamespace }}/sa/{{ $prometheusServiceAccount }}
               - {{ $waypointPrincipal }}
       to:

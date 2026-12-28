@@ -44,6 +44,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/{{ $prometheusNamespace }}/sa/{{ $prometheusServiceAccount }}
+              - {{ $waypointPrincipal }}
       to:
         - operation:
             methods:
@@ -53,7 +54,11 @@ spec:
             paths:
               - /metrics
 ---
-# Keep the waypoint on port 3000. Removing it caused a 503 outage on 2026-08-25.
+# Prometheus scrapes the pod IP, which targetRefs policies do not cover, so
+# Kyverno requires this selector policy. It makes ztunnel enforce L4 on all pod
+# traffic, so port 3000 (gateway and cron calls) is re-allowed here; L7 rules stay
+# in the targetRefs policy. List the waypoint identity too: Service traffic
+# arrives as the waypoint. Omitting it caused a 503 outage on 2026-08-25.
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
@@ -68,6 +73,8 @@ spec:
     - from:
         - source:
             principals:
+              - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
+              - cluster.local/ns/{{ .Values.namespace }}/sa/default
               - {{ $waypointPrincipal }}
       to:
         - operation:
