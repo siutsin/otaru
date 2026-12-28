@@ -241,15 +241,16 @@ Ready on a wrong probe path). Use a peer chart (for example `httpbin`,
   (`cluster.local/ns/gateway/sa/gateway`) for ingress-backed ports, plus a
   `<workload>-workload` policy with a pod `selector` that accepts the
   waypoint plus named exceptions (for example metrics scrapers), because
-  traffic to the pod IP bypasses the `Service` policy. Every routed backend
-  also needs a `DestinationRule` whose `idleTimeout` is shorter than the
-  server's own idle close. Every ALLOW rule names its callers.
+  traffic to the pod IP bypasses the `Service` policy. A backend that closes
+  idle connections earlier than one hour also needs a `DestinationRule` whose
+  `idleTimeout` is shorter than the server's own idle close. Every ALLOW rule
+  names its callers.
   Do not set `istio.io/dataplane-mode: none` or relax `STRICT` mTLS.
   Exceptions: `helm-charts/kyverno-policy/templates/mesh-authorization-exception.yaml`
 - [ ] HTTPRoute JWT: Envoy Gateway `SecurityPolicy` targeting the route
-  (issuer/JWKS + deny-by-default authz). Mesh AuthZ is not enough because EG
-  can bypass Service waypoints via pod IPs. Each JWT route also needs a
-  `RequestAuthentication` with `targetRefs` on the Service so the waypoint
+  (issuer/JWKS + deny-by-default authz). Both checks stay: the gateway
+  rejects early and the waypoint is the authority. Each JWT route also needs
+  a `RequestAuthentication` with `targetRefs` on the Service so the waypoint
   verifies the forwarded token. ClusterPolicy
   `require-security-policy` enforces this for every new HTTPRoute; do not add
   the route to `requireSecurityPolicy.excludedRoutes` unless deliberately

@@ -1858,19 +1858,19 @@ protocol.
 
 ---
 
-## Metrics-Only Policies Very Likely Stopped Argo CD in July
+## Metrics-Only Policies Very Likely Stopped Argo CD
 
-**Problem:** Argo CD very likely blocked itself after PR #2689 allowed only
+**Problem:** Argo CD very likely blocked itself after a change allowed only
 metrics ports on Redis and repo-server.
 
 **Why it happens:** with only metrics ports open, the controller could not
-reach Redis on 6379 or repo-server on 8081. No July log or metric remains, so
-this stays very likely rather than proven. The enrolment in phases 1.1 and 1.2
-is the live test: both pods now run enrolled in the mesh, with policies that
-open both ports to their callers and both Services off the waypoint.
+reach Redis on 6379 or repo-server on 8081. No log or metric from then
+remains, so this stays very likely rather than proven. Both pods now run
+enrolled in the mesh, with policies that open both ports to their callers
+and both Services off the waypoint.
 
-**Fix:** open the workload ports to their callers before enrolling the pods,
-as phases 1.1 and 1.2 did. Never enrol first and fix the policy later.
+**Fix:** open the workload ports to their callers before enrolling the pods.
+Never enrol first and fix the policy later.
 
 ---
 
@@ -1883,8 +1883,9 @@ returned 503 with flag UC. Direct requests to the pods had none.
 keeps its side open far longer, so it can send a request on a connection that
 httpbin is closing at that moment.
 
-**Fix:** give each routed backend a `DestinationRule` with `idleTimeout`
-shorter than the server's own close: 1 s for httpbin (server 2 s) and 15 s
-for searxng (server 30 s), as in their charts. Measure the backend first,
-because the waypoint default is long. Every other routed backend needs the
-same kind of rule before it moves behind the waypoint.
+**Fix:** give the backend a `DestinationRule` with `idleTimeout` shorter
+than the server's own close: 1 s for httpbin (server 2 s) and 15 s for
+searxng (server 30 s), as in their charts. Measure the backend first,
+because the waypoint default is one hour. A backend that closes idle
+connections earlier than one hour needs the same kind of rule before it
+moves behind the waypoint.
