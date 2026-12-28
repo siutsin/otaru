@@ -26,11 +26,6 @@ connect:
     # works before mesh policy is ready.
     istio.io/use-waypoint: none
   connect:
-    serviceAnnotations:
-      mesh.otaru.io/non-ambient-endpoints: "true"
-    podLabels:
-      # Bootstrap secret backend: keep API and sync traffic out of ambient.
-      istio.io/dataplane-mode: none
     api:
       resources: *resources
     sync:
