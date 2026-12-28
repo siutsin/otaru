@@ -56,7 +56,6 @@ spec:
         - source:
             principals:
               - {{ $prometheusPrincipal }}
-              - {{ $waypointPrincipal }}
       to:
         - operation:
             ports:
