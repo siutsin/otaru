@@ -521,7 +521,7 @@ prometheus:
             - alert: AdmissionWebhookCallFailed
               # The first failed call can create the counter without a zero sample.
               expr: |
-                sum by (name) (
+                sum (
                   (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m]) > 0)
                   or (
                     (
@@ -535,8 +535,10 @@ prometheus:
                 severity: warning
               annotations:
                 title: Admission webhook call failed
-                summary: "{{ $labels.name }}"
-                description: "The API server rejected requests because a webhook call failed. Inspect the webhook endpoints and logs."
+                summary: "The API server rejected requests after webhook call errors."
+                description: |
+                  To identify the webhooks, group this counter by name in Prometheus and inspect the last 10 minutes.
+                  apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
             - alert: VpaWebhookFailing
               expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[10m])) > 0
               for: 30m
