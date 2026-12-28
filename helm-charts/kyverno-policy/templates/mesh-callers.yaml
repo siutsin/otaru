@@ -19,7 +19,9 @@ spec:
       expression: >-
         !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
     - name: selects-pods
-      expression: object.?spec.?action.orValue('ALLOW') == 'ALLOW' && has(object.spec.selector)
+      expression: >-
+        object.?spec.?action.orValue('ALLOW') == 'ALLOW' &&
+        !object.?spec.?targetRefs.hasValue() && !object.?spec.?targetRef.hasValue()
   variables:
     - name: metricsPorts
       expression: >-
@@ -55,7 +57,7 @@ spec:
   validations:
     # The existing caller policy handles rules without a source on entry and webhook ports.
     - expression: >-
-        object.spec.?rules.orValue([]).all(r, r.?from.orValue([]).all(f,
+        object.?spec.?rules.orValue([]).all(r, r.?from.orValue([]).all(f,
         f.?source.?principals.orValue([]).size() > 0 &&
         f.source.principals.all(p, p == 'cluster.local/ns/istio-waypoints/sa/waypoint' ||
         (p == 'cluster.local/ns/monitoring/sa/monitoring-prometheus-server' &&
@@ -86,12 +88,14 @@ spec:
         !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
     - name: targets-a-service
       expression: >-
-        object.?spec.?targetRefs.orValue([]).exists(t, t.kind == 'Service') ||
-        object.?spec.?targetRef.?kind.orValue('') == 'Service'
+        object.?spec.?action.orValue('ALLOW') == 'ALLOW' &&
+        (object.?spec.?targetRefs.orValue([]).exists(t, t.kind == 'Service') ||
+        object.?spec.?targetRef.?kind.orValue('') == 'Service')
   validations:
     - expression: >-
         object.spec.?rules.orValue([]).all(r, r.?from.orValue([]).all(f,
-        !('cluster.local/ns/istio-waypoints/sa/waypoint' in f.?source.?principals.orValue([]))) &&
+        f.?source.?principals.orValue([]).size() > 0 && f.source.principals.all(p,
+        !p.contains('*') && p != 'cluster.local/ns/istio-waypoints/sa/waypoint')) &&
         r.?to.orValue([]).size() > 0 && r.to.all(t, t.?operation.?ports.orValue([]).size() > 0))
-      message: Service policies must specify ports and cannot name the waypoint as a caller.
+      message: Service policies must specify ports and exact principals other than the waypoint.
 {{- end }}
