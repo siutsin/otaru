@@ -128,6 +128,15 @@ clusters:
       - default
       - hydra
       - hydra-job
+    inheritedMetadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9187"
+      labels:
+        # Must be "ambient", not absent: CNPG never removes a label from a running pod.
+        istio.io/dataplane-mode: ambient
+        # Replication uses the -rw Service, so a waypoint restart would cut it.
+        istio.io/use-waypoint: none
     affinity:
       podAntiAffinityType: required
       # ai-00 is unstable. Keep this single instance off it.
