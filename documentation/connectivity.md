@@ -170,7 +170,7 @@ Traffic entering the cluster follows this path:
 1. for routed clients, the UniFi gateway evaluates the source-zone firewall policy
 2. the client reaches the Envoy Gateway load balancer at `192.168.10.51`
 3. the Envoy Gateway proxy in `gateway` matches a `Gateway` listener and `HTTPRoute`
-4. if the destination service is ambient-enrolled and configured to use the shared waypoint, ingress traffic is sent through the shared waypoint
+4. the gateway sends to the destination Service, so ingress passes through the shared waypoint unless the Service stays off it
 5. the destination node `ztunnel` forwards traffic to the target pod
 
 This applies to TCP and HTTP traffic. UDP listeners can stay on Envoy Gateway,
@@ -203,12 +203,16 @@ The controller and proxy need different ambient treatment:
 
 ### JWT on HTTPRoutes
 
-MCP and other sensitive routes attach an Envoy Gateway `SecurityPolicy` that
-validates a Hydra JWT before traffic reaches the Service. Mesh
-`AuthorizationPolicy` alone is not enough: Envoy Gateway can dial pod IPs and
-bypass a Service-attached waypoint. Kyverno `require-security-policy` enforces
-a SecurityPolicy on new HTTPRoutes. MCP edge and client flow:
-[MCP authentication](mcp-auth.md).
+Sensitive routes attach an Envoy Gateway `SecurityPolicy` that validates a
+Hydra JWT at the edge. The gateway sends to the Service, so gateway traffic
+passes the waypoint. The waypoint is the single place that checks caller,
+port, path and JWT: each JWT Service carries a `RequestAuthentication` with
+`targetRefs` that verifies the forwarded token, and the Service
+`AuthorizationPolicy` names the caller, ports, paths and claims. The pod
+selector policy accepts the waypoint plus named exceptions. A mesh-wide
+object without `targetRefs` is ignored by the waypoint. Kyverno
+`require-security-policy` enforces a SecurityPolicy on new HTTPRoutes. MCP
+edge and client flow: [MCP authentication](mcp-auth.md).
 
 ## East-West Connectivity
 

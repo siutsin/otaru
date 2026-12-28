@@ -86,8 +86,7 @@ argo-cd:
       reposerver.parallelism.limit: 2
       # Let cold-cache render queues drain before comparison turns Unknown.
       controller.repo.server.timeout.seconds: 180
-      # Ambient HBONE already encrypts traffic; repo-server TLS conflicts
-      # with waypoint interception and caused handshake EOF.
+      # HBONE already encrypts pod traffic, so repo-server runs without its own TLS.
       reposerver.disable.tls: true
       controller.repo.server.plaintext: true
       server.repo.server.plaintext: true

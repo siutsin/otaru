@@ -23,7 +23,8 @@ Git or the cluster.
 flowchart LR
   A["Agent"] --> AGW["Local agentgateway\n127.0.0.1:13000 / 13001"]
   AGW -->|"Bearer Hydra JWT"| EG["Envoy Gateway\nSecurityPolicy JWT"]
-  EG --> MCP["MCP pod"]
+  EG --> W["Waypoint\nService JWT + AuthZ"]
+  W --> MCP["MCP pod"]
   MCP -->|"k8s only: pod SA"| API["Kubernetes API"]
 ```
 
@@ -31,11 +32,13 @@ flowchart LR
   (`13000` Kubernetes MCP, `13001` UniFi MCP).
 2. Agentgateway mints or injects a short-lived Hydra access token and proxies
   to the internal hostname.
-3. Envoy Gateway validates issuer, JWKS, subject, and scope, then forwards to
-  the MCP Service.
-4. Kubernetes MCP uses the pod ServiceAccount for apiserver calls. It does not
+3. Envoy Gateway validates issuer, JWKS, subject, and scope, then forwards
+  to the MCP Service with the token intact.
+4. The waypoint verifies the forwarded token against the Service
+  `RequestAuthentication` and applies the Service policy.
+5. Kubernetes MCP uses the pod ServiceAccount for apiserver calls. It does not
   treat the Hydra Bearer as a kube credential.
-5. UniFi MCP uses its own controller credentials; the edge JWT is only for
+6. UniFi MCP uses its own controller credentials; the edge JWT is only for
   HTTP access.
 
 Without a valid JWT, the public or internal hostname returns `401`. Network
@@ -43,15 +46,16 @@ location alone is not enough.
 
 ## In-cluster pieces
 
-| Piece          | Location                                     | Role                                 |
-|----------------|----------------------------------------------|--------------------------------------|
-| Hydra          | `helm-charts/hydra`, host `auth.siutsin.com` | Token issuer and JWKS                |
-| K8s MCP        | `helm-charts/kubernetes-mcp-server`          | Cluster tools; SA-backed kube client |
-| Proton MCP     | `helm-charts/proton-mail`                    | Proton Mail tools                    |
-| UniFi MCP      | `helm-charts/unifi-mcp`                      | UniFi Network tools                  |
-| SecurityPolicy | per MCP chart                                | JWT on the internal HTTPRoute        |
-| Kyverno        | `helm-charts/kyverno-policy`                 | Require SecurityPolicy on HTTPRoutes |
-| Mint helper    | `hack/mint-otaru-mcp-token.py`               | Offline `client_credentials` mint    |
+| Piece                 | Location                                     | Role                                 |
+|-----------------------|----------------------------------------------|--------------------------------------|
+| Hydra                 | `helm-charts/hydra`, host `auth.siutsin.com` | Token issuer and JWKS                |
+| K8s MCP               | `helm-charts/kubernetes-mcp-server`          | Cluster tools; SA-backed kube client |
+| Proton MCP            | `helm-charts/proton-mail`                    | Proton Mail tools                    |
+| UniFi MCP             | `helm-charts/unifi-mcp`                      | UniFi Network tools                  |
+| SecurityPolicy        | per MCP chart                                | JWT on the internal HTTPRoute        |
+| RequestAuthentication | per MCP chart                                | Service JWT check at the waypoint    |
+| Kyverno               | `helm-charts/kyverno-policy`                 | Require SecurityPolicy on HTTPRoutes |
+| Mint helper           | `hack/mint-otaru-mcp-token.py`               | Offline `client_credentials` mint    |
 
 Kubernetes MCP config sets:
 

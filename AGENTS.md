@@ -144,8 +144,12 @@ so the cluster NetworkPolicy controller never evaluates egress rules for
 mesh-captured workloads. Treat egress NetworkPolicy rules as a statement of
 intent, not an enforced control. For waypoint-bound destinations, the
 destination waypoint AuthorizationPolicy is the enforced control. Gateway JWT
-validation applies only to gateway-routed traffic. Live probes from the
-browserless pod on 2026-10-17 reached pod, node and LAN addresses despite a
+validation applies only to gateway-routed traffic. Ingress passes the
+waypoint: the gateway routes to the Service, and the waypoint checks caller,
+port, path and JWT. The pod policy accepts the waypoint plus named
+exceptions. See [Istio Connectivity](documentation/connectivity.md).
+Live probes from the browserless pod on 2026-10-17 reached pod, node and LAN
+addresses despite a
 correct egress policy that lists those ranges as excepted. The service-range
 probe reached the destination waypoint and was denied with 403.
 
@@ -235,13 +239,18 @@ Ready on a wrong probe path). Use a peer chart (for example `httpbin`,
 - [ ] Ambient mesh: `AuthorizationPolicy` with `targetRefs` on the `Service` and
   `from.source.principals` allowing the gateway SA
   (`cluster.local/ns/gateway/sa/gateway`) for ingress-backed ports, plus a
-  `<workload>-workload` policy with a pod `selector`, because traffic to the
-  pod IP bypasses the `Service` policy. Every ALLOW rule names its callers.
+  `<workload>-workload` policy with a pod `selector` that accepts the
+  waypoint plus named exceptions (for example metrics scrapers), because
+  traffic to the pod IP bypasses the `Service` policy. Every routed backend
+  also needs a `DestinationRule` whose `idleTimeout` is shorter than the
+  server's own idle close. Every ALLOW rule names its callers.
   Do not set `istio.io/dataplane-mode: none` or relax `STRICT` mTLS.
   Exceptions: `helm-charts/kyverno-policy/templates/mesh-authorization-exception.yaml`
 - [ ] HTTPRoute JWT: Envoy Gateway `SecurityPolicy` targeting the route
   (issuer/JWKS + deny-by-default authz). Mesh AuthZ is not enough because EG
-  can bypass Service waypoints via pod IPs. ClusterPolicy
+  can bypass Service waypoints via pod IPs. Each JWT route also needs a
+  `RequestAuthentication` with `targetRefs` on the Service so the waypoint
+  verifies the forwarded token. ClusterPolicy
   `require-security-policy` enforces this for every new HTTPRoute; do not add
   the route to `requireSecurityPolicy.excludedRoutes` unless deliberately
   grandfathering without JWT
