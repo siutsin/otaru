@@ -5,6 +5,7 @@ waypoint:
   allowedRoutesFrom: All
   deployment:
     replicas: 2
+    drainDuration: 7200s
     resources:
       # 30d peak 212.7Mi was 83% of the limit, and gateway traffic will add more.
       # Limit 256Mi to 384Mi. Request stays 192Mi (p50 106Mi) for that growth.
