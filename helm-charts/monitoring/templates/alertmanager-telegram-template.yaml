@@ -13,11 +13,12 @@ data:
     {{`{{- define "otaru.telegram.field" -}}`}}
     {{`{{- $text := index . 0 -}}`}}
     {{`{{- $limit := index . 1 -}}`}}
-    {{`{{- $short := printf "%.*s" $limit $text -}}`}}
-    {{`{{- if gt (len (html (reReplaceAll "[+]" "&" $short))) $limit -}}`}}
-    {{`{{- printf "%.*s…" (index . 2) $text -}}`}}
-    {{`{{- else -}}`}}
+    {{`{{- range slice . 1 -}}`}}
+    {{`{{- $short := printf "%.*s" . $text -}}`}}
+    {{`{{- if le (len (html (reReplaceAll "[+]" "&" $short))) $limit -}}`}}
     {{`{{- $short }}{{ if ne $short $text }}…{{ end -}}`}}
+    {{`{{- break -}}`}}
+    {{`{{- end -}}`}}
     {{`{{- end -}}`}}
     {{`{{- end -}}`}}
     {{`{{ define "otaru.telegram.message" }}`}}
@@ -26,32 +27,37 @@ data:
     {{`{{- $alertname := .CommonLabels.alertname -}}`}}
     {{`{{- if eq $status "firing" -}}`}}
     {{`{{- if eq $severity "critical" -}}`}}
-    {{`🔴 <b>{{ template "otaru.telegram.field" (list $alertname 100 20) }}</b>`}}
+    {{`🔴 <b>{{ template "otaru.telegram.field" (list $alertname 100 80 60 40 20) }}</b>`}}
     {{`{{- else -}}`}}
-    {{`⚠️ <b>{{ template "otaru.telegram.field" (list $alertname 100 20) }}</b>`}}
+    {{`⚠️ <b>{{ template "otaru.telegram.field" (list $alertname 100 80 60 40 20) }}</b>`}}
     {{`{{- end -}}`}}
     {{`{{- else -}}`}}
-    {{`✅ <b>Resolved: {{ template "otaru.telegram.field" (list $alertname 100 20) }}</b>`}}
+    {{`✅ <b>Resolved: {{ template "otaru.telegram.field" (list $alertname 100 80 60 40 20) }}</b>`}}
     {{`{{- end -}}`}}
-    {{`{{- if $severity }} ({{ template "otaru.telegram.field" (list $severity 30 6) }}){{ end }}`}}
+    {{`{{- if $severity }} ({{ template "otaru.telegram.field" (list $severity 30 24 18 12 6) }}){{ end }}`}}
 
-    {{`{{ range $index, $alert := .Alerts }}`}}
-    {{`{{- if eq $index 5 }}`}}
+    {{`{{- $shown := list -}}`}}
+    {{`{{- range list .Alerts.Firing .Alerts.Resolved -}}`}}
+    {{`{{- range . -}}`}}
+    {{`{{- if eq (len $shown) 5 }}{{ break }}{{ end -}}`}}
+    {{`{{- $shown = append $shown . -}}`}}
+    {{`{{- end -}}`}}
+    {{`{{- end }}`}}
 
-    {{`and {{ len (slice $.Alerts 5) }} more{{ break }}{{ end -}}`}}
+    {{`{{ range $index, $alert := $shown }}`}}
     {{`{{- if gt $index 0 }}`}}
 
     ──────────────
     {{`{{- end }}`}}
     {{`{{- with $alert.Annotations.title }}`}}
-    {{`<b>{{ template "otaru.telegram.field" (list . 70 14) }}</b>`}}
+    {{`<b>{{ template "otaru.telegram.field" (list . 70 56 42 28 14) }}</b>`}}
     {{`{{- end }}`}}
     {{`{{- with $alert.Annotations.summary }}`}}
-    {{`{{ template "otaru.telegram.field" (list . 160 32) }}`}}
+    {{`{{ template "otaru.telegram.field" (list . 160 128 96 64 32) }}`}}
     {{`{{- end }}`}}
     {{`{{- with $alert.Annotations.description }}`}}
 
-    {{`<i>{{ template "otaru.telegram.field" (list . 320 64) }}</i>`}}
+    {{`<i>{{ template "otaru.telegram.field" (list . 320 256 192 128 64) }}</i>`}}
     {{`{{- end }}`}}
     {{`{{- $labels := $alert.Labels -}}`}}
     {{`{{- $target := "" -}}`}}
@@ -63,7 +69,11 @@ data:
     {{`{{- end -}}`}}
     {{`{{- with $target }}`}}
 
-    {{`{{ template "otaru.telegram.field" (list . 160 32) }}`}}
+    {{`{{ template "otaru.telegram.field" (list . 160 128 96 64 32) }}`}}
     {{`{{- end }}`}}
+    {{`{{- end }}`}}
+    {{`{{- if gt (len .Alerts) 5 }}`}}
+
+    {{`and {{ len (slice .Alerts 5) }} more`}}
     {{`{{- end }}`}}
     {{`{{- end }}`}}
