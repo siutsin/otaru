@@ -12,7 +12,7 @@ cert-manager:
   containerSecurityContext:
     runAsUser: 65532
   resources:
-    # Certificate controller reached 90% of its limit. Request 52Mi to 42Mi, limit 126Mi to 137Mi.
+    # Certificate controller peaked at 114.05Mi over 30 days. Request 52Mi to 42Mi, limit 126Mi to 137Mi.
     requests:
       cpu: 50m
       memory: 42Mi
@@ -46,7 +46,7 @@ cert-manager:
     containerSecurityContext:
       runAsUser: 65532
     resources:
-      # Certificate webhook reached 99% of its limit. Request 37Mi to 32Mi, limit 80Mi to 96Mi.
+      # Certificate webhook peaked at 79.58Mi over 30 days. Request 37Mi to 32Mi, limit 80Mi to 96Mi.
       requests:
         cpu: 50m
         memory: 32Mi

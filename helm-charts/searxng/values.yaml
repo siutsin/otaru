@@ -21,7 +21,7 @@ image:
   tag: 2026.10.25-54ca1d9cf@sha256:23482d8ecf7ddf66029479468ea04c1bb11d2b65785a17a7e629e2ffd13296ca
 port: 8080
 resources:
-  # SearXNG reached 91% of its limit. Request 95Mi to 103Mi, limit 160Mi to 188Mi.
+  # SearXNG peaked at 155.93Mi over 30 days. Request 95Mi to 103Mi, limit 160Mi to 188Mi.
   requests:
     cpu: 100m
     memory: 103Mi

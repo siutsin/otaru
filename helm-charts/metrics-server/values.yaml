@@ -9,7 +9,7 @@ metrics-server:
     annotations:
       mesh.otaru.io/non-ambient-endpoints: "true"
   resources:
-    # Metrics Server reached 94% of its limit. Request 95Mi to 41Mi, limit 110Mi to 125Mi.
+    # Metrics Server peaked at 103.84Mi over 30 days. Request 95Mi to 41Mi, limit 110Mi to 125Mi.
     requests:
       cpu: 50m
       memory: 41Mi
