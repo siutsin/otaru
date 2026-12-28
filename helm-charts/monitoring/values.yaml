@@ -1289,6 +1289,21 @@ fluent-bit:
         return 0, timestamp, record
       end
   config:
+    service: |
+      [SERVICE]
+          Daemon Off
+          Flush {{ .Values.flush }}
+          Log_Level {{ .Values.logLevel }}
+          Parsers_File /fluent-bit/etc/parsers.conf
+          Parsers_File /fluent-bit/etc/conf/custom_parsers.conf
+          HTTP_Server On
+          HTTP_Listen 0.0.0.0
+          HTTP_Port {{ .Values.metricsPort }}
+          Health_Check On
+          # Keep chunks through a five-minute Loki restart and retry within a minute of recovery.
+          scheduler.base 21
+          scheduler.cap 60
+
     inputs: |
       [INPUT]
           Name tail
@@ -1341,7 +1356,6 @@ fluent-bit:
           Host monitoring-loki
           Port 3100
           URI /loki/api/v1/push
-          # Five retries dropped chunks during a five-minute Loki restart.
           Labels job=fluent-bit
           Label_Map_Path /fluent-bit/etc/conf/loki-labels.json
           buffer_size 1M
