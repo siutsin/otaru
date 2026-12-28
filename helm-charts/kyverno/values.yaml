@@ -50,7 +50,15 @@ kyverno:
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   backgroundController:
-    resources: *resources
+    resources:
+      # Background peaked at 125.1Mi in 30d. Request 128Mi to 66Mi, limit 128Mi to 151Mi.
+      requests:
+        cpu: 50m
+        memory: 66Mi
+        ephemeral-storage: 64Mi
+      limits:
+        memory: 151Mi
+        ephemeral-storage: 64Mi
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   cleanupController:
@@ -68,16 +76,15 @@ kyverno:
               - ''
             resources:
               - pods/ephemeralcontainers
-    # Own block, not &resources: CPU 14d peak ~510m during policy audits, so
-    # 335m was too low; 600m gives ~1.2x headroom. Memory request from 30d p50.
     resources:
+      # Reports peaked at 174.6Mi in 30d. Request 125Mi to 113Mi, limit 178Mi to 210Mi.
+      # Policy audits used 510m CPU against the previous 335m request.
       requests:
         cpu: 600m
-        memory: 125Mi
+        memory: 113Mi
         ephemeral-storage: 64Mi
       limits:
-        # 30d spike ~147.6Mi was 89.5% of the 165Mi limit (OOM risk); 178Mi = ceil(spike * 1.2).
-        memory: 178Mi
+        memory: 210Mi
         ephemeral-storage: 64Mi
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
