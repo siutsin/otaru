@@ -7,48 +7,73 @@ metadata:
     app.kubernetes.io/name: {{ .Values.name }}
     app.kubernetes.io/component: alertmanager
 data:
+  # Allow 710 characters per alert plus the header, separators and count.
+  # Escape after clipping. Each HTML entity takes at most five characters.
   otaru-telegram.tmpl: |
+    {{`{{- define "otaru.telegram.field" -}}`}}
+    {{`{{- $text := index . 0 -}}`}}
+    {{`{{- $limit := index . 1 -}}`}}
+    {{`{{- range slice . 1 -}}`}}
+    {{`{{- $short := printf "%.*s" . $text -}}`}}
+    {{`{{- if le (len (html (reReplaceAll "[+]" "&" $short))) $limit -}}`}}
+    {{`{{- $short }}{{ if ne $short $text }}…{{ end -}}`}}
+    {{`{{- break -}}`}}
+    {{`{{- end -}}`}}
+    {{`{{- end -}}`}}
+    {{`{{- end -}}`}}
     {{`{{ define "otaru.telegram.message" }}`}}
     {{`{{- $status := .Status -}}`}}
     {{`{{- $severity := .CommonLabels.severity -}}`}}
     {{`{{- $alertname := .CommonLabels.alertname -}}`}}
     {{`{{- if eq $status "firing" -}}`}}
     {{`{{- if eq $severity "critical" -}}`}}
-    {{`🔴 <b>{{ $alertname }}</b>`}}
+    {{`🔴 <b>{{ template "otaru.telegram.field" (list $alertname 100 80 60 40 20) }}</b>`}}
     {{`{{- else -}}`}}
-    {{`⚠️ <b>{{ $alertname }}</b>`}}
+    {{`⚠️ <b>{{ template "otaru.telegram.field" (list $alertname 100 80 60 40 20) }}</b>`}}
     {{`{{- end -}}`}}
     {{`{{- else -}}`}}
-    {{`✅ <b>Resolved: {{ $alertname }}</b>`}}
+    {{`✅ <b>Resolved: {{ template "otaru.telegram.field" (list $alertname 100 80 60 40 20) }}</b>`}}
     {{`{{- end -}}`}}
-    {{`{{- if $severity }} ({{ $severity }}){{ end }}`}}
+    {{`{{- if $severity }} ({{ template "otaru.telegram.field" (list $severity 30 24 18 12 6) }}){{ end }}`}}
 
-    {{`{{ range $index, $alert := .Alerts }}`}}
+    {{`{{- $shown := list -}}`}}
+    {{`{{- range list .Alerts.Firing .Alerts.Resolved -}}`}}
+    {{`{{- range . -}}`}}
+    {{`{{- if eq (len $shown) 5 }}{{ break }}{{ end -}}`}}
+    {{`{{- $shown = append $shown . -}}`}}
+    {{`{{- end -}}`}}
+    {{`{{- end }}`}}
+
+    {{`{{ range $index, $alert := $shown }}`}}
     {{`{{- if gt $index 0 }}`}}
 
     ──────────────
     {{`{{- end }}`}}
     {{`{{- with $alert.Annotations.title }}`}}
-    {{`<b>{{ . }}</b>`}}
+    {{`<b>{{ template "otaru.telegram.field" (list . 70 56 42 28 14) }}</b>`}}
     {{`{{- end }}`}}
     {{`{{- with $alert.Annotations.summary }}`}}
-    {{`{{ . }}`}}
+    {{`{{ template "otaru.telegram.field" (list . 160 128 96 64 32) }}`}}
     {{`{{- end }}`}}
     {{`{{- with $alert.Annotations.description }}`}}
 
-    {{`<i>{{ . }}</i>`}}
+    {{`<i>{{ template "otaru.telegram.field" (list . 320 256 192 128 64) }}</i>`}}
     {{`{{- end }}`}}
-    {{`{{- if or $alert.Labels.namespace $alert.Labels.pod $alert.Labels.deployment $alert.Labels.node }}`}}
-    {{`{{- if and $alert.Labels.namespace $alert.Labels.pod }}`}}
+    {{`{{- $labels := $alert.Labels -}}`}}
+    {{`{{- $target := "" -}}`}}
+    {{`{{- if and $labels.namespace (or $labels.pod $labels.deployment) -}}`}}
+    {{`{{- $target = printf "📦 %s/%s" $labels.namespace (or $labels.pod $labels.deployment) -}}`}}
+    {{`{{- if $labels.node }}{{ $target = printf "%s · %s" $target $labels.node }}{{ end -}}`}}
+    {{`{{- else if $labels.node -}}`}}
+    {{`{{- $target = printf "🖥 %s" $labels.node -}}`}}
+    {{`{{- end -}}`}}
+    {{`{{- with $target }}`}}
 
-    {{`📦 {{ $alert.Labels.namespace }}/{{ $alert.Labels.pod }}{{- if $alert.Labels.node }} · {{ $alert.Labels.node }}{{ end }}`}}
-    {{`{{- else if and $alert.Labels.namespace $alert.Labels.deployment }}`}}
-
-    {{`📦 {{ $alert.Labels.namespace }}/{{ $alert.Labels.deployment }}`}}
-    {{`{{- else if $alert.Labels.node }}`}}
-
-    {{`🖥 {{ $alert.Labels.node }}`}}
+    {{`{{ template "otaru.telegram.field" (list . 160 128 96 64 32) }}`}}
     {{`{{- end }}`}}
-    {{`{{ end }}`}}
-    {{`{{ end }}`}}
-    {{`{{ end }}`}}
+    {{`{{- end }}`}}
+    {{`{{- if gt (len .Alerts) 5 }}`}}
+
+    {{`and {{ len (slice .Alerts 5) }} more`}}
+    {{`{{- end }}`}}
+    {{`{{- end }}`}}
