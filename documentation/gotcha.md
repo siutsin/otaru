@@ -1841,3 +1841,77 @@ PodDisruptionBudget, denies it because Argo CD already deleted the companion.
 **Fix:** Give each such policy the `not-finalising-deletion` match condition.
 It skips an object only when the object is being deleted and its `spec` does
 not change.
+
+---
+
+## Istio Sends HTTP/1.1 to a Port Named `otlp-grpc`
+
+**Problem:** the waypoint opened about 190 failed connections a minute to
+Alloy, and almost every span Alloy accepted came from the gateway.
+
+**Why it happens:** Istio does not map the `otlp-grpc` port name to gRPC, so
+it sends HTTP/1.1 to a gRPC-only receiver. The name alone does not select the
+protocol.
+
+**Fix:** set `appProtocol: grpc` on the Alloy Service port, as in
+`helm-charts/monitoring/values.yaml`. The waypoint then speaks gRPC to Alloy.
+
+---
+
+## Metrics-Only Policies Very Likely Stopped Argo CD
+
+**Problem:** Argo CD very likely blocked itself after a change allowed only
+metrics ports on Redis and repo-server.
+
+**Why it happens:** with only metrics ports open, the controller could not
+reach Redis on 6379 or repo-server on 8081. No log or metric from then
+remains, so this stays very likely rather than proven. Both pods now run
+enrolled in the mesh, with policies that open both ports to their callers
+and both Services off the waypoint.
+
+**Fix:** open the workload ports to their callers before enrolling the pods.
+Never enrol first and fix the policy later.
+
+---
+
+## A Backend That Closes Idle Connections First Returns 503
+
+**Problem:** about 1% of gateway requests to httpbin through the waypoint
+returned 503 with flag UC. Direct requests to the pods had none.
+
+**Why it happens:** httpbin closes an idle connection after 2 s. The waypoint
+keeps its side open far longer, so it can send a request on a connection that
+httpbin is closing at that moment.
+
+**Fix:** give the backend a `DestinationRule` with `idleTimeout` shorter
+than the server's own close: 1 s for httpbin (server 2 s) and 15 s for
+searxng (server 30 s), as in their charts. Measure the backend first,
+because the waypoint default is one hour. A backend that closes idle
+connections earlier than one hour needs the same kind of rule before it
+moves behind the waypoint.
+
+---
+
+## A New Service Port Closes Long Connections at the Waypoint
+
+**Problem:** WebSockets, downloads and long uploads through the waypoint broke
+45 s after an unrelated Service was created or deleted.
+
+**Why it happens:** the waypoint has one main listener for all Services. Most
+Service changes update it in place. When a change also touches the settings
+outside the filter chains, such as the list of ports that skip protocol
+detection, Envoy replaces the whole listener. It then closes every connection
+on the old one after `drainDuration`, 45 s by default.
+
+**Fix:** `helm-charts/waypoints` sets `drainDuration` to two hours, for the
+waypoint only. The temporary restore clusters also opt out with
+`istio.io/use-waypoint: none`. Pod shutdown has its own limit,
+`terminationDrainDuration`, so a waypoint restart still cuts connections.
+
+**Trade-off:** a connection that was open before an `AuthorizationPolicy`
+change keeps the old rules for up to two hours. To revoke access at once,
+restart the waypoint:
+
+```shell
+kubectl rollout restart deployment/waypoint -n istio-waypoints
+```
