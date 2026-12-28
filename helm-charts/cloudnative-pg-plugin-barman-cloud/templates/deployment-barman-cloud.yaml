@@ -19,8 +19,6 @@ spec:
         app: barman-cloud
         # For Kyverno PDB matching; the immutable selector stays `app`.
         app.kubernetes.io/name: barman-cloud
-        # CNPG operator reaches the plugin over direct gRPC; keep it off the ambient dataplane.
-        istio.io/dataplane-mode: none
     spec:
       containers:
         - args:
