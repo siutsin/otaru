@@ -19,6 +19,8 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      timeouts:
+        request: 1h
       backendRefs:
         - group: ""
           kind: Service
