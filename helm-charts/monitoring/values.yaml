@@ -115,20 +115,14 @@ prometheus:
       enabled: true
       minAvailable: 1
     resources:
-      # Request below limit is user-approved (2026-09-22).
-      # CPU 200m (2026-07-22): 14d peak ~155m vs the old 800m request.
-      # Guardrail 2026-07-22: a 3840Mi request fit no node (FailedScheduling
-      # took Prometheus down). Check free requested memory before raising it.
-      # 2026-10-26: at the old 2652Mi request the pod landed on raspberrypi-01,
-      # hit ~2.5Gi in two minutes and the node OOM killed a Longhorn process.
-      # Request -> 3683Mi (VPA lower bound) so the scheduler reserves it.
-      # Limit -> 5818Mi (30d spike ~4848Mi x 1.2); old 5043Mi was 96% of it.
+      # A 2652Mi request led to a Longhorn OOM on a Pi. Keep 3683Mi and check placement as 3840Mi once failed to schedule.
+      # Prometheus peaked at 5781.5Mi in 30d. Limit 5818Mi to 6938Mi.
       requests:
         cpu: 200m
         memory: 3683Mi
         ephemeral-storage: 256Mi
       limits:
-        memory: 5818Mi
+        memory: 6938Mi
         ephemeral-storage: 256Mi
     containerSecurityContext:
       allowPrivilegeEscalation: false
