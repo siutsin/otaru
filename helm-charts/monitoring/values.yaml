@@ -883,8 +883,6 @@ k8s-ephemeral-storage-metrics:
     runAsUser: 65532
     seccompProfile:
       type: RuntimeDefault
-  pod_labels:
-    istio.io/dataplane-mode: none
   prometheus:
     enable: true
     rules:
