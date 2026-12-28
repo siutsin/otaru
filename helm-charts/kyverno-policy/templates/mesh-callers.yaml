@@ -1,0 +1,97 @@
+{{- if .Values.meshAuthorizationPolicy.enabled }}
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-pod-policy-callers
+spec:
+  validationActions: [Audit]
+  evaluation:
+    admission: {enabled: true}
+    background: {enabled: true}
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [security.istio.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [authorizationpolicies]
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+    - name: selects-pods
+      expression: object.?spec.?action.orValue('ALLOW') == 'ALLOW' && has(object.spec.selector)
+  variables:
+    - name: metricsPorts
+      expression: >-
+        {
+        'argocd/argocd-application-controller-metrics': ["8082"],
+        'argocd/argocd-applicationset-controller-metrics': ["8080"],
+        'argocd/argocd-redis-metrics': ["9121"],
+        'argocd/argocd-repo-server-metrics': ["8084"],
+        'argocd/argocd-server-metrics': ["8083"],
+        'blocky/blocky-workload': ["4000"],
+        'cert-manager/cert-manager-cainjector-workload': ["9402"],
+        'cert-manager/cert-manager-webhook-workload': ["9402"],
+        'cert-manager/cert-manager-workload': ["9402"],
+        'cnpg-system/cloudnative-pg-workload': ["8080"],
+        'falco/falco-metrics': ["8765"],
+        'gateway/gateway-envoy-workload': ["19001"],
+        'inference/inference-workload': ["9931"],
+        'jung2bot-dev/jung2bot-workload': ["9090"],
+        'jung2bot/jung2bot-workload': ["9090"],
+        'kyverno/kyverno-admission-controller-workload': ["8000"],
+        'kyverno/kyverno-background-controller-workload': ["8000"],
+        'kyverno/kyverno-cleanup-controller-workload': ["8000"],
+        'kyverno/kyverno-reports-controller-workload': ["8000"],
+        'monitoring/monitoring-alertmanager-workload': ["9093"],
+        'monitoring/monitoring-kube-state-metrics-workload': ["8080","8081"],
+        'monitoring/monitoring-yace-metrics': ["5000"],
+        'trivy-operator/trivy-operator-metrics': ["8080"],
+        'vpa/vpa-vertical-pod-autoscaler-admission-controller-workload': ["8944"],
+        'vpa/vpa-vertical-pod-autoscaler-recommender-workload': ["8942"],
+        'vpa/vpa-vertical-pod-autoscaler-updater-workload': ["8943"],
+        'zot/zot-workload': ["5000"]
+        }[?object.metadata.namespace + '/' + object.metadata.name].orValue([])
+  validations:
+    # The existing caller policy handles rules without a source on entry and webhook ports.
+    - expression: >-
+        object.spec.?rules.orValue([]).all(r, r.?from.orValue([]).all(f,
+        f.?source.?principals.orValue([]).size() > 0 &&
+        f.source.principals.all(p, p == 'cluster.local/ns/istio-waypoints/sa/waypoint' ||
+        (p == 'cluster.local/ns/monitoring/sa/monitoring-prometheus-server' &&
+        r.to.all(t, t.operation.ports.all(port, port in variables.metricsPorts))))))
+      message: Pod policies may name only the waypoint or Prometheus on a metrics port.
+    - expression: >-
+        {{- include "kyverno-policy.podPorts" . | nindent 8 }}
+      message: Pod policies must specify ports and cannot use HTTP or claim conditions.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-service-policy-callers
+spec:
+  validationActions: [Audit]
+  evaluation:
+    admission: {enabled: true}
+    background: {enabled: true}
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [security.istio.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [authorizationpolicies]
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: >-
+        !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
+    - name: targets-a-service
+      expression: >-
+        object.?spec.?targetRefs.orValue([]).exists(t, t.kind == 'Service') ||
+        object.?spec.?targetRef.?kind.orValue('') == 'Service'
+  validations:
+    - expression: >-
+        object.spec.?rules.orValue([]).all(r, r.?from.orValue([]).all(f,
+        !('cluster.local/ns/istio-waypoints/sa/waypoint' in f.?source.?principals.orValue([]))) &&
+        r.?to.orValue([]).size() > 0 && r.to.all(t, t.?operation.?ports.orValue([]).size() > 0))
+      message: Service policies must specify ports and cannot name the waypoint as a caller.
+{{- end }}

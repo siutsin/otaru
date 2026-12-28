@@ -1,0 +1,63 @@
+{{- if .Values.meshAuthorizationPolicy.enabled }}
+# These Services skip the waypoint or use headless discovery.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: pod-policies-with-direct-callers
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: restrict-pod-policy-callers
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: ports-only
+      expression: >-
+        {{- include "kyverno-policy.podPorts" . | nindent 8 }}
+    - name: known-policies-and-ports
+      expression: >-
+        [{
+        'argocd/argocd-redis-workload': {'6379': [
+        'argocd/sa/argocd-application-controller', 'argocd/sa/argocd-applicationset-controller',
+        'argocd/sa/argocd-server', 'argocd/sa/argocd-repo-server']},
+        'argocd/argocd-repo-server-workload': {'8081': [
+        'argocd/sa/argocd-application-controller', 'argocd/sa/argocd-applicationset-controller', 'argocd/sa/argocd-server']},
+        'blocky/blocky-workload': {'53': ['gateway/sa/gateway'], '4000': ['monitoring/sa/monitoring-prometheus-server']},
+        'cnpg-system/barman-cloud-workload': {'9090': ['cnpg-system/sa/cloudnative-pg']},
+        'monitoring/monitoring-loki-results-cache-workload': {'11211': ['monitoring/sa/monitoring-loki']},
+        'onepassword/onepassword-connect-workload': {'8080': ['external-secrets/sa/external-secrets']}
+        }[?object.metadata.namespace + '/' + object.metadata.name].orValue({})].exists(grants,
+        grants.size() > 0 && object.spec.?rules.orValue([]).all(r,
+        r.?from.orValue([]).size() > 0 && r.from.all(f,
+        f.source.?principals.orValue([]).size() > 0 && f.source.principals.all(p,
+        p == 'cluster.local/ns/istio-waypoints/sa/waypoint' ||
+        r.to.all(t, t.operation.ports.all(port, grants[?port].orValue([]).exists(sa, p == 'cluster.local/ns/' + sa)))))))
+---
+# Restore names change. Only the API server status port has no caller identity.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: cloudnative-pg-direct-callers
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: restrict-pod-policy-callers
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: cluster-workload-policy
+      expression: >-
+        object.metadata.namespace in ['hydra', 'teslamate'] &&
+        object.metadata.name.matches('^' + object.metadata.namespace + '-[0-9]{8}-[0-9]{4}-workload$') &&
+        object.spec.selector.matchLabels[?'cnpg.io/cluster'].orValue('') + '-workload' == object.metadata.name
+    - name: ports-only
+      expression: >-
+        {{- include "kyverno-policy.podPorts" . | nindent 8 }}
+    - name: database-ports
+      expression: >-
+        object.spec.?rules.orValue([]).all(r, r.?from.orValue([]).size() == 0 ?
+        r.to.all(t, t.operation.ports == ['8000']) :
+        r.from.all(f, f.source.?principals.orValue([]).size() > 0 && f.source.principals.all(p,
+        (p == 'cluster.local/ns/monitoring/sa/monitoring-prometheus-server' &&
+        r.to.all(t, t.operation.ports == ['9187'])) ||
+        (p.startsWith('cluster.local/ns/' + object.metadata.namespace + '/sa/') && !p.contains('*') &&
+        r.to.all(t, t.operation.ports == ['5432'])))))
+{{- end }}
