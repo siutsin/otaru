@@ -218,7 +218,7 @@ clusters:
         prometheus.io/port: "9187"
       labels:
         # Must be "ambient", not absent: CNPG never removes a label from a running pod.
-        istio.io/dataplane-mode: ambient
+        istio.io/dataplane-mode: none
         # Replication uses the -rw Service, so a waypoint restart would cut it.
         istio.io/use-waypoint: none
     storage:
