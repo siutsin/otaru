@@ -205,12 +205,16 @@ The controller and proxy need different ambient treatment:
 
 Sensitive routes attach an Envoy Gateway `SecurityPolicy` that validates a
 Hydra JWT at the edge. The gateway sends to the Service, so gateway traffic
-passes the waypoint. The waypoint is the single place that checks caller,
-port, path and JWT: each JWT Service carries a `RequestAuthentication` with
-`targetRefs` that verifies the forwarded token, and the Service
-`AuthorizationPolicy` names the caller, ports, paths and claims. The pod
-selector policy accepts the waypoint plus named exceptions. A mesh-wide
-object without `targetRefs` is ignored by the waypoint. Kyverno
+passes the waypoint, which checks the caller, port and path.
+
+Browserless, searxng and the Kubernetes, UniFi and Proton MCP servers also
+check the token at the waypoint. Each of these Services has a
+`RequestAuthentication` with `targetRefs`, and its `AuthorizationPolicy` names
+the required claims. The token routes of inference, Longhorn, Grafana,
+Prometheus and Loki check the token at the gateway only.
+
+The pod selector policy accepts the waypoint plus named exceptions. A
+mesh-wide object without `targetRefs` is ignored by the waypoint. Kyverno
 `require-security-policy` enforces a SecurityPolicy on new HTTPRoutes. MCP
 edge and client flow: [MCP authentication](mcp-auth.md).
 
