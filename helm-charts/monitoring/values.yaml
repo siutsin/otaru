@@ -114,8 +114,11 @@ prometheus:
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
+    # Only ai-00 has room for the peak. A 2652Mi request on a Pi led to a Longhorn OOM.
+    nodeSelector:
+      kubernetes.io/hostname: ai-00
     resources:
-      # A 2652Mi request led to a Longhorn OOM on a Pi. Keep 3683Mi and check placement as 3840Mi once failed to schedule.
+      # User approved request below limit on 2026-09-22. Keep 3683Mi as 3840Mi once failed to schedule.
       # Prometheus peaked at 5781.5Mi in 30d. Limit 5818Mi to 6938Mi.
       requests:
         cpu: 200m
