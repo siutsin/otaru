@@ -210,6 +210,8 @@ spec:
                         # In the mesh it cannot, and the cluster sticks in "Instance Status
                         # Extraction Error". Same as the cloudnative-pg-clusters default.
                         istio.io/dataplane-mode: none
+                        # A Service in the waypoint rebuilds its listener and cuts long connections.
+                        istio.io/use-waypoint: none
                     resources:
                       requests:
                         cpu: 250m
