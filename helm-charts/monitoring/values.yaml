@@ -1506,14 +1506,14 @@ alloy:
         - name: tmp
           mountPath: /tmp
     resources:
-      # 2026-11-03: 30d peak 291.3Mi was 95.8% of the 304Mi limit;
-      # limit -> 350Mi (ceil(peak x 1.2)). Request from p50 71.2Mi.
+      # 30d peak 310.3Mi was 89% of the limit, and gateway spans will add more.
+      # Limit 350Mi to 512Mi. Request 80Mi to 200Mi from the 14d p50 of 179.7Mi.
       requests:
         cpu: 50m
-        memory: 80Mi
+        memory: 200Mi
         ephemeral-storage: 64Mi
       limits:
-        memory: 350Mi
+        memory: 512Mi
         ephemeral-storage: 64Mi
     configMap:
       create: true
