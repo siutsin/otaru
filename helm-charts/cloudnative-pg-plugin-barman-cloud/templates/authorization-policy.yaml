@@ -36,3 +36,48 @@ spec:
         - operation:
             ports:
               - "443"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: cloudnative-pg-workload
+  namespace: cnpg-system
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudnative-pg
+  rules:
+    # The API server calls the webhook without a mesh identity.
+    - to:
+        - operation:
+            ports:
+              - "9443"
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/monitoring/sa/monitoring-prometheus-server
+      to:
+        - operation:
+            ports:
+              - "8080"
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: barman-cloud-workload
+  namespace: cnpg-system
+spec:
+  action: ALLOW
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: barman-cloud
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/cnpg-system/sa/cloudnative-pg
+      to:
+        - operation:
+            ports:
+              - "9090"

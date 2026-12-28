@@ -89,6 +89,7 @@ Temporary `PERMISSIVE` carveouts remain for known non-mesh callers:
 - `metallb-system/metallb-webhook`
 - `cnpg-system/cloudnative-pg-webhook`
 - `vpa/vpa-webhook`, port `8000` only
+- `<cluster>-status` in `hydra` and `teslamate`, port `8000` only
 
 Not protected by Istio mTLS:
 

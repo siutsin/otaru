@@ -1,25 +1,57 @@
-{{- $prometheusPrincipal := "cluster.local/ns/monitoring/sa/monitoring-prometheus-server" -}}
 {{- range $k, $clusterConfig := .Values.clusters }}
+{{- $name := $clusterConfig.clusterName }}
+{{- $namespace := $clusterConfig.namespace }}
 ---
+# Postgres Services skip the waypoint, so the pod names the real callers.
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: {{ $clusterConfig.clusterName }}-postgres-metrics
-  namespace: {{ $clusterConfig.namespace }}
+  name: {{ $name }}-workload
+  namespace: {{ $namespace }}
 spec:
   action: ALLOW
   selector:
     matchLabels:
-      app.kubernetes.io/name: postgresql
-      cnpg.io/cluster: {{ $clusterConfig.clusterName }}
+      cnpg.io/cluster: {{ $name }}
       cnpg.io/podRole: instance
   rules:
     - from:
         - source:
             principals:
-              - {{ $prometheusPrincipal }}
+              {{- range append $clusterConfig.clientServiceAccounts $name }}
+              - cluster.local/ns/{{ $namespace }}/sa/{{ . }}
+              {{- end }}
+      to:
+        - operation:
+            ports:
+              - "5432"
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/monitoring/sa/monitoring-prometheus-server
       to:
         - operation:
             ports:
               - "9187"
+    # "kubectl cnpg status" comes through the API server, which has no mesh identity.
+    - to:
+        - operation:
+            ports:
+              - "8000"
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: {{ $name }}-status
+  namespace: {{ $namespace }}
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/cluster: {{ $name }}
+      cnpg.io/podRole: instance
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    "8000":
+      mode: PERMISSIVE
 {{- end }}
