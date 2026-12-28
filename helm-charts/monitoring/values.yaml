@@ -489,6 +489,54 @@ prometheus:
                 title: k3s restarted on node
                 summary: "{{ $labels.instance }}"
                 description: "The k3s service restarted in the last 15 minutes. Ignore this if an upgrade or maintenance was running. Otherwise read the k3s journal on the node for the cause, such as a lost etcd leader lease."
+            - alert: KyvernoAdmissionRestarted
+              expr: increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[10m]) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Kyverno admission controller restarted
+                summary: "{{ $labels.pod }} in kyverno"
+                description: "Read the previous container log and termination reason. Look for memory pressure and webhook timeouts."
+            - alert: KyvernoAdmissionUnavailable
+              expr: |
+                kube_deployment_spec_replicas{namespace="kyverno",deployment="kyverno-admission-controller"}
+                - kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"} > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Kyverno admission lost redundancy
+                summary: "At least one admission replica is unavailable"
+                description: "Inspect readiness probes and pod events. If all replicas fail, the API server rejects requests that need admission."
+            - alert: KyvernoAdmissionMemoryHigh
+              expr: |
+                max by (namespace,pod,container) (container_memory_working_set_bytes{namespace="kyverno",container="kyverno"})
+                / max by (namespace,pod,container) (kube_pod_container_resource_limits{namespace="kyverno",container="kyverno",resource="memory"}) > 0.9
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                title: Kyverno admission memory above 90%
+                summary: "{{ $labels.pod }} in kyverno"
+                description: "Memory use is at {{ $value | humanizePercentage }} of the limit. Inspect policy changes and webhook latency."
+            - alert: AdmissionWebhookCallFailed
+              # The first failed call can create the counter without a zero sample.
+              expr: |
+                sum by (name) (
+                  (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m]) > 0)
+                  or (
+                    (
+                      apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
+                      unless apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"} offset 10m
+                    )
+                    and on (job, instance) (up offset 10m == 1)
+                  )
+                ) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Admission webhook call failed
+                summary: "{{ $labels.name }}"
+                description: "The API server rejected requests because a webhook call failed. Inspect the webhook endpoints and logs."
             - alert: VpaWebhookFailing
               expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[10m])) > 0
               for: 30m
@@ -1290,6 +1338,21 @@ fluent-bit:
         return 0, timestamp, record
       end
   config:
+    service: |
+      [SERVICE]
+          Daemon Off
+          Flush {{ .Values.flush }}
+          Log_Level {{ .Values.logLevel }}
+          Parsers_File /fluent-bit/etc/parsers.conf
+          Parsers_File /fluent-bit/etc/conf/custom_parsers.conf
+          HTTP_Server On
+          HTTP_Listen 0.0.0.0
+          HTTP_Port {{ .Values.metricsPort }}
+          Health_Check On
+          # Keep chunks through a five-minute Loki restart and retry within a minute of recovery.
+          scheduler.base 21
+          scheduler.cap 60
+
     inputs: |
       [INPUT]
           Name tail
@@ -1345,7 +1408,7 @@ fluent-bit:
           Labels job=fluent-bit
           Label_Map_Path /fluent-bit/etc/conf/loki-labels.json
           buffer_size 1M
-          Retry_Limit 5
+          Retry_Limit 15
 
       [OUTPUT]
           Name loki
@@ -1356,7 +1419,7 @@ fluent-bit:
           Labels job=k3s-journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
           Remove_Keys _HOSTNAME, _SYSTEMD_UNIT
           Drop_Single_Key raw
-          Retry_Limit 5
+          Retry_Limit 15
 
     extraFiles:
       loki-labels.json: |
