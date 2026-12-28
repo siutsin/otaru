@@ -1341,10 +1341,11 @@ fluent-bit:
           Host monitoring-loki
           Port 3100
           URI /loki/api/v1/push
+          # Five retries dropped chunks during a five-minute Loki restart.
           Labels job=fluent-bit
           Label_Map_Path /fluent-bit/etc/conf/loki-labels.json
           buffer_size 1M
-          Retry_Limit 5
+          Retry_Limit 15
 
       [OUTPUT]
           Name loki
@@ -1355,7 +1356,7 @@ fluent-bit:
           Labels job=k3s-journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
           Remove_Keys _HOSTNAME, _SYSTEMD_UNIT
           Drop_Single_Key raw
-          Retry_Limit 5
+          Retry_Limit 15
 
     extraFiles:
       loki-labels.json: |
