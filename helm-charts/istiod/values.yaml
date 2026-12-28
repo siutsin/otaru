@@ -21,11 +21,11 @@ istiod:
     env:
       ENABLE_INGRESS_WAYPOINT_ROUTING: "true"
     resources:
-      # 30d Prometheus baseline sizing. Peak ~182Mi working set (2026-07-05).
+      # Istiod peaked at 213.2Mi in 30d. Request 181Mi to 135Mi, limit 224Mi to 256Mi.
       requests:
         cpu: 100m
-        memory: 181Mi
+        memory: 135Mi
         ephemeral-storage: 128Mi
       limits:
-        memory: 224Mi
+        memory: 256Mi
         ephemeral-storage: 128Mi
