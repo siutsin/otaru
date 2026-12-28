@@ -203,6 +203,15 @@ clusters:
     clientServiceAccounts:
       - default
       - teslamate-grafana
+    inheritedMetadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9187"
+      labels:
+        # Must be "ambient", not absent: CNPG never removes a label from a running pod.
+        istio.io/dataplane-mode: ambient
+        # Replication uses the -rw Service, so a waypoint restart would cut it.
+        istio.io/use-waypoint: none
     storage:
       resizeInUseVolumes: true
       size: 15Gi
