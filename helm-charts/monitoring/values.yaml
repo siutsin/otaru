@@ -498,7 +498,9 @@ prometheus:
                 summary: "{{ $labels.pod }} in kyverno"
                 description: "Read the previous container log and termination reason. Look for memory pressure and webhook timeouts."
             - alert: KyvernoAdmissionUnavailable
-              expr: kube_deployment_status_replicas_unavailable{namespace="kyverno",deployment="kyverno-admission-controller"} > 0
+              expr: |
+                kube_deployment_spec_replicas{namespace="kyverno",deployment="kyverno-admission-controller"}
+                - kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"} > 0
               labels:
                 severity: warning
               annotations:
@@ -517,7 +519,15 @@ prometheus:
                 summary: "{{ $labels.pod }} in kyverno"
                 description: "Memory use is at {{ $value | humanizePercentage }} of the limit. Inspect policy changes and webhook latency."
             - alert: AdmissionWebhookCallFailed
-              expr: sum by (name) (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m])) > 0
+              # The first failed call can create the counter without a zero sample.
+              expr: |
+                sum by (name) (
+                  (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m]) > 0)
+                  or (
+                    apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
+                    unless apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"} offset 10m
+                  )
+                ) > 0
               labels:
                 severity: warning
               annotations:
