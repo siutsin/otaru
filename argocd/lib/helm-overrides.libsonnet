@@ -6,6 +6,7 @@
 local cnpg = {
   releaseName: 'cloudnative-pg',
   valuesObject: {
+    podLabels: { 'istio.io/dataplane-mode': 'none' },
     resources: {
       requests: { cpu: '100m', memory: '128Mi', 'ephemeral-storage': '128Mi' },
       limits: { memory: '141Mi', 'ephemeral-storage': '128Mi' },

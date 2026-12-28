@@ -87,7 +87,7 @@ Temporary `PERMISSIVE` carveouts remain for known non-mesh callers:
 - `kyverno/kyverno-cleanup-controller`
 - `default/amazon-eks-pod-identity-webhook`
 - `metallb-system/metallb-webhook`
-- `cnpg-system/cloudnative-pg-webhook`, port `9443` only
+- `cnpg-system/cloudnative-pg-webhook`
 - `vpa/vpa-webhook`, port `8000` only
 - `<cluster>-status` in `hydra` and `teslamate`, port `8000` only
 
