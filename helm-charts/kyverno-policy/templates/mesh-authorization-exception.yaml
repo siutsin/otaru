@@ -67,6 +67,7 @@ spec:
         [{
         'cert-manager/cert-manager-webhook': ['443'],
         'cert-manager/cert-manager-webhook-workload': ['10250'],
+        'cnpg-system/cloudnative-pg-workload': ['9443'],
         'cnpg-system/cnpg-webhook-service': ['443'],
         'default/amazon-eks-pod-identity-webhook': ['8443', '9999'],
         'default/amazon-eks-pod-identity-webhook-workload': ['8443'],
@@ -88,6 +89,49 @@ spec:
         ({{ include "kyverno-policy.ruleNamesCallers" . | nindent 8 | trim }}) ||
         (r.?to.orValue([]).size() > 0 && r.to.all(t,
         t.?operation.?ports.orValue([]).size() > 0 && t.operation.ports.all(p, p in ports)))))
+---
+# "kubectl cnpg status" reaches port 8000 through the API server. Cluster names
+# change with each restore, so match the pattern.
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: cloudnative-pg-status-port-policies
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-authorization-policy-callers
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: cluster-workload-policy
+      expression: >-
+        object.metadata.namespace in ['hydra', 'teslamate'] &&
+        object.metadata.name.matches('^' + object.metadata.namespace + '-[0-9]{8}-[0-9]{4}-workload$')
+    - name: status-port-only
+      expression: >-
+        object.?spec.?rules.orValue([]).all(r,
+        ({{ include "kyverno-policy.ruleNamesCallers" . | nindent 8 | trim }}) ||
+        (r.?to.orValue([]).size() > 0 && r.to.all(t, t.?operation.?ports.orValue([]) == ['8000'])))
+---
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: cloudnative-pg-permissive-ports
+  namespace: {{ .Values.namespace }}
+spec:
+  policyRefs:
+    - name: require-strict-peer-authentication
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: selects-a-workload
+      expression: object.?spec.?selector.?matchLabels.orValue({}).size() > 0
+    - name: one-permissive-port
+      expression: >-
+        object.?spec.?mtls.?mode.orValue('') == 'STRICT' &&
+        ((object.metadata.namespace in ['hydra', 'teslamate'] &&
+        object.metadata.name.matches('^' + object.metadata.namespace + '-[0-9]{8}-[0-9]{4}-status$') &&
+        object.spec.?portLevelMtls.orValue({}) == {'8000': {'mode': 'PERMISSIVE'}}) ||
+        (object.metadata.namespace == 'cnpg-system' && object.metadata.name == 'cloudnative-pg-webhook' &&
+        object.spec.?portLevelMtls.orValue({}) == {'9443': {'mode': 'PERMISSIVE'}}))
 ---
 # Keep in step with peerAuthentication.exceptions in
 # helm-charts/istio-base/values.yaml.
