@@ -34,14 +34,14 @@ argo-cd:
       limits:
         memory: 2Gi
         ephemeral-storage: 256Mi
-    # server, applicationset and redis: 30d Prometheus baseline sizing.
     serverResources: &serverResources
+      # Server peaked at 148.4Mi in 30d. Request 117Mi to 52Mi, limit 149Mi to 179Mi.
       requests:
         cpu: 100m
-        memory: 117Mi
+        memory: 52Mi
         ephemeral-storage: 128Mi
       limits:
-        memory: 149Mi
+        memory: 179Mi
         ephemeral-storage: 128Mi
     applicationsetControllerResources: &applicationsetControllerResources
       requests:
