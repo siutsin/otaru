@@ -29,6 +29,13 @@ spec:
               - /
               - /chromium
               - /chromium/*
+        - operation:
+            ports:
+              - {{ .Values.port | quote }}
+            methods:
+              - POST
+            paths:
+              - /content
       {{- if .Values.authentication.enabled }}
       when:
         - key: request.auth.claims[sub]
