@@ -124,6 +124,10 @@ clusters:
   hydra:
     clusterName: hydra-20260726-0001
     namespace: hydra
+    clientServiceAccounts:
+      - default
+      - hydra
+      - hydra-job
     affinity:
       podAntiAffinityType: required
       # ai-00 is unstable. Keep this single instance off it.
@@ -196,6 +200,9 @@ clusters:
 
   teslamate:
     clusterName: teslamate-20260412-0619
+    clientServiceAccounts:
+      - default
+      - teslamate-grafana
     storage:
       resizeInUseVolumes: true
       size: 15Gi
