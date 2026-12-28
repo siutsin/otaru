@@ -228,11 +228,11 @@ policy that breaks this: `restrict-pod-policy-callers` and
 the databases, are in
 `helm-charts/kyverno-policy/templates/mesh-callers-exception.yaml`.
 
-Two of these exceptions are temporary. The Home Assistant and zot pods still
-accept the gateway directly, although their normal traffic already passes the
-waypoint. Each exception matches the exact current policy, so any other change
-to that policy is refused. To remove one, first remove the gateway from the
-pod policy, then remove the exception.
+One of these exceptions is temporary. The Home Assistant pod still accepts the
+gateway directly, although its normal traffic already passes the waypoint. The
+exception matches the exact current policy, so any other change to that policy
+is refused. To remove it, first remove the gateway from the pod policy, then
+remove the exception.
 
 ## East-West Connectivity
 
