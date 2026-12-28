@@ -37,16 +37,15 @@ kyverno:
         registry: dhi.io
         repository: kyverno
         tag: 1.20.0@sha256:090c410dfbf840d8c0b94e09c7242e98a5f8240a73989c8adabf8194e2d095ac
-      # Must sit under container: chart 3.10.0 ignores
-      # admissionController.resources. 30d peak 247Mi, so the old 219Mi limit
-      # would OOM-kill a fail-closed webhook. Limit 300Mi = ceil(spike * 1.2).
       resources:
+        # Kyverno admission exited 137 near the 300Mi cap, which hides the peak.
+        # Keep resources under container. Raise request 184Mi to 300Mi and limit 300Mi to 512Mi.
         requests:
           cpu: 50m
-          memory: 184Mi
+          memory: 300Mi
           ephemeral-storage: 64Mi
         limits:
-          memory: 300Mi
+          memory: 512Mi
           ephemeral-storage: 64Mi
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
