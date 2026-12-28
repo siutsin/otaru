@@ -51,7 +51,6 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
               - cluster.local/ns/istio-waypoints/sa/waypoint
       to:
         - operation:
