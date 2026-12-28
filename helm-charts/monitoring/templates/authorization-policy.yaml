@@ -767,7 +767,6 @@ spec:
     - from:
         - source:
             principals:
-              - {{ $gatewayPrincipal }}
               - {{ $waypointPrincipal }}
       to:
         - operation:
