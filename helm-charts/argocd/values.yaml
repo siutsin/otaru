@@ -245,6 +245,12 @@ argo-cd:
       create: true
       name: argocd-redis
       automountServiceAccountToken: false
+    image:
+      repository: dhi.io/redis
+      tag: 8.6.4-alpine3.24@sha256:4ae8a69c4c1866f219758b39119d9794b57a98fcf8aae0be113ebb2399f7b0b2
+    # The chart puts these first. Without the command, tini runs `--save` and fails.
+    extraArgs:
+      - redis-server
     podLabels:
       istio.io/dataplane-mode: ambient
     service:

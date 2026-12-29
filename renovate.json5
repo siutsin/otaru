@@ -120,6 +120,11 @@
       groupName: 'zot',
     },
     {
+      // The Argo CD chart pins a Redis version. A human moves off it.
+      matchPackageNames: ['dhi.io/redis'],
+      automerge: false,
+    },
+    {
       matchPackageNames: ['hydra', 'dhi.io/hydra'],
       groupName: 'hydra',
     },

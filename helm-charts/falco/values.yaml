@@ -199,7 +199,7 @@ falco:
     #   pg_basebackup replica bootstrap; bridge entrypoint chmods its gnupg dir;
     #   host initramfs rebuild copies setuid mount, umount and ntfs-3g.
     # - Non sudo setuid: each entry drops to its own uid on start (off-work
-    #   busybox, host sshd and chrony, Xvfb, Grafana, SearXNG, redis,
+    #   busybox, host sshd and chrony, Xvfb, Grafana, SearXNG,
     #   nginx-unprivileged).
     # - Mount: Longhorn CSI volume attach; instance-manager host bind mounts.
     rules-exceptions.yaml: |-
@@ -376,11 +376,6 @@ falco:
             comps: [=, =, =]
             values:
               - [searxng, docker.io/searxng/searxng, searxng]
-          - name: argocd_redis_startup_setuid
-            fields: [container.name, container.image.repository, k8s.ns.name]
-            comps: [=, =, =]
-            values:
-              - [redis, ecr-public.aws.com/docker/library/redis, argocd]
           - name: monitoring_grafana_startup_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
