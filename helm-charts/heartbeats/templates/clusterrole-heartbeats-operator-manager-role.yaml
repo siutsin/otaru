@@ -5,14 +5,6 @@ metadata:
   name: heartbeats-operator-manager-role
 rules:
   - apiGroups:
-      - ""
-    resources:
-      - secrets
-    verbs:
-      - get
-      - list
-      - watch
-  - apiGroups:
       - monitoring.siutsin.com
     resources:
       - heartbeats

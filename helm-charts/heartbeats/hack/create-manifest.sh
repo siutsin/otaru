@@ -60,6 +60,9 @@ echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.
 
 yq -i '.metadata.labels."istio.io/dataplane-mode" = "ambient"' namespace-heartbeats-operator-system.yaml
 
+# secret-reader-rbac.yaml grants the named Secrets instead.
+yq -i 'del(.rules[] | select(.resources | contains(["secrets"])))' clusterrole-heartbeats-operator-manager-role.yaml
+
 popd >/dev/null
 
 DEPLOYMENT_FILE="${CRD_PATH}/deployment-heartbeats-operator-controller-manager.yaml"
