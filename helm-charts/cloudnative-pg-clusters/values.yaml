@@ -210,7 +210,6 @@ clusters:
   teslamate:
     clusterName: teslamate-20260412-0619
     clientServiceAccounts:
-      - default
       - teslamate-20260412-0619-test
       - teslamate
       - teslamate-backup
