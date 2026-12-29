@@ -40,6 +40,20 @@ spec:
             paths:
               - {{ $stagePrefix }}/onOffFromWork
               - {{ $stagePrefix }}/onScaleUp
+    {{- range $account, $path := .Values.cron.callers }}
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/{{ $.Values.namespace }}/sa/{{ $account }}
+      to:
+        - operation:
+            methods:
+              - GET
+            ports:
+              - "3000"
+            paths:
+              - {{ $stagePrefix }}/{{ $path }}
+    {{- end }}
     - from:
         - source:
             principals:
