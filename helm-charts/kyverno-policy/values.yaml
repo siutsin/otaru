@@ -126,7 +126,7 @@ resourceBoundsAuditPolicy:
   enabled: true
 
 serviceAccountPolicy:
-  namedAction: Audit
+  namedAction: Deny
   exclusiveAction: Deny
   # These charts and operators choose one account for several workloads.
   shared:
