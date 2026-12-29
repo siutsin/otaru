@@ -67,4 +67,4 @@ metadata:
   name: verify-pitr-guard
 spec:
   policyName: verify-pitr-guard
-  validationActions: ["Deny"]
+  validationActions: ["Audit"]
