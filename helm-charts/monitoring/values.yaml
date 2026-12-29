@@ -1063,6 +1063,10 @@ loki:
         type: RuntimeDefault
   singleBinary:
     replicas: 1
+    persistence:
+      # The chart default deletes all logs with the StatefulSet or at zero replicas.
+      whenDeleted: Retain
+      whenScaled: Retain
     resources:
       # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi without an
       # OOMKill (GC thrash, /ready timeouts, push 500s). Keep real headroom.
