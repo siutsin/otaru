@@ -29,6 +29,7 @@ spec:
             paths:
               - {{ $stagePrefix }}/
               - {{ $stagePrefix }}/ping
+    {{- if eq .Values.app.env.stage "prod" }}
     - from:
         - source:
             principals:
@@ -40,6 +41,7 @@ spec:
             paths:
               - {{ $stagePrefix }}/onOffFromWork
               - {{ $stagePrefix }}/onScaleUp
+    {{- end }}
     {{- range $account, $path := .Values.cron.callers }}
     - from:
         - source:
