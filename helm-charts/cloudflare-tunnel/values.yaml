@@ -6,8 +6,8 @@ vpa:
   enabled: true
 
 image:
-  repository: cloudflare/cloudflared
-  tag: "2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4"
+  repository: dhi.io/cloudflared
+  tag: "2026.12.2@sha256:52ecfe78f1808e530363ccb048fe9da67f21338340fb76e2e19fea81d67e801f"
 
 replicaCount: 2
 
