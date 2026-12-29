@@ -46,7 +46,7 @@ help: ## Show this help message
 	@echo "$(GREEN)Validation & Quality:$(NC)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		grep -E -e "^(validate-helm-charts|check-yaml|check-markdown|lint-terraform|lint-terragrunt|lint-zizmor|lint-editorconfig|validate-argocd-manifest|format-python|test):" \
-		-e "^(check-image-digests|validate-grafana-dashboards|test-pods-sweep|test-sizing|test-monitoring):" | \
+		-e "^(check-image-digests|validate-grafana-dashboards|test-pods-sweep|test-sizing|test-monitoring|test-mesh-namespace):" | \
 		sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-25s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(CYAN)Utilities:$(NC)"
@@ -296,6 +296,10 @@ test-monitoring: ## Regression tests for the monitoring checks script (stubbed P
 	@bash .claude/skills/self-healing/tests/monitoring-checks.test.sh
 	@echo "$(GREEN)monitoring-checks regression tests passed!$(NC)"
 
+.PHONY: test-mesh-namespace
+test-mesh-namespace: ## Test ambient namespace admission with Kyverno
+	@bash $(HACK_DIR)/test-mesh-namespace.sh
+
 .PHONY: test-redaction
 test-redaction: ## Regression tests for the Fluent Bit log redaction script
 	@echo "$(GREEN)Running log redaction regression tests...$(NC)"
@@ -306,7 +310,7 @@ test-redaction: ## Regression tests for the Fluent Bit log redaction script
 test: validate-argocd-manifest check-yaml lint-editorconfig lint-terraform \
 	lint-terragrunt check-markdown lint-zizmor validate-helm-charts \
 	check-image-digests validate-grafana-dashboards test-pods-sweep test-sizing test-monitoring \
-	test-redaction ## Run all validation and quality checks
+	test-redaction test-mesh-namespace ## Run all validation and quality checks
 	@echo "$(GREEN)All validation and quality checks passed!$(NC)"
 
 # Utility targets

@@ -284,7 +284,9 @@ Ready on a wrong probe path). Use a peer chart (for example `httpbin`,
   `namespace`; optional `path` / `helm` overrides). Path defaults to
   `helm-charts/<name>` when omitted
 - [ ] `helm-charts/namespaces/values.yaml` — namespace list entry. Ambient labels
-  default on; set `ambient: false` only when mesh must stay off
+  default on. Sync the labelled Namespace before the app. Bare Argo CD
+  `CreateNamespace` requests fail unless the name has a PolicyException in
+  `mesh-namespace-exception.yaml`. Only those names can use `ambient: false`.
 
 ### Kyverno (`helm-charts/kyverno-policy/values.yaml`)
 

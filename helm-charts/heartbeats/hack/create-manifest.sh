@@ -58,6 +58,8 @@ done
 find . -name '*.yaml' ! -name authorization-policy.yaml ! -name poddisruptionbudget.yaml -delete
 echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.", "-")) + ".yaml" | downcase'
 
+yq -i '.metadata.labels."istio.io/dataplane-mode" = "ambient"' namespace-heartbeats-operator-system.yaml
+
 popd >/dev/null
 
 DEPLOYMENT_FILE="${CRD_PATH}/deployment-heartbeats-operator-controller-manager.yaml"

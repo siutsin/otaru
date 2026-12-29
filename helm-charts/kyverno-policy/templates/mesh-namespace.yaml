@@ -1,0 +1,37 @@
+{{- if .Values.meshAuthorizationPolicy.enabled }}
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-ambient-namespace
+spec:
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  # The webhook skips Kyverno's own namespace. The API server must protect its label too.
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - ''
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - namespaces
+  matchConditions:
+    - name: not-finalising-deletion
+      expression: "!has(object.metadata.deletionTimestamp)"
+  validations:
+    - expression: object.metadata.?labels.orValue({})[?'istio.io/dataplane-mode'].orValue('') == 'ambient'
+      message: >-
+        Namespaces must keep istio.io/dataplane-mode=ambient.
+        Remove ambient: false from helm-charts/namespaces/values.yaml unless the namespace has a PolicyException.
+{{- end }}

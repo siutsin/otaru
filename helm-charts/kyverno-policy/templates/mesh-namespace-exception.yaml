@@ -1,0 +1,20 @@
+{{- if .Values.meshAuthorizationPolicy.enabled }}
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: non-ambient-namespaces
+  namespace: {{ .Values.namespace }}
+  annotations:
+    # Install the exception before Kyverno generates the API server policy.
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyRefs:
+    - name: require-ambient-namespace
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: outside-ambient
+      expression: >-
+        object.metadata.name in [
+        'envoy-gateway-system', 'istio-system', 'istio-waypoints', 'keda',
+        'kube-node-lease', 'kube-public', 'kube-system', 'longhorn-system', 'tailscale']
+{{- end }}
