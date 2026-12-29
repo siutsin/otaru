@@ -247,7 +247,7 @@ argo-cd:
       automountServiceAccountToken: false
     image:
       repository: dhi.io/redis
-      tag: 8.6.4-alpine3.24@sha256:4ae8a69c4c1866f219758b39119d9794b57a98fcf8aae0be113ebb2399f7b0b2
+      tag: 8.12.2-alpine3.24@sha256:43a5608a9db04b307f09206a39acbec0fb9d236ad954b16af7fe2871395bca26
     # The chart puts these first. Without the command, tini runs `--save` and fails.
     extraArgs:
       - redis-server
