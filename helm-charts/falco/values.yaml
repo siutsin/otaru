@@ -191,7 +191,8 @@ falco:
     #   aws-cli and curl at runtime for S3 checks.
     # - Privileged: tailscale sysctler init (ip_forward) and gateway (host
     #   routing); Longhorn components, scoped to namespace and image prefix.
-    # - Stdio redirect: Longhorn instance-manager debug daemon; Browserless CDP sessions.
+    # - Stdio redirect: Longhorn instance-manager debug daemon; Browserless CDP sessions;
+    #   Teslamate database wait probe.
     # - Sensitive file: dracut greps one root line of /etc/shadow on the host.
     # - Setuid/setgid bit: k3s-server chmods projected SA tokens on rotation;
     #   dpkg on the dbus helper; containerd restoring packaged bits on unpack;
@@ -243,6 +244,11 @@ falco:
             comps: [=, =, =]
             values:
               - [browserless, ghcr.io/browserless/chromium, browserless]
+          - name: teslamate_stdio
+            fields: [container.name, container.image.repository, k8s.ns.name]
+            comps: [=, =, =]
+            values:
+              - [teslamate, ghcr.io/teslamate-org/teslamate, teslamate]
         override:
           exceptions: append
       - rule: Launch Privileged Container
