@@ -16,7 +16,9 @@ for entry in "${charts[@]}"; do
   dir="helm-charts/${entry%%:*}" dep="${entry#*:}"
   version=$(dep="$dep" yq --yaml-fix-merge-anchor-to-spec=true '.dependencies[] | select(.name == strenv(dep)) | .version' "$dir/Chart.lock")
   app=$(helm show chart "$dir/charts/$dep-$version.tgz" | yq --yaml-fix-merge-anchor-to-spec=true '.appVersion')
-  tags=$(dep="$dep" yq --yaml-fix-merge-anchor-to-spec=true '.[strenv(dep)] | .. | select(tag == "!!map" and ((.registry // "") + (.repository // "") | test("^dhi\.io"))) | .tag' "$dir/values.yaml")
+  tags=$(dep="$dep" yq --yaml-fix-merge-anchor-to-spec=true '.[strenv(dep)] | ..
+    | select(tag == "!!map" and ((.registry // "") + (.repository // "") | test("^dhi\.io")))
+    | .tag' "$dir/values.yaml")
   if [[ -z "$tags" ]]; then
     echo "$dir: no pinned dhi.io image found"
     failed=1
