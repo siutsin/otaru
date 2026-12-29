@@ -8,6 +8,9 @@ vertical-pod-autoscaler:
       drop: [ALL]
   admissionController:
     replicas: 1
+    image:
+      repository: dhi.io/vpa-admission-controller
+      tag: 1.8.1@sha256:a394a0f8e75ac5fb8b2ed175917ebef8b8a8571e9914678a21836dac303cf6ec
     resources:
       # 30d Prometheus baseline sizing (2026-10-14).
       requests:
@@ -35,6 +38,9 @@ vertical-pod-autoscaler:
       renewBefore: 360h
   recommender:
     replicas: 1
+    image:
+      repository: dhi.io/vpa-recommender
+      tag: 1.8.1@sha256:c3eb6083c008549f3c7b8241886850dbcd69e673381fbe86107553d6bb3da597
     # The compiled-in floors (250Mi, 25m) override each VPA's minAllowed and
     # clamped idle workloads using 4-29Mi to ~250Mi. Near zero lets each VPA's
     # own minAllowed rule.
@@ -52,6 +58,9 @@ vertical-pod-autoscaler:
         ephemeral-storage: 64Mi
   updater:
     replicas: 1
+    image:
+      repository: dhi.io/vpa-updater
+      tag: 1.8.1@sha256:b5c0a00ca4e806bca9f65a41150b358abf42f1f7e18bd0d6ed8eeace596dd733
     resources:
       # 30d Prometheus baseline sizing (2026-10-14).
       requests:

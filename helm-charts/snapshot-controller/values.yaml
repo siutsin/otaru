@@ -3,9 +3,8 @@ controller:
   # flip this on before creating the first snapshot.
   enabled: false
   image:
-    # Upstream v8.6.0 deploys this v8.5.0 controller image.
-    repository: registry.k8s.io/sig-storage/snapshot-controller
-    tag: v8.7.1@sha256:d3c3893704c86f0fe428a6429c705b7103a653bea151db0fc5ab0fdb25bb2290
+    repository: dhi.io/snapshot-controller
+    tag: 8.7.1@sha256:2a27bd4d1144fecd7e5a3221225c9d4eb85370bee63c887f697dfe80067db1a0
   resources:
     # 30d p50 18.5MiB, max 61.8MiB; request at the 32Mi floor (2026-09-27).
     requests:
