@@ -105,11 +105,6 @@
       automerge: false,
     },
     {
-      matchPackageNames: ['metallb', 'dhi.io/metallb-controller'],
-      groupName: 'metallb',
-      automerge: false,
-    },
-    {
       matchPackageNames: ['trivy-operator', 'dhi.io/trivy-operator'],
       groupName: 'trivy-operator',
       automerge: false,
