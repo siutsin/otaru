@@ -6,9 +6,8 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
     app.kubernetes.io/component: loki
-    loki_rule: "1"
 data:
-  # Falco ruler group, loaded by the loki-sc-rules sidecar via the loki_rule label.
+  # Falco ruler group, mounted into Loki by loki.singleBinary.extraVolumes.
   # fluent-bit records are JSON, so the query extracts the log field first.
   # Only Warning and above page: Notice and Informational fire on routine
   # host events.
