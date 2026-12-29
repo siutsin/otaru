@@ -28,8 +28,7 @@ spec:
       - {group: "", kind: ConfigMap, name: istio-ip-autoallocate}
       - {group: "", kind: ConfigMap, name: istio-leader}
       - {group: "", kind: ConfigMap, name: istio-namespace-controller-election}
-      # The Redis initialisation Job creates this Secret outside Git.
-      - {group: "", kind: Secret, name: argocd-redis}
+      - {group: "", kind: Secret, name: argocd-redis} # The initialisation Job creates this Secret outside Git.
       - {group: "", kind: ConfigMap, name: reloader-meta-info}
       - {group: "", kind: Secret, name: cert-manager-webhook-ca}
       - {group: "", kind: Secret, name: envoy-gateway}
