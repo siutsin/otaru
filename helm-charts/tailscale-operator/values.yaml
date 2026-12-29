@@ -59,8 +59,8 @@ tailscale-operator:
     mode: "false"
   operatorConfig:
     image:
-      repository: tailscale/k8s-operator
-      tag: v1.106.6@sha256:b19cdc26d7e66fad97a70f1c79e332702bb116a835e473705a86a3f58b995580
+      repository: dhi.io/tailscale-operator
+      tag: 1.106.6@sha256:2df0c1433d497ef5fc299c56e46662a5fb54e37a3abde27b07bb1a51d8cc9ec7
       pullPolicy: IfNotPresent
     resources:
       # Request from 30d p50 41.7Mi. 30d spike ~76.7Mi reached 91% of the old

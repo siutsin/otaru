@@ -8,6 +8,7 @@ charts=(
   cert-manager:cert-manager
   external-secrets:external-secrets
   reloader:reloader
+  tailscale-operator:tailscale-operator
   trivy-operator:trivy-operator
   vpa:vertical-pod-autoscaler
 )
