@@ -116,6 +116,10 @@
       automerge: false,
     },
     {
+      matchPackageNames: ['zot', 'dhi.io/zot'],
+      groupName: 'zot',
+    },
+    {
       matchPackageNames: ['hydra', 'dhi.io/hydra'],
       groupName: 'hydra',
     },

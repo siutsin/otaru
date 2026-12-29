@@ -13,6 +13,7 @@ charts=(
   tailscale-operator:tailscale-operator
   trivy-operator:trivy-operator
   vpa:vertical-pod-autoscaler
+  zot:zot
 )
 
 failed=0
