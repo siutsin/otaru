@@ -22,6 +22,8 @@ spec:
         - source:
             principals:
               - cluster.local/ns/{{ $gatewayNamespace }}/sa/{{ $gatewayName }}
+              # Scan Jobs pull dhi.io images through zot.
+              - cluster.local/ns/trivy-operator/sa/trivy-operator
       to:
         - operation:
             methods:

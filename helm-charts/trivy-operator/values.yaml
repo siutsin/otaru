@@ -44,6 +44,12 @@ trivy-operator:
     # Map namespace to the secret from templates/external-secret.yaml.
     privateRegistryScanSecretsNames: { "trivy-operator": "docker-hub" }
   trivy:
+    # dhi.io refuses anonymous pulls. zot holds the login, so scans pull through it.
+    registry:
+      mirror:
+        dhi.io: zot.zot.svc.cluster.local:5000/dhi.io
+    nonSslRegistries:
+      zot: zot.zot.svc.cluster.local:5000
     # No outbound Maven calls from scans.
     offlineScan: true
     image:
