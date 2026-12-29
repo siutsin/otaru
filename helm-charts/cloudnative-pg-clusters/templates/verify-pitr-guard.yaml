@@ -57,7 +57,6 @@ spec:
         has(dyn(object).spec.bootstrap) && has(dyn(object).spec.bootstrap.recovery) &&
         !has(dyn(object).spec.bootstrap.initdb) && !has(dyn(object).spec.bootstrap.pg_basebackup) &&
         dyn(object).spec.?plugins.orValue([]).size() == 0 && !has(dyn(object).spec.backup) &&
-        dyn(object).spec.?postgresql.?parameters[?'archive_mode'].orValue('') == 'off' &&
         dyn(object).spec.?externalClusters.orValue([]).all(c, !has(c.barmanObjectStore) &&
         c.?plugin.?isWALArchiver.orValue(false) == false))
 ---
