@@ -801,7 +801,7 @@ yace:
         - ALL
     readOnlyRootFilesystem: true
     runAsNonRoot: true
-    # The image's named user `nobody` fails the runAsNonRoot check (CreateContainerConfigError).
+    # A named image user fails the runAsNonRoot check (CreateContainerConfigError).
     runAsUser: 65534
   resources:
     # OOMKill exit 137 at 49Mi limit. Request 34Mi to 41Mi, limit 49Mi to 64Mi.
@@ -1437,7 +1437,7 @@ fluent-bit:
 alloy:
   global:
     podSecurityContext:
-      # The image sets no USER; match the reloader sidecar UID.
+      # A named image user fails runAsNonRoot; match the reloader sidecar UID.
       runAsNonRoot: true
       runAsUser: 65534
       seccompProfile:
