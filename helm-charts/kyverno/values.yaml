@@ -22,6 +22,28 @@ _metricsScrape: &metricsScrape
     prometheus.io/port: "8000"
 
 kyverno:
+  crds:
+    migration:
+      image:
+        registry: dhi.io
+        repository: kyverno-cli
+        tag: 1.20.0@sha256:699ad014d9327ccd4aaa24978fb0cf0ffaae69044f1d54124c330e3d3b2fab55
+  upgrade:
+    legacyPolicyCheck:
+      image:
+        registry: dhi.io
+        repository: kyverno-cli
+        tag: 1.20.0@sha256:699ad014d9327ccd4aaa24978fb0cf0ffaae69044f1d54124c330e3d3b2fab55
+  webhooksCleanup:
+    image:
+      registry: dhi.io
+      repository: kyverno-readiness-checker
+      tag: 1.20.0@sha256:240fba7153b752a8ba4580daa7ba06dd681a22735727495aef2fa39d981d684e
+  test:
+    image:
+      registry: dhi.io
+      repository: kyverno-readiness-checker
+      tag: 1.20.0@sha256:240fba7153b752a8ba4580daa7ba06dd681a22735727495aef2fa39d981d684e
   # PolicyExceptions are honoured only in this namespace, so a workload
   # namespace cannot grant itself one.
   features:
@@ -32,6 +54,11 @@ kyverno:
     # The webhook fails closed: with one replica no pod could be created
     # cluster-wide while it rescheduled (ai-00 outage). Two survive a node loss.
     replicas: 2
+    initContainer:
+      image:
+        registry: dhi.io
+        repository: kyverno-init
+        tag: 1.20.0@sha256:bbf946f518cbf6416137375ab49d30da8f19023a25935f1498e4b4b8ae0256a9
     container:
       image:
         registry: dhi.io
@@ -50,6 +77,10 @@ kyverno:
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   backgroundController:
+    image:
+      registry: dhi.io
+      repository: kyverno-background-controller
+      tag: 1.20.0@sha256:aada18dccabddeddef4252d41d42f87150c380b9c56241a086b1e0831f1756c9
     resources:
       # Background peaked at 125.1Mi in 30d. Request 128Mi to 66Mi, limit 128Mi to 151Mi.
       requests:
@@ -62,10 +93,18 @@ kyverno:
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   cleanupController:
+    image:
+      registry: dhi.io
+      repository: kyverno-cleanup-controller
+      tag: 1.20.0@sha256:2e22e21bb46b345bf2e50f6ede0f22414bbdd8ee46ca589f5d687d540cd43325
     resources: *resources
     podDisruptionBudget: *pdb
     metricsService: *metricsScrape
   reportsController:
+    image:
+      registry: dhi.io
+      repository: kyverno-reports-controller
+      tag: 1.20.0@sha256:33b3bfc91e21c0e7f3050acc7f3ee0f08c602fd36bb9b47451795a45fa703860
     rbac:
       clusterRole:
         # The require-seccomp-profile policy matches pods/ephemeralcontainers
