@@ -114,7 +114,6 @@
     {
       matchPackageNames: ['external-secrets', 'dhi.io/external-secrets'],
       groupName: 'external-secrets',
-      automerge: false,
     },
     {
       // Image updates keep the 1 day wait. Routine updates wait 3 days.
