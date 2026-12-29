@@ -738,6 +738,49 @@ prometheus:
                 title: Orphaned CNPG backup prefixes
                 summary: "{{ $labels.cronjob }} in {{ $labels.namespace }}"
                 description: "The monthly report found bucket prefixes that no live cluster references and that have had no writes for 30 days, or it could not finish. Read the report in Loki; it deletes nothing. The alert clears when a later run succeeds."
+            # Scheduled backups run every 3h; 7h allows one missed run before alerting.
+            # 45m outlasts the ~31m Barman recovery-window refresh.
+            - alert: CnpgBackupStale
+              expr: |
+                (
+                  time() - max by (namespace, cnpg_io_cluster) (
+                    barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
+                  ) > 7 * 3600
+                )
+                or (
+                  max by (namespace, cnpg_io_cluster) (cnpg_collector_up)
+                  unless max by (namespace, cnpg_io_cluster) (
+                    barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
+                  )
+                )
+                or absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp)
+              for: 45m
+              labels:
+                severity: warning
+              annotations:
+                title: PostgreSQL base backup is overdue
+                summary: '{{ if $labels.cnpg_io_cluster }}{{ $labels.cnpg_io_cluster }} in {{ $labels.namespace }}{{ else }}Barman backup metric missing{{ end }}'
+                description: >-
+                  No successful base backup in over 7 hours, or the Barman backup metric is missing.
+                  Check Backup objects, plugin-barman-cloud sidecar logs, and ObjectStore status.
+            - alert: CnpgWalArchivingFailing
+              expr: |
+                max by (namespace, cnpg_io_cluster) (
+                  cnpg_pg_stat_archiver_last_failed_time{job="kubernetes-pods", role="primary"}
+                )
+                >
+                max by (namespace, cnpg_io_cluster) (
+                  cnpg_pg_stat_archiver_last_archived_time{job="kubernetes-pods", role="primary"}
+                )
+              for: 15m
+              labels:
+                severity: warning
+              annotations:
+                title: PostgreSQL WAL archiving is failing
+                summary: "{{ $labels.cnpg_io_cluster }} in {{ $labels.namespace }}"
+                description: >-
+                  The latest WAL archive attempt failed and no newer WAL segment has been archived for over 15 minutes.
+                  Check plugin-barman-cloud sidecar logs and object store connectivity.
         - name: jung2bot
           rules:
             - alert: Jung2botTelegramAccountUnhealthy
