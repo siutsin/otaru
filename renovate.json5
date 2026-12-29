@@ -81,7 +81,6 @@
       // Self-built images get a review before merge, not automerge.
       matchPackageNames: [
         'ghcr.io/siutsin/images/generic-device-plugin',
-        'ghcr.io/siutsin/images/go-jsonnet',
         'ghcr.io/siutsin/proton-bridge',
         'ghcr.io/siutsin/proton-mail-mcp',
       ],

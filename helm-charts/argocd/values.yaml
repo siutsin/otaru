@@ -387,7 +387,7 @@ argo-cd:
           runAsUser: 999
           seccompProfile:
             type: RuntimeDefault
-        image: ghcr.io/siutsin/images/go-jsonnet:v0.22.0@sha256:423fe09b99ae1d4715e4f3dd72b56e6affbd8b2a1a8ac7bbd92ba90fc1b0cb7a
+        image: dhi.io/go-jsonnet:0.22.0@sha256:c18ebff6169c41321ff411796e386ad675d2030eef437b813a15f4b5d51c0118
         resources:
           requests:
             cpu: 100m
