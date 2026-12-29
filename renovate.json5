@@ -94,25 +94,22 @@
       groupName: 'istio',
     },
     {
-      // These charts pin the image tag in values, so a human checks that both match.
+      // These charts pin the image tag in values; check-image-versions.sh
+      // fails a PR that moves only one.
       matchPackageNames: ['vertical-pod-autoscaler', 'dhi.io/vpa-**'],
       groupName: 'vpa',
-      automerge: false,
     },
     {
       matchPackageNames: ['reloader', 'dhi.io/stakater-reloader'],
       groupName: 'reloader',
-      automerge: false,
     },
     {
       matchPackageNames: ['trivy-operator', 'dhi.io/trivy-operator'],
       groupName: 'trivy-operator',
-      automerge: false,
     },
     {
       matchPackageNames: ['cert-manager', 'dhi.io/cert-manager-**'],
       groupName: 'cert-manager',
-      automerge: false,
     },
     {
       // Image updates keep the 1 day wait. Routine updates wait 3 days.
