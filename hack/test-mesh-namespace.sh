@@ -15,7 +15,7 @@ yq -e '
 ' "$tmp/policy.yaml"
 
 apply() {
-  "${KYVERNO:-kyverno}" apply "$tmp/policy.yaml" -e "$tmp/exception.yaml" -r "$1"
+  kyverno apply "$tmp/policy.yaml" -e "$tmp/exception.yaml" -r "$1"
 }
 
 helm template namespaces helm-charts/namespaces > "$tmp/chart.yaml"
