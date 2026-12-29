@@ -42,6 +42,9 @@ metallb:
       cpMetrics:
         resources: *speakerResources
   controller:
+    image:
+      repository: dhi.io/metallb-controller
+      tag: 0.16.2@sha256:14086b9434cca92ef5cebd2fb98fdf9f05316f38545f063df18f7b3966631bff
     securityContext:
       seccompProfile:
         type: RuntimeDefault
