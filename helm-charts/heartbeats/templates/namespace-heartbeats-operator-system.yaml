@@ -6,4 +6,5 @@ metadata:
     app.kubernetes.io/name: heartbeats-operator
     app.kubernetes.io/version: v0.218.19
     control-plane: controller-manager
+    istio.io/dataplane-mode: ambient
   name: heartbeats-operator-system
