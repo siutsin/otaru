@@ -23,7 +23,6 @@
 {{- end }}
 {{- $host := printf "%s-rw.%s" $clusterConfig.clusterName $clusterConfig.namespace }}
 {{- $port := $clusterConfig.port | default 5432 }}
-{{- if $clusterConfig.test.dedicatedAccount }}
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -31,7 +30,6 @@ metadata:
   name: {{ $clusterConfig.clusterName }}-test
   namespace: {{ $clusterConfig.namespace }}
 automountServiceAccountToken: false
-{{- end }}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -54,9 +52,7 @@ spec:
         app: {{ $clusterConfig.clusterName }}-test
         cluster: {{ $clusterConfig.clusterName }}
     spec:
-      {{- if $clusterConfig.test.dedicatedAccount }}
       serviceAccountName: {{ $clusterConfig.clusterName }}-test
-      {{- end }}
       automountServiceAccountToken: false
       restartPolicy: Never
       # UID 70 is the postgres user in the alpine image. fsGroup lets it read
