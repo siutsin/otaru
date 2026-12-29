@@ -120,8 +120,9 @@
       groupName: 'zot',
     },
     {
-      // The Argo CD chart pins a Redis version. A human moves off it.
+      // The Argo CD chart pins Redis 8.6. Move this with the chart.
       matchPackageNames: ['dhi.io/redis'],
+      allowedVersions: '/^8\\.6\\./',
       automerge: false,
     },
     {
