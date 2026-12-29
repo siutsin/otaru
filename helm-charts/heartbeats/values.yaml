@@ -1,4 +1,12 @@
-
 global:
   { }
 
+# Secrets the operator may read, by namespace. Add each new Heartbeat's Secret.
+heartbeatSecrets:
+  argocd: [argocd-heartbeat]
+  blocky: [blocky-heartbeat]
+  gateway: [gateway-heartbeat]
+  home-assistant: [home-assistant-heartbeat]
+  jellyfin: [jellyfin-heartbeat]
+  monitoring: [grafana-heartbeat, loki-heartbeat, prometheus-heartbeat]
+  teslamate: [teslamate-heartbeat]

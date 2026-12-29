@@ -55,7 +55,7 @@ for crd in customresourcedefinition-*.yaml; do
 done
 
 # Only these templates are ours. The release replaces all others.
-find . -name '*.yaml' ! -name authorization-policy.yaml ! -name poddisruptionbudget.yaml -delete
+find . -name '*.yaml' ! -name authorization-policy.yaml ! -name poddisruptionbudget.yaml ! -name secret-reader-rbac.yaml -delete
 echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.", "-")) + ".yaml" | downcase'
 
 yq -i '.metadata.labels."istio.io/dataplane-mode" = "ambient"' namespace-heartbeats-operator-system.yaml
