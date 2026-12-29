@@ -14,6 +14,9 @@ pushd "${CRD_PATH}" >/dev/null
 yaml_content=$(curl -sL "${MANIFEST_URL}" | yq e 'select(.)')
 echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.", "-")) + ".yaml" | downcase'
 
+# The operator only grants reads on backup credentials, so it never writes a Secret.
+yq -i '(.rules[] | select(.resources[0] == "secrets").verbs) |= . - ["create", "delete"]' clusterrole-plugin-barman-cloud.yaml
+
 popd >/dev/null
 
 echo "Created plugin-barman-cloud manifest"
