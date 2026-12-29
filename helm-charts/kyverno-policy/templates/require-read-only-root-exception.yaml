@@ -149,9 +149,9 @@ spec:
       expression: >-
         ['longhorn-ui'].exists(p, object.metadata.name.startsWith(p))
 ---
-# Longhorn post-upgrade hook Job: no securityContext, not mutated, and
-# deleted on success so never in PolicyReports. Remove when the pinned chart
-# renders it with readOnlyRootFilesystem.
+# Longhorn post-upgrade and uninstall hook Jobs: no securityContext, not
+# mutated, and deleted on success so never in PolicyReports. Remove when the
+# pinned chart renders both with readOnlyRootFilesystem.
 apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
@@ -163,10 +163,16 @@ spec:
       kind: ValidatingPolicy
   matchConditions:
     - name: longhorn-namespace
-      expression: object.metadata.namespace == 'longhorn-system'
-    - name: longhorn-names
+      expression: object['metadata'].namespace == 'longhorn-system'
+    - name: longhorn-service-account
+      expression: object.spec.?serviceAccountName.orValue('') == 'longhorn-service-account'
+    - name: longhorn-hook-jobs
       expression: >-
-        ['longhorn-post-upgrade'].exists(p, object.metadata.name.startsWith(p))
+        (object.kind == 'Job' && object['metadata'].name in ['longhorn-post-upgrade', 'longhorn-uninstall']) ||
+        (object.kind == 'Pod' &&
+          ['longhorn-post-upgrade-', 'longhorn-uninstall-'].exists(p, object['metadata'].name.startsWith(p)) &&
+          object['metadata'].?ownerReferences.orValue([]).exists(o,
+            o.kind == 'Job' && o.name in ['longhorn-post-upgrade', 'longhorn-uninstall']))
 ---
 # Also covers jellyfin-backup-guard. Remove when emptyDir mounts cover the
 # writable paths and a cluster trial shows the pods run read-only.
