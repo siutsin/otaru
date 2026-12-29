@@ -30,8 +30,9 @@ spec:
       expression: >-
         !(has(object.metadata.deletionTimestamp) && oldObject != null && object.spec == oldObject.spec)
   variables:
-    # Tailnet traffic reaches these routes from pod addresses.
-    # Restrict the pod range to named routes, even alongside JWT rules.
+    # Probes need the pod range on exact health paths. Tailnet clients
+    # share that range on routes with an app login. Jellyfin also serves
+    # media by ID without a login, so every pod must be trusted there.
     - name: allowedClientCIDRs
       expression: >-
         ((object.metadata.namespace == 'argocd' && object.metadata.name in ['argocd-internal', 'argocd-internal-healthz']) ||
