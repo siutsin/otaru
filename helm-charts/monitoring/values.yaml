@@ -877,6 +877,12 @@ yace:
 
 k8s-ephemeral-storage-metrics:
   deploy_type: Deployment
+  # nodes/proxy allows commands in any pod, so read the kubelet directly with
+  # the ClusterRole in templates/k8s-ephemeral-storage-metrics-rbac.yaml.
+  kubelet:
+    scrape: true
+  rbac:
+    create: false
   # The policy needs an explicit UID. 65532 is the image's non-root user.
   podSecurityContext:
     runAsNonRoot: true
