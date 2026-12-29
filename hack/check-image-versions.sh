@@ -9,6 +9,7 @@ charts=(
   external-secrets:external-secrets
   hydra:hydra
   kyverno:kyverno
+  metallb:metallb
   reloader:reloader
   tailscale-operator:tailscale-operator
   trivy-operator:trivy-operator

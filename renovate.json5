@@ -111,6 +111,10 @@
       groupName: 'cert-manager',
     },
     {
+      matchPackageNames: ['metallb', 'dhi.io/metallb-controller'],
+      groupName: 'metallb',
+    },
+    {
       // Loki holds data. Upgrade it by hand, after a backup.
       matchPackageNames: ['dhi.io/loki'],
       automerge: false,
