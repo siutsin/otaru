@@ -1035,7 +1035,9 @@ loki:
   lokiCanary:
     image:
       # Chart default (3.6.12) scans 20 high; drop once the chart appVersion passes 3.6.19.
-      tag: 3.6.19@sha256:43f68b496f2cdf49177dfa1136cc962afbf43f45ed34393ec345dab3701b0e88
+      registry: dhi.io
+      repository: loki-canary
+      tag: 3.6.19@sha256:0237e857b51ae04c9baf5e898eb03acbeb73684302f8babe3a56f0a2522a286d
     resources:
       requests:
         cpu: 50m
@@ -1047,9 +1049,9 @@ loki:
         ephemeral-storage: 64Mi
   gateway:
     image:
-      # 2026-11-27: nginxinc has no fixed 1.31.9 tag.
-      repository: nginx/nginx-unprivileged
-      tag: 1.31.11-alpine@sha256:91ef99031c8597c197829080207d8c44cf057ec0f9bbd3b1bfe5824281b4900c
+      registry: dhi.io
+      repository: nginx
+      tag: 1.31.11-alpine3.24@sha256:884a6c1c10b79852c3f400855a1271bb33e43061e4007b3bf93f0ede58ebf107
     resources:
       requests:
         cpu: 50m
@@ -1101,11 +1103,15 @@ loki:
         type: RuntimeDefault
     image:
       # Chart default 1.6.39-alpine scans 2 critical; drop once it passes 1.6.45-alpine.
-      tag: 1.6.45-alpine@sha256:6d687bc26426d092694743054fc674fc54d3c161fefa1ad20b54192f8580a8c1
+      registry: dhi.io
+      repository: memcached
+      tag: 1.6.45-alpine3.24@sha256:33da3f59e268958e8755638e1003107070003c0c01f43084e20d381d118bcc73
   memcachedExporter:
     image:
       # Chart default v0.15.4 scans 1 critical; drop once it passes v0.18.0.
-      tag: v0.18.0@sha256:1458b31d4cae1a6618e85c8d31ecc49c4ebdcee3c8530be8d80d93e8792c4a58
+      registry: dhi.io
+      repository: memcached-exporter
+      tag: 0.18.0@sha256:a3f6d0c503dc3386e38e2f4d23fdec18d925fdb28c5c9b45967b7783e4f1b5d0
     resources:
       requests:
         cpu: 50m
@@ -1141,9 +1147,9 @@ loki:
       seccompProfile:
         type: RuntimeDefault
     image:
-      repository: grafana/loki
-      tag: 3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
-      digest: sha256:2483b71b28b15dee230f85512cae2b20c4b5f6e98a6eabe686cbccfa5ea3ba4a
+      registry: dhi.io
+      repository: loki
+      tag: 3.6.12@sha256:44151641d869b24c603d7d85ac04491cf1554b5e6a22029666751248cd80ccbe
     commonConfig:
       replication_factor: 1
     # Auth stays off: Grafana, fluent-bit and the ruler send no tenant
