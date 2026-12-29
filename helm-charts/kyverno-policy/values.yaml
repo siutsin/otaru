@@ -127,7 +127,7 @@ resourceBoundsAuditPolicy:
 
 serviceAccountPolicy:
   namedAction: Audit
-  exclusiveAction: Audit
+  exclusiveAction: Deny
   # These charts and operators choose one account for several workloads.
   shared:
     longhorn-manager-account:
