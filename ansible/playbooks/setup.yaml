@@ -19,9 +19,10 @@
 - import_playbook: host/004-apparmor-cri-containerd-signals.yaml
 - import_playbook: host/005-muse-etcd-residency.yaml
 # k3s
+# Registries first: 001-cni pulls dhi.io images, which need the login.
+- import_playbook: k3s/003-registries.yaml
 - import_playbook: k3s/000-init-cluster.yaml
 - import_playbook: k3s/001-cni.yaml
 - import_playbook: k3s/002-nodes.yaml
-- import_playbook: k3s/003-registries.yaml
 - import_playbook: k3s/004-longhorn.yaml
 - import_playbook: k3s/005-bootstrap.yaml

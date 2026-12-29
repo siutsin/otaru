@@ -7,6 +7,8 @@
   become: true
   gather_facts: false
   serial: 1
+  vars:
+    k3s_service: "{{ 'k3s' if 'master' in group_names else 'k3s-agent' }}"
 
   tasks:
     - name: Create k3s config directory (absent on agent nodes)
@@ -16,6 +18,11 @@
         owner: root
         group: root
         mode: '0755'
+
+    - name: Check if the k3s service exists
+      stat:
+        path: "/etc/systemd/system/{{ k3s_service }}.service"
+      register: k3s_unit
 
     - name: Configure Docker Hub credentials for k3s containerd
       copy:
@@ -52,5 +59,7 @@
   handlers:
     - name: Restart k3s
       systemd:
-        name: "{{ 'k3s' if 'master' in group_names else 'k3s-agent' }}"
+        name: "{{ k3s_service }}"
         state: restarted
+      # A new node has no service yet. k3s reads the file on its first start.
+      when: k3s_unit.stat.exists
