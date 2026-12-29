@@ -65,6 +65,9 @@ spec:
         - source:
             principals:
               - cluster.local/ns/{{ $.Values.namespace }}/sa/default
+              {{- if eq $suffix "rw" }}
+              - cluster.local/ns/{{ $.Values.namespace }}/sa/{{ $databaseName }}-test
+              {{- end }}
               - cluster.local/ns/{{ $.Values.namespace }}/sa/hydra
               - cluster.local/ns/{{ $.Values.namespace }}/sa/hydra-job
               - cluster.local/ns/{{ $.Values.namespace }}/sa/{{ $databaseName }}

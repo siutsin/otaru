@@ -126,6 +126,7 @@ clusters:
     namespace: hydra
     clientServiceAccounts:
       - default
+      - hydra-20260726-0001-test
       - hydra
       - hydra-job
     inheritedMetadata:
