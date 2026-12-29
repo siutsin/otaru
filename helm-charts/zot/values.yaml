@@ -16,8 +16,8 @@ zot:
   namespace: zot
   replicaCount: 1
   image:
-    repository: ghcr.io/project-zot/zot
-    tag: v2.1.24@sha256:d8e106547699efc16c0267d7ff29efd7b17d93ecfc8c3b4d76437c2a690d9030
+    repository: dhi.io/zot
+    tag: 2.1.24@sha256:aa049ee981da43cf52b1b3bbb1fff23e71418a9725e543cf59bb9bd70beb1d2c
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
