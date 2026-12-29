@@ -26,6 +26,9 @@ connect:
     # works before mesh policy is ready.
     istio.io/use-waypoint: none
   connect:
+    serviceAccount:
+      create: true
+      name: onepassword-connect
     api:
       resources: *resources
     sync:
