@@ -125,7 +125,6 @@ clusters:
     clusterName: hydra-20260726-0001
     namespace: hydra
     clientServiceAccounts:
-      - default
       - hydra-20260726-0001-test
       - hydra
       - hydra-job

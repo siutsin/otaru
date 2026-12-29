@@ -64,7 +64,6 @@ spec:
     - from:
         - source:
             principals:
-              - cluster.local/ns/{{ $.Values.namespace }}/sa/default
               {{- if eq $suffix "rw" }}
               - cluster.local/ns/{{ $.Values.namespace }}/sa/{{ $databaseName }}-test
               {{- end }}
