@@ -70,6 +70,8 @@ Longhorn, gateway or internal DNS maintenance, remove the node
 mirror block or scale zot to zero. Then prove that direct pulls
 work. Charts need no equivalent action. Chart renders fall back
 to the upstream chart repositories when zot does not answer.
+The one exception is Trivy: its `dhi.io` image scans pull only through
+zot, so they fail while zot is down.
 
 ## Access
 
