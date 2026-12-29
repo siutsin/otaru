@@ -24,6 +24,3 @@ app:
     min: 3
     cron: 3
     max: 40
-
-cron:
-  useDedicatedAccounts: true
