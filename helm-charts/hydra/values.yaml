@@ -84,8 +84,9 @@ hydra:
   replicaCount: 2
 
   image:
-    repository: oryd/hydra
-    tag: v26.2.0@sha256:ff67c7fb5f95074fa53374d41151713554960504b340cd3f95b09e65deaea2a9
+    registry: dhi.io
+    repository: hydra
+    tag: 26.2.0@sha256:b701dfb27f3a0d5935b815828eaee38445be572f5b9c0add75984c4798b5db84
 
   hydra:
     config:
