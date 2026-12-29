@@ -237,7 +237,7 @@ clusters:
         parameters:
           barmanObjectName: b2-backup
           serverName: teslamate-20260412-0619-pg19
-    # 2026-10-06: 30d p50 ~211Mi, spike ~288Mi; request 267Mi -> 235Mi, limit 386Mi -> 346Mi.
+    # 2026-12-29: OOMKilled at 346Mi limit; 30d working set max ~320Mi. Limit 346Mi -> 415Mi.
     # CPU and ephemeral-storage repeat the defaults: a per-cluster block replaces the whole default.
     resources:
       requests:
@@ -245,7 +245,7 @@ clusters:
         memory: 235Mi
         ephemeral-storage: 512Mi
       limits:
-        memory: 346Mi
+        memory: 415Mi
         ephemeral-storage: 512Mi
     labels:
       cnpg.io/reload: "true"
