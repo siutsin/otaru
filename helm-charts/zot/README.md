@@ -70,12 +70,15 @@ Longhorn, gateway or internal DNS maintenance, remove the node
 mirror block or scale zot to zero. Then prove that direct pulls
 work. Charts need no equivalent action. Chart renders fall back
 to the upstream chart repositories when zot does not answer.
+The one exception is Trivy: its `dhi.io` image scans pull only through
+zot, so they fail while zot is down.
 
 ## Access
 
 Zot has no local users and no auth of its own. The gateway
 sends to the Service, so pulls pass the waypoint. The Service
-policy grants the gateway GET and HEAD on `/v2` and `/v2/*`. The workload
+policy grants the gateway, and the `trivy-operator` service account for
+image scans, GET and HEAD on `/v2` and `/v2/*`. The workload
 policy is port-only, because ztunnel cannot apply L7 rules. It
 accepts only the waypoint and the metrics scraper. The gateway
 route admits the node sources for GET and HEAD only. A DestinationRule
