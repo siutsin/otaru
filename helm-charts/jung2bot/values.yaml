@@ -34,6 +34,9 @@ app:
     max: 40
 
 cron:
+  callers:
+    off-work: onOffFromWork
+    scale-up-database: onScaleUp
   offWork:
     env:
       cronInterval: 15
