@@ -110,6 +110,11 @@
       automerge: false,
     },
     {
+      matchPackageNames: ['cert-manager', 'dhi.io/cert-manager-**'],
+      groupName: 'cert-manager',
+      automerge: false,
+    },
+    {
       // Image updates keep the 1 day wait. Routine updates wait 3 days.
       matchManagers: ['dockerfile', 'helm-values', 'helmv3'],
       minimumReleaseAge: '1 day',

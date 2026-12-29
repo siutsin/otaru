@@ -7,6 +7,9 @@ _shared:
             topologyKey: kubernetes.io/hostname
 
 cert-manager:
+  image:
+    repository: dhi.io/cert-manager-controller
+    tag: 1.22.0@sha256:930b4fed6684e753bb2ac2b99b88e04e003194db16705e8b6107a9ff74622e50
   affinity:
     <<: *preferredPodAntiAffinity
   containerSecurityContext:
@@ -24,6 +27,9 @@ cert-manager:
     enabled: true
     minAvailable: 1
   cainjector:
+    image:
+      repository: dhi.io/cert-manager-cainjector
+      tag: 1.22.0@sha256:d34eff4688bd1e01b9a9f1300e13d48ba84e15caeffee5ec065cb98fe1dcc03d
     affinity:
       <<: *preferredPodAntiAffinity
     containerSecurityContext:
@@ -41,6 +47,9 @@ cert-manager:
       enabled: true
       minAvailable: 1
   webhook:
+    image:
+      repository: dhi.io/cert-manager-webhook
+      tag: 1.22.0@sha256:9f28308c0b96ca5fdbdda030de0c8eddeb051aec139d0edaba520d78670ccc6b
     affinity:
       <<: *preferredPodAntiAffinity
     containerSecurityContext:
@@ -58,6 +67,9 @@ cert-manager:
       enabled: true
       minAvailable: 1
   startupapicheck:
+    image:
+      repository: dhi.io/cert-manager-startupapicheck
+      tag: 1.22.0@sha256:c02fb96cf000089c81f3e75a61a454005e94fa4041c7190d1c1fa00f7db7eebe
     # The chart default sets no UID, so the policy reads the job as root.
     containerSecurityContext:
       runAsUser: 65532
