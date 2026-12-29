@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# A pinned dhi.io tag overrides the chart's appVersion, so a chart bump alone
+# would run the old image. Run after the Helm dependencies are built.
+set -euo pipefail
+
+# <chart directory>:<dependency>. Add a line only if the image follows appVersion.
+charts=(
+  cert-manager:cert-manager
+  reloader:reloader
+  trivy-operator:trivy-operator
+  vpa:vertical-pod-autoscaler
+)
+
+failed=0
+for entry in "${charts[@]}"; do
+  dir="helm-charts/${entry%%:*}" dep="${entry#*:}"
+  version=$(dep="$dep" yq --yaml-fix-merge-anchor-to-spec=true '.dependencies[] | select(.name == strenv(dep)) | .version' "$dir/Chart.lock")
+  app=$(helm show chart "$dir/charts/$dep-$version.tgz" | yq --yaml-fix-merge-anchor-to-spec=true '.appVersion')
+  tags=$(dep="$dep" yq --yaml-fix-merge-anchor-to-spec=true '.[strenv(dep)] | ..
+    | select(tag == "!!map" and ((.registry // "") + (.repository // "") | test("^dhi\.io")))
+    | .tag' "$dir/values.yaml")
+  if [[ -z "$tags" ]]; then
+    echo "$dir: no pinned dhi.io image found"
+    failed=1
+  fi
+  for tag in $tags; do
+    tag="${tag%%@*}"
+    if [[ "${tag#v}" != "${app#v}" ]]; then
+      echo "$dir: image tag $tag differs from $dep $version appVersion $app"
+      failed=1
+    fi
+  done
+done
+exit "$failed"

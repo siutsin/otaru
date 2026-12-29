@@ -46,7 +46,7 @@ help: ## Show this help message
 	@echo "$(GREEN)Validation & Quality:$(NC)"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
 		grep -E -e "^(validate-helm-charts|check-yaml|check-markdown|lint-terraform|lint-terragrunt|lint-zizmor|lint-editorconfig|validate-argocd-manifest|format-python|test):" \
-		-e "^(check-image-digests|validate-grafana-dashboards|test-pods-sweep|test-sizing|test-monitoring|test-mesh-namespace):" | \
+		-e "^(check-image-digests|check-image-versions|validate-grafana-dashboards|test-pods-sweep|test-sizing|test-monitoring|test-mesh-namespace):" | \
 		sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(YELLOW)%-25s$(NC) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$(CYAN)Utilities:$(NC)"
@@ -215,6 +215,12 @@ check-image-digests: ## Verify pinned image digests reference the multi-arch ind
 	@bash $(HACK_DIR)/check-image-digests.sh
 	@echo "$(GREEN)Image digest check passed!$(NC)"
 
+.PHONY: check-image-versions
+check-image-versions: ## Verify pinned dhi.io image tags match their chart appVersion
+	@echo "$(GREEN)Checking pinned image versions...$(NC)"
+	@bash $(HACK_DIR)/check-image-versions.sh
+	@echo "$(GREEN)Image version check passed!$(NC)"
+
 .PHONY: check-markdown
 check-markdown: ## Check Markdown files with markdownlint-cli2
 	@echo "$(GREEN)Checking Markdown files...$(NC)"
@@ -309,7 +315,7 @@ test-redaction: ## Regression tests for the Fluent Bit log redaction script
 .PHONY: test
 test: validate-argocd-manifest check-yaml lint-editorconfig lint-terraform \
 	lint-terragrunt check-markdown lint-zizmor validate-helm-charts \
-	check-image-digests validate-grafana-dashboards test-pods-sweep test-sizing test-monitoring \
+	check-image-digests check-image-versions validate-grafana-dashboards test-pods-sweep test-sizing test-monitoring \
 	test-redaction test-mesh-namespace ## Run all validation and quality checks
 	@echo "$(GREEN)All validation and quality checks passed!$(NC)"
 
