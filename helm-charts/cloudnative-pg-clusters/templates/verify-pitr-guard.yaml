@@ -30,8 +30,10 @@ spec:
         request.userInfo.username ==
         'system:serviceaccount:' + request.namespace + ':' + request.namespace + '-verify-pitr'
     # Accepted gap: this job writes its recovery marker in the live primary.
-    - name: not-teslamate-exec
-      expression: "!(request.namespace == 'teslamate' && request.operation == 'CONNECT')"
+    - name: not-teslamate-live-exec
+      expression: >-
+        !(request.namespace == 'teslamate' && request.operation == 'CONNECT' &&
+        request.name.matches('^teslamate-[0-9]{8}-[0-9]{4}-[0-9]+$'))
   variables:
     - name: copyName
       expression: "'^' + request.namespace + '-verify-pitr-[a-z0-9]([a-z0-9-]*[a-z0-9])?'"
