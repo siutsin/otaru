@@ -125,7 +125,7 @@ grafana:
     registry: ghcr.io
     repository: teslamate-org/teslamate/grafana
     # Same digest garbage-collection risk as deployment.image.
-    tag: main@sha256:e56f68a3043396dd1da6f76f300e65bc9ec6b71094821296d463ec744956efa4
+    tag: main@sha256:578bd5a3564bfd5337200a586e33893a22086d0a06ecbe8fec581c070d784c57
   database:
     secretName: *databaseAppSecretName
   envValueFrom:
