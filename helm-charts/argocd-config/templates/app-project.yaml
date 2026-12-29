@@ -22,6 +22,44 @@ spec:
       - group: ""
         kind: ConfigMap
         name: kube-root-ca.crt
+      # Istiod distributes trust data and coordinates its controllers.
+      - {group: "", kind: ConfigMap, name: istio-ca-crl}
+      - {group: "", kind: ConfigMap, name: istio-ca-root-cert}
+      - {group: "", kind: ConfigMap, name: istio-ip-autoallocate}
+      - {group: "", kind: ConfigMap, name: istio-leader}
+      - {group: "", kind: ConfigMap, name: istio-namespace-controller-election}
+      # Other controllers and Jobs create these objects outside Git.
+      - {group: "", kind: Secret, name: argocd-redis} # Created by the initialisation Job.
+      - {group: "", kind: ConfigMap, name: reloader-meta-info}
+      - {group: "", kind: Secret, name: cert-manager-webhook-ca}
+      - {group: "", kind: Secret, name: envoy-gateway}
+      - {group: "", kind: Secret, name: kedaorg-certs}
+      - {group: "", kind: Secret, name: kyverno-cleanup-controller.kyverno.svc.kyverno-tls-ca}
+      - {group: "", kind: Secret, name: kyverno-cleanup-controller.kyverno.svc.kyverno-tls-pair}
+      - {group: "", kind: Secret, name: kyverno-generate-provenance}
+      - {group: "", kind: Secret, name: kyverno-svc.kyverno.svc.kyverno-tls-ca}
+      - {group: "", kind: Secret, name: kyverno-svc.kyverno.svc.kyverno-tls-pair}
+      - group: autoscaling.k8s.io
+        kind: VerticalPodAutoscalerCheckpoint
+      - group: k3s.cattle.io
+        kind: Addon
+      # CloudNativePG copies its monitoring queries into database namespaces.
+      - {group: "", kind: ConfigMap, name: cnpg-default-monitoring}
+      # K3s and Kubernetes bootstrap these objects.
+      - {group: "", kind: ConfigMap, name: cluster-dns}
+      - {group: "", kind: ConfigMap, name: extension-apiserver-authentication}
+      - {group: "", kind: ConfigMap, name: kube-apiserver-legacy-service-account-token-tracking}
+      - {group: "", kind: Secret, name: k3s-serving}
+      # Longhorn manages its webhook certificates and CSI workloads.
+      - {group: "", kind: Secret, name: longhorn-webhook-ca}
+      - {group: "", kind: Secret, name: longhorn-webhook-tls}
+      - {group: "apps", kind: DaemonSet, name: longhorn-csi-plugin}
+      - {group: "apps", kind: Deployment, name: csi-attacher}
+      - {group: "apps", kind: Deployment, name: csi-provisioner}
+      - {group: "apps", kind: Deployment, name: csi-resizer}
+      - {group: "apps", kind: Deployment, name: csi-snapshotter}
+      - {group: "policy", kind: PodDisruptionBudget, name: csi-attacher}
+      - {group: "policy", kind: PodDisruptionBudget, name: csi-provisioner}
       # Kyverno background-scan output.
       - group: wgpolicyk8s.io
         kind: PolicyReport
@@ -35,6 +73,8 @@ spec:
       - group: cert-manager.io
         kind: Challenge
       # Longhorn runtime state managed by longhorn-manager.
+      - group: longhorn.io
+        kind: BackupTarget
       - group: longhorn.io
         kind: Engine
       - group: longhorn.io
