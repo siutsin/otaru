@@ -26,6 +26,7 @@ app:
     max: 40
 
 cron:
+  useDedicatedAccounts: true
   callers:
     off-work: onOffFromWork
     scale-up-database: onScaleUp
