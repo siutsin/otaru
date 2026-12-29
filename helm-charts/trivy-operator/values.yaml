@@ -1,5 +1,9 @@
 # Light mode for Pi nodes: only vuln and config audit scanners run.
 trivy-operator:
+  image:
+    registry: dhi.io
+    repository: trivy-operator
+    tag: 0.37.0@sha256:bd28d3bc439370a2b289fc5456cbdd33b8494e8053e5df2b14eb7c2b5efde5ca
   podSecurityContext:
     # Image default UID, pinned so the non-root policy sees it.
     runAsNonRoot: true
