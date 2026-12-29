@@ -31,6 +31,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds }}
+      serviceAccountName: {{ .Values.name }}
       automountServiceAccountToken: false
       priorityClassName: {{ .Values.name }}
       nodeSelector:
