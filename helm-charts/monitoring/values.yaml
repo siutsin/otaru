@@ -114,21 +114,18 @@ prometheus:
     podDisruptionBudget:
       enabled: true
       minAvailable: 1
+    # Only ai-00 has room for the peak.
+    nodeSelector:
+      kubernetes.io/hostname: ai-00
     resources:
-      # Request below limit is user-approved (2026-09-22).
-      # CPU 200m (2026-07-22): 14d peak ~155m vs the old 800m request.
-      # Guardrail 2026-07-22: a 3840Mi request fit no node (FailedScheduling
-      # took Prometheus down). Check free requested memory before raising it.
-      # 2026-10-26: at the old 2652Mi request the pod landed on raspberrypi-01,
-      # hit ~2.5Gi in two minutes and the node OOM killed a Longhorn process.
-      # Request -> 3683Mi (VPA lower bound) so the scheduler reserves it.
-      # Limit -> 5818Mi (30d spike ~4848Mi x 1.2); old 5043Mi was 96% of it.
+      # Keep at least 3683Mi. At 2652Mi a Pi ran out of memory and killed a Longhorn process. A 3840Mi request once failed to schedule.
+      # User approved request below limit on 2026-09-22. Prometheus peaked at 5781.5Mi in 30d. Raise the limit from 5818Mi to 6938Mi.
       requests:
         cpu: 200m
         memory: 3683Mi
         ephemeral-storage: 256Mi
       limits:
-        memory: 5818Mi
+        memory: 6938Mi
         ephemeral-storage: 256Mi
     containerSecurityContext:
       allowPrivilegeEscalation: false
