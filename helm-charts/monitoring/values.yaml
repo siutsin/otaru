@@ -1034,7 +1034,6 @@ loki:
     namespaced: true
   lokiCanary:
     image:
-      # Chart default (3.6.12) scans 20 high; drop once the chart appVersion passes 3.6.19.
       registry: dhi.io
       repository: loki-canary
       tag: 3.6.19@sha256:0237e857b51ae04c9baf5e898eb03acbeb73684302f8babe3a56f0a2522a286d
@@ -1102,13 +1101,11 @@ loki:
       seccompProfile:
         type: RuntimeDefault
     image:
-      # Chart default 1.6.39-alpine scans 2 critical; drop once it passes 1.6.45-alpine.
       registry: dhi.io
       repository: memcached
       tag: 1.6.45-alpine3.24@sha256:33da3f59e268958e8755638e1003107070003c0c01f43084e20d381d118bcc73
   memcachedExporter:
     image:
-      # Chart default v0.15.4 scans 1 critical; drop once it passes v0.18.0.
       registry: dhi.io
       repository: memcached-exporter
       tag: 0.18.0@sha256:a3f6d0c503dc3386e38e2f4d23fdec18d925fdb28c5c9b45967b7783e4f1b5d0
