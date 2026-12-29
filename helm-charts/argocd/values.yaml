@@ -328,7 +328,7 @@ argo-cd:
           - argocd-jsonnet-secret
     initContainers:
       - name: wait-for-secret
-        image: alpine/kubectl:1.38.0@sha256:3aadfa9152cc8d7aa76b75aa6104f4ee182b07013209d04a1b292aac83b65a5b
+        image: dhi.io/kubectl:1.38.0-alpine3.24-dev@sha256:7f6a79026932a2d10711c684b2169455034bb5d4e5e5138403c4e858cc9d3e94
         command:
           - /bin/sh
           - -c
