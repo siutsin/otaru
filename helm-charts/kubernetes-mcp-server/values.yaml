@@ -142,11 +142,13 @@ kubernetes-mcp-server:
             resources:
               - deployments
               - deployments/scale
-              - statefulsets
-              - statefulsets/scale
               - daemonsets
               - replicasets
             verbs: ["patch", "update", "delete"]
+          # No delete or scale: either can delete the volume with the logs or metrics.
+          - apiGroups: ["apps"]
+            resources: ["statefulsets"]
+            verbs: ["patch", "update"]
           - apiGroups: ["batch"]
             resources: ["jobs", "cronjobs"]
             verbs: ["patch", "update", "delete"]
