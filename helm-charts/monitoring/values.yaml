@@ -1152,7 +1152,7 @@ loki:
     image:
       registry: dhi.io
       repository: loki
-      tag: 3.6.12@sha256:44151641d869b24c603d7d85ac04491cf1554b5e6a22029666751248cd80ccbe
+      tag: 3.7.11@sha256:023876a3b82f8809a245c5d54defa90f874cd6b2481a797a35802e015a644a8c
     commonConfig:
       replication_factor: 1
     # Auth stays off: Grafana, fluent-bit and the ruler send no tenant
