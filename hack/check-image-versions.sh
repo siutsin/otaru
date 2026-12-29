@@ -6,6 +6,7 @@ set -euo pipefail
 # <chart directory>:<dependency>. Add a line only if the image follows appVersion.
 charts=(
   cert-manager:cert-manager
+  external-secrets:external-secrets
   reloader:reloader
   trivy-operator:trivy-operator
   vpa:vertical-pod-autoscaler

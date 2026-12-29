@@ -112,6 +112,10 @@
       groupName: 'cert-manager',
     },
     {
+      matchPackageNames: ['external-secrets', 'dhi.io/external-secrets'],
+      groupName: 'external-secrets',
+    },
+    {
       // Image updates keep the 1 day wait. Routine updates wait 3 days.
       matchManagers: ['dockerfile', 'helm-values', 'helmv3'],
       minimumReleaseAge: '1 day',
