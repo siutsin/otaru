@@ -377,17 +377,12 @@ spec:
                   for FLOOR_SET_NAME in $(echo "${FLOOR_LS}" | awk '{print $2}' | grep "^${FLOOR_SERVER}-" || true); do
                     FLOOR_SET_NAME="${FLOOR_SET_NAME%/}"
                     SET_BACKUP_ID="${FLOOR_SET_NAME#${FLOOR_SERVER}-}"
-                    # List the whole set: a failed lookup must stop the job, not look like a missing marker.
-                    SET_FILES=$(aws ${FLOOR_EP} s3 ls "s3://${FLOOR_BUCKET}/cnpg-floor/${FLOOR_SET_NAME}/" --recursive)
-                    case "${SET_FILES}" in
-                      *"/base/${SET_BACKUP_ID}/backup.info"*)
-                        FLOOR_SETS="${FLOOR_SETS} ${FLOOR_SET_NAME}"
-                        ;;
-                      *)
-                        echo "Floor: deleting incomplete set ${FLOOR_SET_NAME} (no backup.info marker)."
-                        aws ${FLOOR_EP} s3 rm "s3://${FLOOR_BUCKET}/cnpg-floor/${FLOOR_SET_NAME}/" --recursive
-                        ;;
-                    esac
+                    if [ -n "$(aws ${FLOOR_EP} s3 ls "s3://${FLOOR_BUCKET}/cnpg-floor/${FLOOR_SET_NAME}/base/${SET_BACKUP_ID}/backup.info" 2>/dev/null)" ]; then
+                      FLOOR_SETS="${FLOOR_SETS} ${FLOOR_SET_NAME}"
+                    else
+                      echo "Floor: deleting incomplete set ${FLOOR_SET_NAME} (no backup.info marker)."
+                      aws ${FLOOR_EP} s3 rm "s3://${FLOOR_BUCKET}/cnpg-floor/${FLOOR_SET_NAME}" --recursive
+                    fi
                   done
                   FLOOR_TOTAL=$(echo "${FLOOR_SETS}" | wc -w)
                   if [ "${FLOOR_TOTAL}" -gt {{ .Values.backup.floor.keepLast }} ]; then

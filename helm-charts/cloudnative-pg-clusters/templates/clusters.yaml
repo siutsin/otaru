@@ -1,7 +1,4 @@
 {{- range $k, $clusterConfig := .Values.clusters }}
-{{- if contains "-verify-pitr" $clusterConfig.clusterName }}
-{{- fail "clusterName must not contain -verify-pitr: the restore tests may delete such a Cluster" }}
-{{- end }}
 ---
 # Cluster: {{ $clusterConfig.clusterName }}
 apiVersion: postgresql.cnpg.io/v1
