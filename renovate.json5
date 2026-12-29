@@ -94,13 +94,20 @@
       groupName: 'istio',
     },
     {
-      // Charts whose image tag is pinned in values must move with that tag.
+      // These charts pin the image tag in values, so a human checks that both match.
       matchPackageNames: ['vertical-pod-autoscaler', 'dhi.io/vpa-**'],
       groupName: 'vpa',
+      automerge: false,
     },
     {
       matchPackageNames: ['reloader', 'dhi.io/stakater-reloader'],
       groupName: 'reloader',
+      automerge: false,
+    },
+    {
+      matchPackageNames: ['trivy-operator', 'dhi.io/trivy-operator'],
+      groupName: 'trivy-operator',
+      automerge: false,
     },
     {
       // Image updates keep the 1 day wait. Routine updates wait 3 days.
