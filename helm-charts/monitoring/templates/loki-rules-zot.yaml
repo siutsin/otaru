@@ -6,7 +6,6 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
     app.kubernetes.io/component: loki
-    loki_rule: "1"
 data:
   # Containerd falls back to upstream on a denied pull, so a denial is silent.
   # Uses logs because the Envoy denial metric has no route label.

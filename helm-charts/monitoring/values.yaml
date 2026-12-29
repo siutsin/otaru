@@ -1035,7 +1035,7 @@ grafana:
 
 loki:
   deploymentMode: SingleBinary
-  # Rule ConfigMaps live in this namespace, so the sidecar needs no ClusterRole.
+  # The chart adds an unused ClusterRole when this is false.
   rbac:
     namespaced: true
   lokiCanary:
@@ -1074,6 +1074,20 @@ loki:
       # The chart default deletes all logs with the StatefulSet or at zero replicas.
       whenDeleted: Retain
       whenScaled: Retain
+    # Add each new loki-rules-* ConfigMap here.
+    extraVolumes:
+      - name: sc-rules-volume
+        projected:
+          sources:
+            - configMap:
+                name: loki-rules-falco
+            - configMap:
+                name: loki-rules-zot
+    extraVolumeMounts:
+      # The store's tenant directory. Auth is off, so the tenant is "fake".
+      - name: sc-rules-volume
+        mountPath: /loki-rules/fake
+        readOnly: true
     resources:
       # Guardrail 2026-09-07: Loki wedged ~7h at 606/608Mi without an
       # OOMKill (GC thrash, /ready timeouts, push 500s). Keep real headroom.
@@ -1123,24 +1137,10 @@ loki:
       limits:
         memory: 32Mi
         ephemeral-storage: 64Mi
+  # The sidecar's Role can read every Secret here. Loki polls the mounted files instead.
   sidecar:
-    image:
-      # Chart default 2.5.0 has critical OpenSSL findings; drop once it passes 2.14.3.
-      tag: 2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880
-    resources:
-      # 2026-09-28: 30d p50 ~75Mi, max ~90Mi (loki-sc-rules); limit kept for rule-eval bursts.
-      requests:
-        cpu: 50m
-        memory: 83Mi
-        ephemeral-storage: 64Mi
-      limits:
-        memory: 128Mi
-        ephemeral-storage: 64Mi
     rules:
-      resource: configmap
-      # Must be the store's tenant dir (auth off, so tenant "fake"); the default
-      # /rules is mapper staging and never loads.
-      folder: /loki-rules/fake
+      enabled: false
   memberlist:
     service:
       publishNotReadyAddresses: true
@@ -1186,7 +1186,7 @@ loki:
       # Must differ from the store dir: the mapper deletes stale files here on sync.
       rule_path: /tmp/rules
       storage:
-        # Shared with the sidecar folder above; the empty default reads a dir the sidecar never writes.
+        # Parent of the extraVolumeMounts path above; the empty default finds no rules.
         local:
           directory: /loki-rules
     storage:
