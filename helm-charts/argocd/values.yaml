@@ -241,6 +241,10 @@ argo-cd:
       enabled: true
     pdb: *singletonPdb
   redis:
+    serviceAccount:
+      create: true
+      name: argocd-redis
+      automountServiceAccountToken: false
     podLabels:
       istio.io/dataplane-mode: ambient
     service:
