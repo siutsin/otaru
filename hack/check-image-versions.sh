@@ -7,6 +7,7 @@ set -euo pipefail
 charts=(
   cert-manager:cert-manager
   external-secrets:external-secrets
+  hydra:hydra
   kyverno:kyverno
   reloader:reloader
   tailscale-operator:tailscale-operator
