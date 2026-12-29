@@ -390,7 +390,7 @@ falco:
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
             values:
-              - [nginx, docker.io/nginx/nginx-unprivileged, monitoring]
+              - [nginx, dhi.io/nginx, monitoring]
         override:
           exceptions: append
       - rule: Mount Launched in Privileged Container
