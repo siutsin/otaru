@@ -38,6 +38,7 @@ spec:
         fsGroup: 100
         seccompProfile:
           type: RuntimeDefault
+      serviceAccountName: {{ .Values.name }}
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.name }}
