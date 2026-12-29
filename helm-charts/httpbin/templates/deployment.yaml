@@ -32,7 +32,7 @@ spec:
                       values:
                         - {{ .Values.name }}
                 topologyKey: "kubernetes.io/hostname"
-      serviceAccountName: default
+      serviceAccountName: {{ .Values.name }}
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.name }}
