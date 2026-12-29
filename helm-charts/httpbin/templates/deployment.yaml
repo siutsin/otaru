@@ -32,7 +32,7 @@ spec:
                       values:
                         - {{ .Values.name }}
                 topologyKey: "kubernetes.io/hostname"
-      serviceAccountName: {{ .Values.name }}
+      serviceAccountName: default
       automountServiceAccountToken: false
       containers:
         - name: {{ .Values.name }}
@@ -54,6 +54,15 @@ spec:
             readOnlyRootFilesystem: true
           ports:
             - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /status/200
+              port: 8080
+            periodSeconds: 2
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           volumeMounts:
             - name: tmp
               mountPath: /tmp
