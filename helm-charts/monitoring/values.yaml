@@ -83,7 +83,7 @@ prometheus:
       image:
         # The digest field would override this pin.
         repository: dhi.io/prometheus-config-reloader
-        tag: 0.95.2@sha256:f86f7c4705034fc680f5e231860988cc3c49cad2b6d19e7fedab00e927d9dd95
+        tag: 0.96.0@sha256:0d42098566588ed5aa9073a4afba5d20e3127ecf19b4c2087a22eafcc8eefcdf
         digest: ""
       resources:
         requests:
@@ -1453,7 +1453,7 @@ alloy:
     image:
       registry: dhi.io
       repository: prometheus-config-reloader
-      tag: 0.95.2@sha256:f86f7c4705034fc680f5e231860988cc3c49cad2b6d19e7fedab00e927d9dd95
+      tag: 0.96.0@sha256:0d42098566588ed5aa9073a4afba5d20e3127ecf19b4c2087a22eafcc8eefcdf
     # Kyverno denied the chart default, which sets requests only.
     resources:
       requests:
