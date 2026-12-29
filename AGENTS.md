@@ -205,7 +205,7 @@ PVC or backup. A PostgreSQL major upgrade needs explicit approval.
 
 First-party application changes, such as heartbeats, can go live as soon as they
 are released. The three-day release-age delay applies only to routine dependency
-updates.
+updates. Keep the delay in the update scripts and in the Renovate configuration.
 
 ## Tool Selection
 
