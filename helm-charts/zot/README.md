@@ -75,7 +75,8 @@ to the upstream chart repositories when zot does not answer.
 
 Zot has no local users and no auth of its own. The gateway
 sends to the Service, so pulls pass the waypoint. The Service
-policy grants the gateway GET and HEAD on `/v2` and `/v2/*`. The workload
+policy grants the gateway, and the `trivy-operator` service account for
+image scans, GET and HEAD on `/v2` and `/v2/*`. The workload
 policy is port-only, because ztunnel cannot apply L7 rules. It
 accepts only the waypoint and the metrics scraper. The gateway
 route admits the node sources for GET and HEAD only. A DestinationRule
