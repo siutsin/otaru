@@ -4,7 +4,7 @@ metadata:
   labels:
     app.kubernetes.io/managed-by: kustomize
     app.kubernetes.io/name: heartbeats-operator
-    app.kubernetes.io/version: v0.218.19
+    app.kubernetes.io/version: v0.218.20
     control-plane: controller-manager
     istio.io/dataplane-mode: ambient
   name: heartbeats-operator-system

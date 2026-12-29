@@ -5,7 +5,7 @@ metadata:
   labels:
     app.kubernetes.io/managed-by: kustomize
     app.kubernetes.io/name: heartbeats-operator
-    app.kubernetes.io/version: v0.218.19
+    app.kubernetes.io/version: v0.218.20
     control-plane: controller-manager
   name: heartbeats-operator-controller-manager
   namespace: heartbeats-operator-system
@@ -20,7 +20,7 @@ spec:
         kubectl.kubernetes.io/default-container: manager
       labels:
         app.kubernetes.io/name: heartbeats-operator
-        app.kubernetes.io/version: v0.218.19
+        app.kubernetes.io/version: v0.218.20
         control-plane: controller-manager
     spec:
       containers:
@@ -30,7 +30,7 @@ spec:
             - --health-probe-bind-address=:8081
           command:
             - /manager
-          image: ghcr.io/siutsin/heartbeats:v0.218.19@sha256:f3399a0e1b837eeb49fa0d502fcdb8721ac48aa462c1a8ca7aa9445bcff15aa1
+          image: ghcr.io/siutsin/heartbeats:v0.218.20@sha256:d7605cb9220cfb807870beedcf90ddbce96b7f19d4f4a8b6fde6353caf4f67bd
           livenessProbe:
             httpGet:
               path: /healthz
