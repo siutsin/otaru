@@ -81,14 +81,10 @@ prometheus:
   configmapReload:
     prometheus:
       image:
-        # v0.95.2 fixes CVE-2026-78661 and CVE-2026-97045 and is multi-arch
-        # (v0.95.1 is amd64 only). The digest field is the effective pin and
-        # must be the tag's OCI index digest (Docker-Content-Digest, HEAD 200);
-        # another digest 404'd at pull time. Drop once the chart default is
-        # multi-arch again.
-        repository: quay.io/prometheus-operator/prometheus-config-reloader
-        tag: v0.96.0@sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d
-        digest: sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
+        # The digest field would override this pin.
+        repository: dhi.io/prometheus-config-reloader
+        tag: 0.95.2@sha256:f86f7c4705034fc680f5e231860988cc3c49cad2b6d19e7fedab00e927d9dd95
+        digest: ""
       resources:
         requests:
           cpu: 50m
@@ -756,6 +752,10 @@ prometheus:
 
 prometheus-blackbox-exporter:
   fullnameOverride: blackbox
+  image:
+    registry: dhi.io
+    repository: blackbox-exporter
+    tag: 0.30.0@sha256:96949623ce81d32e07b5361a5f4fcc06709b0286a81578b67272fb03b81a62b1
   # PDB guards against descheduler eviction storms (documentation/gotcha.md).
   podDisruptionBudget:
     minAvailable: 1
@@ -778,9 +778,9 @@ yace:
   irsa:
     awsAccountId: ~
   image:
-    registry: quay.io
-    repository: prometheuscommunity/yet-another-cloudwatch-exporter
-    tag: v0.69.0@sha256:1b942d8b5bacf5a585511206901c1febb9843c7f191aa77662be7688551bdaed
+    registry: dhi.io
+    repository: yet-another-cloudwatch-exporter
+    tag: 0.69.0@sha256:b00669e8578b429f44218aad3c38f75d2e884133ff718e471aea797bbdeb91db
   serviceAccount:
     name: monitoring-yace
     # The IRSA webhook mounts its own token.
@@ -1443,15 +1443,17 @@ alloy:
       seccompProfile:
         type: RuntimeDefault
   image:
-    repository: grafana/alloy
+    registry: dhi.io
+    repository: alloy
     # Digest in its own field: the chart builds a label from the tag, and @sha256 breaks it.
-    tag: v1.23.0
-    digest: sha256:89a5a320168387336b9ac3c850609c3ba7757eadd4ae5f1d819deb35e9854b18
+    tag: 1.23.0
+    digest: sha256:65587cc250b81db71fd2110ada4c0a2b020a81647a1a4c3af03749c33e3c62c7
   configReloader:
     # Same reloader pin as prometheus.configmapReload above.
     image:
-      tag: v0.95.2@sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
-      digest: sha256:cc74ddedad4ab1c49446971f6d51302ad4303d8660a2018af925c7f62c114304
+      registry: dhi.io
+      repository: prometheus-config-reloader
+      tag: 0.95.2@sha256:f86f7c4705034fc680f5e231860988cc3c49cad2b6d19e7fedab00e927d9dd95
     # Kyverno denied the chart default, which sets requests only.
     resources:
       requests:
@@ -1612,8 +1614,9 @@ tempo:
   serviceAccount:
     automountServiceAccountToken: false
   tempo:
-    repository: grafana/tempo
-    tag: 3.1.2@sha256:9864b014568ad47fb5e8aab0a7b177c93fd4c0de73d80b2d7375a17cf0b0a731
+    registry: dhi.io
+    repository: tempo
+    tag: 3.1.2@sha256:ff131e2d3b6bc1770411434ab601a223854452dbb459131759d973a9e9c75448
     reportingEnabled: false
     retention: 168h
     resources:

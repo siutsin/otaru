@@ -135,7 +135,7 @@
       // must stay bare; the digest lives in the chart's own digest field.
       matchManagers: ['helm-values'],
       matchPackageNames: [
-        'grafana/alloy',
+        'dhi.io/alloy',
       ],
       pinDigests: false,
     },
