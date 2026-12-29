@@ -124,3 +124,41 @@ baselinePolicies:
 
 resourceBoundsAuditPolicy:
   enabled: true
+
+serviceAccountPolicy:
+  namedAction: Audit
+  exclusiveAction: Audit
+  # These charts and operators choose one account for several workloads.
+  shared:
+    longhorn-manager-account:
+      namespace: longhorn-system
+      account: longhorn-service-account
+      workloads:
+        - Deployment/longhorn-driver-deployer
+        - Deployment/longhorn-global-manager
+        - DaemonSet/longhorn-manager
+        - DaemonSet/longhorn-csi-plugin
+        - CronJob/backup
+        - Job/longhorn-post-upgrade
+        - Job/longhorn-uninstall
+    longhorn-csi-account:
+      namespace: longhorn-system
+      account: longhorn-csi-service-account
+      workloads:
+        - Deployment/csi-attacher
+        - Deployment/csi-provisioner
+        - Deployment/csi-resizer
+        - Deployment/csi-snapshotter
+    trivy-server-account:
+      namespace: trivy-operator
+      account: trivy-operator
+      workloads:
+        - Deployment/trivy-operator
+        - StatefulSet/trivy-server
+    loki-gateway-and-cache-account:
+      namespace: monitoring
+      account: monitoring-loki
+      workloads:
+        - Deployment/monitoring-loki-gateway
+        - StatefulSet/monitoring-loki
+        - StatefulSet/monitoring-loki-results-cache
