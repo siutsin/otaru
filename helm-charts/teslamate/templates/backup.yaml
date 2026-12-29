@@ -12,6 +12,7 @@ spec:
       backoffLimit: {{ .Values.backup.backoffLimit }}
       template:
         spec:
+          serviceAccountName: {{ .Values.name }}-backup
           automountServiceAccountToken: false
           securityContext:
             seccompProfile:
