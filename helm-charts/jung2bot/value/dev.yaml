@@ -24,3 +24,8 @@ app:
     min: 3
     cron: 3
     max: 40
+
+cron:
+  callers:
+    off-work: onOffFromWork
+    scale-up-database: onScaleUp
