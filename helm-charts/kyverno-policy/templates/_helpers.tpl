@@ -11,3 +11,9 @@ r.?from.orValue([]).all(f, f.source.all(k, k == 'principals')) &&
 r.?to.orValue([]).size() > 0 && r.to.all(t,
 t.?operation.?ports.orValue([]).size() > 0 && t.operation.all(k, k == 'ports')))
 {{- end }}
+
+{{- define "kyverno-policy.workloadAccount" -}}
+(object.kind == 'Pod' ? object.spec :
+  object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+  object.spec.template.spec).?serviceAccountName.orValue('')
+{{- end -}}
