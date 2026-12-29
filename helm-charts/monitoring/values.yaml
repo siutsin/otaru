@@ -1103,7 +1103,7 @@ loki:
     image:
       registry: dhi.io
       repository: memcached
-      tag: 1.6.45-alpine3.24@sha256:33da3f59e268958e8755638e1003107070003c0c01f43084e20d381d118bcc73
+      tag: 1.6.47-alpine3.24@sha256:14ee6fb5089322d3384fdb6b5a2ae22f398e099700d82f9cc04677f2b0e52efa
   memcachedExporter:
     image:
       registry: dhi.io
