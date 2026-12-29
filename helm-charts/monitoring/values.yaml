@@ -753,13 +753,20 @@ prometheus:
                     barman_cloud_cloudnative_pg_io_last_available_backup_timestamp
                   )
                 )
-                or absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp)
+                or (
+                  absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="hydra"})
+                  unless on (namespace) cnpg_collector_up
+                )
+                or (
+                  absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="teslamate"})
+                  unless on (namespace) cnpg_collector_up
+                )
               for: 45m
               labels:
                 severity: warning
               annotations:
                 title: PostgreSQL base backup is overdue
-                summary: '{{ if $labels.cnpg_io_cluster }}{{ $labels.cnpg_io_cluster }} in {{ $labels.namespace }}{{ else }}Barman backup metric missing{{ end }}'
+                summary: '{{ if $labels.cnpg_io_cluster }}{{ $labels.cnpg_io_cluster }} in {{ $labels.namespace }}{{ else }}Barman backup metric missing in {{ $labels.namespace }}{{ end }}'
                 description: >-
                   No successful base backup in over 7 hours, or the Barman backup metric is missing.
                   Check Backup objects, plugin-barman-cloud sidecar logs, and ObjectStore status.
