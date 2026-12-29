@@ -206,7 +206,6 @@ clusters:
           name: hydra-20260726-0001
     test:
       enabled: true
-      dedicatedAccount: true
       query: SELECT 1;
 
   teslamate:
