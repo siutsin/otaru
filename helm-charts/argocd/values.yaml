@@ -138,6 +138,83 @@ argo-cd:
   server:
     metrics:
       enabled: true
+    clusterRoleRules:
+      # The chart default can read every Secret and patch or delete any object.
+      # Never add secrets. A new CRD group shows Forbidden in the UI until added.
+      enabled: true
+      rules:
+        - apiGroups: [""]
+          resources:
+            - configmaps
+            - endpoints
+            - events
+            - namespaces
+            - nodes
+            - persistentvolumeclaims
+            - persistentvolumes
+            - pods
+            - pods/log
+            - serviceaccounts
+            - services
+          verbs: ["get"]
+        - apiGroups: [""]
+          resources: ["events"]
+          verbs: ["list"]
+        - apiGroups:
+            - acme.cert-manager.io
+            - admissionregistration.k8s.io
+            - apiextensions.k8s.io
+            - apiregistration.k8s.io
+            - apps
+            - apps.projectsveltos.io
+            - aquasecurity.github.io
+            - argoproj.io
+            - autoscaling
+            - autoscaling.k8s.io
+            - barmancloud.cnpg.io
+            - batch
+            - cert-manager.io
+            - certificates.k8s.io
+            - coordination.k8s.io
+            - discovery.k8s.io
+            - eventing.keda.sh
+            - events.k8s.io
+            - extensions.istio.io
+            - external-secrets.io
+            - flowcontrol.apiserver.k8s.io
+            - frrk8s.metallb.io
+            - gateway.envoyproxy.io
+            - gateway.networking.k8s.io
+            - gateway.networking.x-k8s.io
+            - generators.external-secrets.io
+            - hydra.ory.sh
+            - k3s.cattle.io
+            - keda.sh
+            - kyverno.io
+            - longhorn.io
+            - metallb.io
+            - metrics.k8s.io
+            - monitoring.grafana.com
+            - monitoring.siutsin.com
+            - networking.istio.io
+            - networking.k8s.io
+            - node.k8s.io
+            - onepassword.com
+            - policies.kyverno.io
+            - policy
+            - postgresql.cnpg.io
+            - rbac.authorization.k8s.io
+            - reports.kyverno.io
+            - resource.k8s.io
+            - scheduling.k8s.io
+            - security.istio.io
+            - snapshot.storage.k8s.io
+            - storage.k8s.io
+            - tailscale.com
+            - telemetry.istio.io
+            - wgpolicyk8s.io
+          resources: ["*"]
+          verbs: ["get"]
     autoscaling:
       enabled: true
       minReplicas: 2
