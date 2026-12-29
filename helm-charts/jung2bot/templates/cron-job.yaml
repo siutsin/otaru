@@ -14,9 +14,7 @@ spec:
       ttlSecondsAfterFinished: 60
       template:
         spec:
-          {{- if .Values.cron.useDedicatedAccounts }}
           serviceAccountName: off-work
-          {{- end }}
           automountServiceAccountToken: false
           securityContext:
             seccompProfile:
@@ -73,9 +71,7 @@ spec:
       ttlSecondsAfterFinished: 60
       template:
         spec:
-          {{- if .Values.cron.useDedicatedAccounts }}
           serviceAccountName: scale-up-database
-          {{- end }}
           automountServiceAccountToken: false
           securityContext:
             seccompProfile:
