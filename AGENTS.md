@@ -201,6 +201,12 @@ during its restart.
 If a cluster does not recover, stop and ask the user. Do not delete a `Cluster`,
 PVC or backup. A PostgreSQL major upgrade needs explicit approval.
 
+## Release Age
+
+First-party application changes, such as heartbeats, can go live as soon as they
+are released. The three-day release-age delay applies only to routine dependency
+updates.
+
 ## Tool Selection
 
 | File Type   | Tool                  | Purpose                   |
