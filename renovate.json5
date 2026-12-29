@@ -111,6 +111,11 @@
       groupName: 'cert-manager',
     },
     {
+      // Loki holds data. Upgrade it by hand, after a backup.
+      matchPackageNames: ['dhi.io/loki'],
+      automerge: false,
+    },
+    {
       matchPackageNames: ['hydra', 'dhi.io/hydra'],
       groupName: 'hydra',
     },
