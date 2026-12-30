@@ -91,7 +91,11 @@
       groupName: 'envoy-gateway',
     },
     {
-      // The proxy minor version follows the Gateway release.
+      // Keep patches available while a new proxy minor waits for Gateway.
+      matchPackageNames: ['dhi.io/envoy'],
+      separateMinorPatch: true,
+    },
+    {
       matchPackageNames: ['dhi.io/envoy'],
       matchUpdateTypes: ['minor', 'major'],
       automerge: false,
