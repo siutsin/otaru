@@ -58,9 +58,9 @@ checksum = "sha256:2e7023a6d2ad62594ed51ae2d4a9b53efe5e13bce7cc36a219e9727930137
 url = "https://conda.anaconda.org/conda-forge/noarch/font-ttf-ubuntu-0.83-hc364b38_5.conda"
 checksum = "sha256:33cb97bfd0dbadf3070705a679e8efb82ab9c73cd9a8ddbf62156f76ec08b7f0"
 
-[conda-packages.linux-x64."fontconfig-2.18.4-h4db4eae_0@5ccb58a007fe5626d5765256a0c18b6f"]
-url = "https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.18.4-h4db4eae_0.conda"
-checksum = "sha256:0bc4c652727b3f9002d6a04c58823a3afc48ecd8c09b1ce5b2760bb5978d192e"
+[conda-packages.linux-x64."fontconfig-2.19.0-h4db4eae_0@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/fontconfig-2.19.0-h4db4eae_0.conda"
+checksum = "sha256:e91d51ef879a7ecbb6b1773549745ee5e84a6d78bafdf872b52aebe6f4921097"
 
 [conda-packages.linux-x64."fonts-conda-ecosystem-1-hc364b38_1@18d15a582b33db35de5b9b2165de46b2"]
 url = "https://conda.anaconda.org/conda-forge/noarch/fonts-conda-ecosystem-1-hc364b38_1.conda"
@@ -110,9 +110,9 @@ checksum = "sha256:9a339bedff62e63bb949383edc656956abef1f23663c879f7fcb66a004a18
 url = "https://conda.anaconda.org/conda-forge/linux-64/keyutils-1.6.3-hebe6cf0_2.conda"
 checksum = "sha256:924dd82710e33c07decb8e767a6ff6c2aaad812c350c8b933def7d90dc5d3e36"
 
-[conda-packages.linux-x64."krb5-1.22.5-h60a1d8a_1@5ccb58a007fe5626d5765256a0c18b6f"]
-url = "https://conda.anaconda.org/conda-forge/linux-64/krb5-1.22.5-h60a1d8a_1.conda"
-checksum = "sha256:88d3bdc12db7b95dfd5eff2cbe100b46e570633c222b6223e377320c62422a6d"
+[conda-packages.linux-x64."krb5-1.22.5-h60a1d8a_2@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/krb5-1.22.5-h60a1d8a_2.conda"
+checksum = "sha256:9b5a36ac350ec9f950361a8e1ad341f3e54d5cbf56d3799e82e00a49e9dee8c7"
 
 [conda-packages.linux-x64."lerc-4.3.0-he78707d_0@5ccb58a007fe5626d5765256a0c18b6f"]
 url = "https://conda.anaconda.org/conda-forge/linux-64/lerc-4.3.0-he78707d_0.conda"
@@ -426,9 +426,9 @@ checksum = "sha256:2e7023a6d2ad62594ed51ae2d4a9b53efe5e13bce7cc36a219e9727930137
 url = "https://conda.anaconda.org/conda-forge/noarch/font-ttf-ubuntu-0.83-hc364b38_5.conda"
 checksum = "sha256:33cb97bfd0dbadf3070705a679e8efb82ab9c73cd9a8ddbf62156f76ec08b7f0"
 
-[conda-packages.macos-arm64."fontconfig-2.18.4-he47a414_0@c1b73878875fcef502c3d18f6926f84c"]
-url = "https://conda.anaconda.org/conda-forge/osx-arm64/fontconfig-2.18.4-he47a414_0.conda"
-checksum = "sha256:4c2f527e28e0e43d3963f4c702ec386cd29b7b3bbe9d48e9cf125ed0e4ebaf28"
+[conda-packages.macos-arm64."fontconfig-2.19.0-h49a5491_0@c1b73878875fcef502c3d18f6926f84c"]
+url = "https://conda.anaconda.org/conda-forge/osx-arm64/fontconfig-2.19.0-h49a5491_0.conda"
+checksum = "sha256:2a9412758710e7618fe124d750a3d5d4a8ffb7214e3a5b037d372153e7f7c49e"
 
 [conda-packages.macos-arm64."fonts-conda-ecosystem-1-hc364b38_1@18d15a582b33db35de5b9b2165de46b2"]
 url = "https://conda.anaconda.org/conda-forge/noarch/fonts-conda-ecosystem-1-hc364b38_1.conda"
@@ -872,47 +872,50 @@ url_api = "https://api.github.com/repos/zizmorcore/zizmor/releases/assets/780655
 provenance = "github-attestations"
 
 [[tools."conda:graphviz"]]
-version = "15.0.0"
+version = "16.1.2"
 backend = "conda:graphviz"
-specifiers = ["15.0.0"]
+specifiers = ["16.1.2"]
 
 [tools."conda:graphviz".options]
 channel = "conda-forge"
 
 [tools."conda:graphviz"."platforms.linux-x64"]
-checksum = "sha256:fd5e1b9c89e18b2d6b0d60af3b92e5274537e6ab72e2960f3afc362f1522bbf1"
-url = "https://conda.anaconda.org/conda-forge/linux-64/graphviz-15.0.0-haf98b7b_0.conda"
+checksum = "sha256:ba1a8cf6710fb94d9850d83e9a2876c8d8af0f54dceaade90e1c0508c186cd7a"
+url = "https://conda.anaconda.org/conda-forge/linux-64/graphviz-16.1.2-haf98b7b_0.conda"
 conda_deps = [
-    "libexpat-2.11.0-hd2095e1_0@5ccb58a007fe5626d5765256a0c18b6f",
     "librsvg-2.62.4-ha427ee3_0@5ccb58a007fe5626d5765256a0c18b6f",
-    "libglib-2.90.3-hb382ddc_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libltdl-2.4.3a-h5888daf_0@5ccb58a007fe5626d5765256a0c18b6f",
+    "libexpat-2.11.0-hd2095e1_0@5ccb58a007fe5626d5765256a0c18b6f",
+    "libglib-2.90.3-hb382ddc_0@5ccb58a007fe5626d5765256a0c18b6f",
     "pcre2-10.49-h8b3dc9c_0@5ccb58a007fe5626d5765256a0c18b6f",
     "fonts-conda-ecosystem-1-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
-    "libzlib-1.3.2-hc0fcb76_4@5ccb58a007fe5626d5765256a0c18b6f",
     "libwebp-base-1.6.0-hd42ef1d_1@5ccb58a007fe5626d5765256a0c18b6f",
     "libpango-1.58.3-hce4e988_1@5ccb58a007fe5626d5765256a0c18b6f",
     "fribidi-1.0.18-h7cc23a3_0@5ccb58a007fe5626d5765256a0c18b6f",
-    "fontconfig-2.18.4-h4db4eae_0@5ccb58a007fe5626d5765256a0c18b6f",
+    "libzlib-1.3.2-hc0fcb76_4@5ccb58a007fe5626d5765256a0c18b6f",
     "libstdcxx-16.2.0-h934c35e_10@5ccb58a007fe5626d5765256a0c18b6f",
     "libgcc-16.2.0-ha9f2e26_10@5ccb58a007fe5626d5765256a0c18b6f",
     "cairo-1.18.6-h9f5ca07_3@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxrender-0.9.13-h7cc23a3_0@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libx11-1.8.14-hb83e432_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libpng-1.6.59-h922cc85_0@5ccb58a007fe5626d5765256a0c18b6f",
-    "libgd-2.3.3-h664153b_14@5ccb58a007fe5626d5765256a0c18b6f",
     "gdk-pixbuf-2.44.8-he37c42e_4@5ccb58a007fe5626d5765256a0c18b6f",
-    "gts-0.7.6-hc66887a_5@5ccb58a007fe5626d5765256a0c18b6f",
     "gtk3-3.24.52-hf1e1c66_3@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxi-1.8.4-h7cc23a3_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libxkbcommon-1.13.3-h59c2f34_0@5ccb58a007fe5626d5765256a0c18b6f",
     "liblzma-5.8.5-h7cc23a3_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libcups-2.4.21-h78cb948_0@5ccb58a007fe5626d5765256a0c18b6f",
     "glib-tools-2.90.3-h7f301a7_0@5ccb58a007fe5626d5765256a0c18b6f",
+    "openssl-3.6.5-h781a0a9_0@5ccb58a007fe5626d5765256a0c18b6f",
     "adwaita-icon-theme-51.0-unix_0@18d15a582b33db35de5b9b2165de46b2",
+    "gts-0.7.6-hc66887a_5@5ccb58a007fe5626d5765256a0c18b6f",
+    "libgd-2.3.3-h664153b_14@5ccb58a007fe5626d5765256a0c18b6f",
     "fonts-conda-forge-1-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
     "_openmp_mutex-4.5-20_gnu@5ccb58a007fe5626d5765256a0c18b6f",
     "libgomp-16.2.0-he0feb66_10@5ccb58a007fe5626d5765256a0c18b6f",
+    "libffi-3.7.0-h81df57d_1@5ccb58a007fe5626d5765256a0c18b6f",
+    "libiconv-1.18-h0cb94f2_3@5ccb58a007fe5626d5765256a0c18b6f",
+    "fontconfig-2.19.0-h4db4eae_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libfreetype-2.15.0-hfc2019e_2@5ccb58a007fe5626d5765256a0c18b6f",
     "libfreetype6-2.15.0-h2c64f3f_2@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libice-1.1.2-h280c20c_0@5ccb58a007fe5626d5765256a0c18b6f",
@@ -923,17 +926,12 @@ conda_deps = [
     "libxml2-2.15.4-he62e462_2@5ccb58a007fe5626d5765256a0c18b6f",
     "libxcb-1.17.0-hb83e432_3@5ccb58a007fe5626d5765256a0c18b6f",
     "pixman-0.46.4-h54a6638_3@5ccb58a007fe5626d5765256a0c18b6f",
-    "libjpeg-turbo-3.2.2-hebe6cf0_2@5ccb58a007fe5626d5765256a0c18b6f",
     "libtiff-4.7.2-h57b6509_4@5ccb58a007fe5626d5765256a0c18b6f",
     "zstd-1.6.0-h5c3369b_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libdeflate-1.27-h3e2fecd_0@5ccb58a007fe5626d5765256a0c18b6f",
     "lerc-4.3.0-he78707d_0@5ccb58a007fe5626d5765256a0c18b6f",
-    "libffi-3.7.0-h81df57d_1@5ccb58a007fe5626d5765256a0c18b6f",
-    "libiconv-1.18-h0cb94f2_3@5ccb58a007fe5626d5765256a0c18b6f",
-    "pango-1.58.3-h486456e_1@5ccb58a007fe5626d5765256a0c18b6f",
-    "libpango-devel-1.58.3-h0fe65e7_1@5ccb58a007fe5626d5765256a0c18b6f",
+    "libjpeg-turbo-3.2.2-hebe6cf0_2@5ccb58a007fe5626d5765256a0c18b6f",
     "libharfbuzz-15.2.0-h3ca84f1_1@5ccb58a007fe5626d5765256a0c18b6f",
-    "libharfbuzz-devel-15.2.0-h3ca84f1_1@5ccb58a007fe5626d5765256a0c18b6f",
     "wayland-1.26.0-hc1c935e_2@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxcomposite-0.4.7-h7cc23a3_1@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxcursor-1.2.3-h7cc23a3_1@5ccb58a007fe5626d5765256a0c18b6f",
@@ -947,18 +945,20 @@ conda_deps = [
     "epoxy-1.5.10-h7cc23a3_3@5ccb58a007fe5626d5765256a0c18b6f",
     "libdrm-2.4.134-h7cc23a3_0@5ccb58a007fe5626d5765256a0c18b6f",
     "hicolor-icon-theme-0.17-hfc2019e_4@5ccb58a007fe5626d5765256a0c18b6f",
+    "pango-1.58.3-h486456e_1@5ccb58a007fe5626d5765256a0c18b6f",
+    "libpango-devel-1.58.3-h0fe65e7_1@5ccb58a007fe5626d5765256a0c18b6f",
+    "libharfbuzz-devel-15.2.0-h3ca84f1_1@5ccb58a007fe5626d5765256a0c18b6f",
     "font-ttf-ubuntu-0.83-hc364b38_5@18d15a582b33db35de5b9b2165de46b2",
     "font-ttf-inconsolata-3.000-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
     "font-ttf-dejavu-sans-mono-2.37-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
     "font-ttf-source-code-pro-2.038-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
+    "bzip2-1.0.8-hda65f42_10@5ccb58a007fe5626d5765256a0c18b6f",
     "libuuid-2.42.4-hcfc3c73_1@5ccb58a007fe5626d5765256a0c18b6f",
     "libbrotlidec-1.2.1-ha411449_1@5ccb58a007fe5626d5765256a0c18b6f",
     "libbrotlicommon-1.2.1-h39a168f_1@5ccb58a007fe5626d5765256a0c18b6f",
     "pthread-stubs-0.4-h7cc23a3_1004@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxau-1.0.12-h7cc23a3_2@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxdmcp-1.1.5-h7cc23a3_2@5ccb58a007fe5626d5765256a0c18b6f",
-    "bzip2-1.0.8-hda65f42_10@5ccb58a007fe5626d5765256a0c18b6f",
-    "graphite2-1.3.15-h54a6638_1@5ccb58a007fe5626d5765256a0c18b6f",
     "at-spi2-core-2.40.3-h0630a04_0@5ccb58a007fe5626d5765256a0c18b6f",
     "dbus-1.16.2-he8c428d_2@5ccb58a007fe5626d5765256a0c18b6f",
     "libegl-1.7.1-ha4b6fd6_1@5ccb58a007fe5626d5765256a0c18b6f",
@@ -969,48 +969,48 @@ conda_deps = [
     "libgl-1.7.1-ha4b6fd6_1@5ccb58a007fe5626d5765256a0c18b6f",
     "libglx-devel-1.7.1-ha4b6fd6_1@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxxf86vm-1.1.7-h7cc23a3_1@5ccb58a007fe5626d5765256a0c18b6f",
-    "krb5-1.22.5-h60a1d8a_1@5ccb58a007fe5626d5765256a0c18b6f",
+    "krb5-1.22.5-h60a1d8a_2@5ccb58a007fe5626d5765256a0c18b6f",
     "libedit-3.1.20260512-pl5321h373387f_0@5ccb58a007fe5626d5765256a0c18b6f",
-    "openssl-3.6.5-h781a0a9_0@5ccb58a007fe5626d5765256a0c18b6f",
+    "graphite2-1.3.15-h54a6638_1@5ccb58a007fe5626d5765256a0c18b6f",
     "xkeyboard-config-2.48-hebe6cf0_1@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-xorgproto-2025.1-hebe6cf0_3@5ccb58a007fe5626d5765256a0c18b6f",
-    "freetype-2.15.0-h7804f48_2@5ccb58a007fe5626d5765256a0c18b6f",
     "xorg-libxtst-1.2.6-h7cc23a3_0@5ccb58a007fe5626d5765256a0c18b6f",
     "libpciaccess-0.19-hb03c661_1@5ccb58a007fe5626d5765256a0c18b6f",
     "keyutils-1.6.3-hebe6cf0_2@5ccb58a007fe5626d5765256a0c18b6f",
     "ca-certificates-2026.11.20-hbd8a1cb_0@18d15a582b33db35de5b9b2165de46b2",
+    "freetype-2.15.0-h7804f48_2@5ccb58a007fe5626d5765256a0c18b6f",
     "ncurses-6.6-hdb14827_1@5ccb58a007fe5626d5765256a0c18b6f",
 ]
 
 [tools."conda:graphviz"."platforms.macos-arm64"]
-checksum = "sha256:8af196ad92492c5edad1d5bd153ac46b80cc76f379b070cbc858590249fabcf4"
-url = "https://conda.anaconda.org/conda-forge/osx-arm64/graphviz-15.0.0-h8cdbfac_0.conda"
+checksum = "sha256:148c7ef89005eed1f79d6509c917ea3e9c6adc22f76ec2efda64652474a7fe17"
+url = "https://conda.anaconda.org/conda-forge/osx-arm64/graphviz-16.1.2-h4711e0c_0.conda"
 conda_deps = [
     "libexpat-2.11.0-h367fcd6_0@c1b73878875fcef502c3d18f6926f84c",
-    "librsvg-2.62.4-hc8ac265_0@c1b73878875fcef502c3d18f6926f84c",
     "libglib-2.90.3-h082bad5_0@c1b73878875fcef502c3d18f6926f84c",
+    "librsvg-2.62.4-hc8ac265_0@c1b73878875fcef502c3d18f6926f84c",
     "pcre2-10.49-he63d830_0@c1b73878875fcef502c3d18f6926f84c",
     "fonts-conda-ecosystem-1-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
-    "libzlib-1.3.2-hd9a3630_4@c1b73878875fcef502c3d18f6926f84c",
-    "libltdl-2.4.3a-h6111c0a_1@c1b73878875fcef502c3d18f6926f84c",
     "libpango-1.58.3-h81d24f2_1@c1b73878875fcef502c3d18f6926f84c",
     "fribidi-1.0.18-hb001647_0@c1b73878875fcef502c3d18f6926f84c",
-    "fontconfig-2.18.4-he47a414_0@c1b73878875fcef502c3d18f6926f84c",
     "libwebp-base-1.6.0-h202fb40_1@c1b73878875fcef502c3d18f6926f84c",
+    "libzlib-1.3.2-hd9a3630_4@c1b73878875fcef502c3d18f6926f84c",
+    "libltdl-2.4.3a-h6111c0a_1@c1b73878875fcef502c3d18f6926f84c",
     "libcxx-23.1.7-hc645fd0_0@c1b73878875fcef502c3d18f6926f84c",
+    "gts-0.7.6-h5d2dbe6_5@c1b73878875fcef502c3d18f6926f84c",
     "gtk3-3.24.52-h27750d9_3@c1b73878875fcef502c3d18f6926f84c",
     "liblzma-5.8.5-hd9a3630_0@c1b73878875fcef502c3d18f6926f84c",
     "glib-tools-2.90.3-h128b982_0@c1b73878875fcef502c3d18f6926f84c",
     "adwaita-icon-theme-51.0-unix_0@18d15a582b33db35de5b9b2165de46b2",
-    "gts-0.7.6-h5d2dbe6_5@c1b73878875fcef502c3d18f6926f84c",
-    "libgd-2.3.3-h1d22e79_14@c1b73878875fcef502c3d18f6926f84c",
-    "libpng-1.6.59-hf5e6511_0@c1b73878875fcef502c3d18f6926f84c",
     "gdk-pixbuf-2.44.8-hb301ebb_4@c1b73878875fcef502c3d18f6926f84c",
+    "libpng-1.6.59-hf5e6511_0@c1b73878875fcef502c3d18f6926f84c",
+    "libgd-2.3.3-h1d22e79_14@c1b73878875fcef502c3d18f6926f84c",
     "cairo-1.18.6-h659d059_3@c1b73878875fcef502c3d18f6926f84c",
     "fonts-conda-forge-1-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
+    "libharfbuzz-15.2.0-h8b06bb6_1@c1b73878875fcef502c3d18f6926f84c",
     "libfreetype-2.15.0-h5ce3bf5_2@c1b73878875fcef502c3d18f6926f84c",
     "libfreetype6-2.15.0-h7b907f4_2@c1b73878875fcef502c3d18f6926f84c",
-    "libharfbuzz-15.2.0-h8b06bb6_1@c1b73878875fcef502c3d18f6926f84c",
+    "fontconfig-2.19.0-h49a5491_0@c1b73878875fcef502c3d18f6926f84c",
     "libintl-1.0-hae62183_1@c1b73878875fcef502c3d18f6926f84c",
     "atk-1.0-2.38.0-hff3d478_5@c1b73878875fcef502c3d18f6926f84c",
     "epoxy-1.5.10-hbfe8426_3@c1b73878875fcef502c3d18f6926f84c",
@@ -1018,23 +1018,23 @@ conda_deps = [
     "pango-1.58.3-hd80215d_1@c1b73878875fcef502c3d18f6926f84c",
     "libpango-devel-1.58.3-hc2b364f_1@c1b73878875fcef502c3d18f6926f84c",
     "libharfbuzz-devel-15.2.0-h8b06bb6_1@c1b73878875fcef502c3d18f6926f84c",
-    "icu-79.1-py311h7f96da7_0@c1b73878875fcef502c3d18f6926f84c",
     "libxml2-16-2.15.4-ha49afa4_2@c1b73878875fcef502c3d18f6926f84c",
-    "libiconv-1.18-he4c29f2_3@c1b73878875fcef502c3d18f6926f84c",
     "libjpeg-turbo-3.2.2-h4c53d1a_2@c1b73878875fcef502c3d18f6926f84c",
     "libtiff-4.7.2-h9c541d4_4@c1b73878875fcef502c3d18f6926f84c",
     "zstd-1.6.0-hc9dc16f_0@c1b73878875fcef502c3d18f6926f84c",
     "libdeflate-1.27-h62135d0_0@c1b73878875fcef502c3d18f6926f84c",
     "lerc-4.3.0-h0699d0c_0@c1b73878875fcef502c3d18f6926f84c",
     "libffi-3.7.0-h47dc5ef_1@c1b73878875fcef502c3d18f6926f84c",
+    "libiconv-1.18-he4c29f2_3@c1b73878875fcef502c3d18f6926f84c",
+    "icu-79.1-py311h7f96da7_0@c1b73878875fcef502c3d18f6926f84c",
     "pixman-0.46.4-h784d473_3@c1b73878875fcef502c3d18f6926f84c",
     "font-ttf-ubuntu-0.83-hc364b38_5@18d15a582b33db35de5b9b2165de46b2",
     "font-ttf-inconsolata-3.000-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
     "font-ttf-dejavu-sans-mono-2.37-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
     "font-ttf-source-code-pro-2.038-hc364b38_1@18d15a582b33db35de5b9b2165de46b2",
+    "graphite2-1.3.15-h784d473_1@c1b73878875fcef502c3d18f6926f84c",
     "libbrotlidec-1.2.1-h5295a6a_1@c1b73878875fcef502c3d18f6926f84c",
     "libbrotlicommon-1.2.1-h1dcdb26_1@c1b73878875fcef502c3d18f6926f84c",
-    "graphite2-1.3.15-h784d473_1@c1b73878875fcef502c3d18f6926f84c",
     "bzip2-1.0.8-h4e30115_10@c1b73878875fcef502c3d18f6926f84c",
     "freetype-2.15.0-h4bfaf29_2@c1b73878875fcef502c3d18f6926f84c",
 ]
