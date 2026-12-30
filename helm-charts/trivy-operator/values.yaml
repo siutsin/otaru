@@ -1,4 +1,4 @@
-# Light mode for Pi nodes: only vuln and config audit scanners run.
+# Light mode for Pi nodes: no SBOM, RBAC, infra or compliance scans.
 trivy-operator:
   image:
     registry: dhi.io
@@ -24,7 +24,7 @@ trivy-operator:
     # The ConfigMap is read only at start and not in the checksum, so Reloader restarts it.
     annotations:
       configmap.reloader.stakater.com/reload: trivy-operator
-    exposedSecretScannerEnabled: false
+    exposedSecretScannerEnabled: true
     sbomGenerationEnabled: false
     rbacAssessmentScannerEnabled: false
     infraAssessmentScannerEnabled: false
