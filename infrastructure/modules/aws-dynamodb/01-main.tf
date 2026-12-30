@@ -15,6 +15,7 @@ module "dynamodb_table" {
   read_capacity       = each.value.billing_mode == "PROVISIONED" ? each.value.read_capacity : null
   write_capacity      = each.value.billing_mode == "PROVISIONED" ? each.value.write_capacity : null
 
+  deletion_protection_enabled    = true
   point_in_time_recovery_enabled = true
   stream_enabled                 = true
   stream_view_type               = "NEW_AND_OLD_IMAGES"
