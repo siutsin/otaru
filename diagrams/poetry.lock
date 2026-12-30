@@ -52,18 +52,6 @@ jupyter = ["ipython (>=7.8.0)", "tokenize-rt (>=3.2.0)"]
 uvloop = ["uvloop (>=0.15.2) ; sys_platform != \"win32\"", "winloop (>=0.5.0) ; sys_platform == \"win32\""]
 
 [[package]]
-name = "cfgv"
-version = "3.5.0"
-description = "Validate configuration and produce human readable error messages."
-optional = false
-python-versions = ">=3.10"
-groups = ["main"]
-files = [
-    {file = "cfgv-3.5.0-py2.py3-none-any.whl", hash = "sha256:a8dc6b26ad22ff227d2634a65cb388215ce6cc96bbcc5cfde7641ae87e8dacc0"},
-    {file = "cfgv-3.5.0.tar.gz", hash = "sha256:d5b1034354820651caa73ede66a6294d6e95c1b00acc5e9b098e917404669132"},
-]
-
-[[package]]
 name = "click"
 version = "8.5.1"
 description = "Composable command line interface toolkit"
@@ -77,44 +65,19 @@ files = [
 
 [[package]]
 name = "diagrams"
-version = "0.25.1"
+version = "0.26.0"
 description = "Diagram as Code"
 optional = false
 python-versions = "~=3.9"
 groups = ["main"]
 files = [
-    {file = "diagrams-0.25.1-py3-none-any.whl", hash = "sha256:90698eaa74c027dfffd8306ba7f08ee543959205024050a6357f34eae9961345"},
-    {file = "diagrams-0.25.1.tar.gz", hash = "sha256:87480ba0b2d26987a69f7d553aa0cb1cebf1406adc03fef7031bdfff026bfc51"},
+    {file = "diagrams-0.26.0-py3-none-any.whl", hash = "sha256:33ba3589314c689229090e75ee2c2438e15279d570c219c92bea277e414c3840"},
+    {file = "diagrams-0.26.0.tar.gz", hash = "sha256:e7398ad9016aa2f25b27b9bea19b38b9b82935a11952729b631c2bcdd5016806"},
 ]
 
 [package.dependencies]
-graphviz = ">=0.13.2,<0.21.0"
+graphviz = ">=0.13.2,<0.22.0"
 jinja2 = ">=2.10,<4.0"
-pre-commit = ">=4.0.1,<5"
-
-[[package]]
-name = "distlib"
-version = "0.4.5"
-description = "Distribution utilities"
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "distlib-0.4.5-py2.py3-none-any.whl", hash = "sha256:5ecb9de421959c555a9c322614685c4584c5875030047663ae54042ffca80a61"},
-    {file = "distlib-0.4.5.tar.gz", hash = "sha256:0e40821787eb8831fad1a5a240bc1492f4b206dac47b2f6307576109a6539020"},
-]
-
-[[package]]
-name = "filelock"
-version = "4.5.0"
-description = "A platform independent file lock."
-optional = false
-python-versions = ">=3.11"
-groups = ["main"]
-files = [
-    {file = "filelock-4.5.0-py3-none-any.whl", hash = "sha256:a8ddb01559ffd4c9c946fca85ab44e6f02510d6274b95a6a6c465644b953fa36"},
-    {file = "filelock-4.5.0.tar.gz", hash = "sha256:1b2ac1aef79147ee7493314a3e2699cf5d84987f18880b3fd6454fbd16c65a7b"},
-]
 
 [[package]]
 name = "graphviz"
@@ -132,21 +95,6 @@ files = [
 dev = ["flake8", "pep8-naming", "tox (>=3)", "twine", "wheel"]
 docs = ["sphinx (>=5,<7)", "sphinx-autodoc-typehints", "sphinx-rtd-theme"]
 test = ["coverage", "pytest (>=7,<8.1)", "pytest-cov", "pytest-mock (>=3)"]
-
-[[package]]
-name = "identify"
-version = "2.6.20"
-description = "File identification library for Python"
-optional = false
-python-versions = ">=3.10"
-groups = ["main"]
-files = [
-    {file = "identify-2.6.20-py2.py3-none-any.whl", hash = "sha256:6a16b69b93187244e0548cbfd25b3e4a6f9a7a2ad784625c3bec2b8d27b81aaa"},
-    {file = "identify-2.6.20.tar.gz", hash = "sha256:ad729860a923858d26917c2f4fb0a1d83d27a75b1e090c06440c573f048f3285"},
-]
-
-[package.extras]
-license = ["ukkonen"]
 
 [[package]]
 name = "jinja2"
@@ -340,28 +288,12 @@ files = [
 ]
 
 [[package]]
-name = "nodeenv"
-version = "1.12.0"
-description = "Node.js virtual environment builder"
-optional = false
-python-versions = ">=3.10"
-groups = ["main"]
-files = [
-    {file = "nodeenv-1.12.0-py3-none-any.whl", hash = "sha256:80644d65c10cc2be12e3e4b54b3367ff288c7ad24ae75c2dcc65454fc7449d4d"},
-    {file = "nodeenv-1.12.0.tar.gz", hash = "sha256:4ea7f88339310afebc3253f2c7a91b94bacf97d73a36a5c108962abdfaca501e"},
-]
-
-[package.extras]
-certifi = ["certifi"]
-completion = ["shtab (>=1.11)"]
-
-[[package]]
 name = "packaging"
 version = "26.4"
 description = "Core utilities for Python packages"
 optional = false
 python-versions = ">=3.10"
-groups = ["main", "dev"]
+groups = ["dev"]
 files = [
     {file = "packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"},
     {file = "packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a"},
@@ -390,45 +322,11 @@ version = "4.14.10"
 description = "A small Python package for determining appropriate platform-specific dirs, e.g. a `user data dir`."
 optional = false
 python-versions = ">=3.11"
-groups = ["main", "dev"]
+groups = ["dev"]
 files = [
     {file = "platformdirs-4.14.10-py3-none-any.whl", hash = "sha256:07e98f10d92bf06a67da3ed7c0ddaf972b44d2325294e42e63bf7ac56eb98207"},
     {file = "platformdirs-4.14.10.tar.gz", hash = "sha256:4c3da89ceb5c706064290a7c1e38bda618f8efeeecb10b738312a35ed6d9e2f0"},
 ]
-
-[[package]]
-name = "pre-commit"
-version = "4.7.0"
-description = "A framework for managing and maintaining multi-language pre-commit hooks."
-optional = false
-python-versions = ">=3.11"
-groups = ["main"]
-files = [
-    {file = "pre_commit-4.7.0-py2.py3-none-any.whl", hash = "sha256:2e229038ad3656081b70c27913157e4b636ef306f643f024a8a8e3f0f7b2f877"},
-    {file = "pre_commit-4.7.0.tar.gz", hash = "sha256:1f3deee12b914c8fa184bd2b5953391c2e4f36763e403d4a23dc9983fa7c6e86"},
-]
-
-[package.dependencies]
-cfgv = ">=2.0.0"
-identify = ">=1.0.0"
-nodeenv = ">=0.11.1"
-pyyaml = ">=5.1"
-virtualenv = ">=20.10.0"
-
-[[package]]
-name = "python-discovery"
-version = "1.9.11"
-description = "Python interpreter discovery"
-optional = false
-python-versions = ">=3.9"
-groups = ["main"]
-files = [
-    {file = "python_discovery-1.9.11-py3-none-any.whl", hash = "sha256:d6807cc4100f1479bf06e0758bccd07e51781da9562cae90ab24252516f0fc66"},
-    {file = "python_discovery-1.9.11.tar.gz", hash = "sha256:08c3b3f48ddd712f537bd7b85998529fadcc258102aaa859f2f9fcc8ee3d479e"},
-]
-
-[package.dependencies]
-filelock = ">=3.16.1"
 
 [[package]]
 name = "pytokens"
@@ -491,7 +389,7 @@ version = "6.0.5"
 description = "YAML parser and emitter for Python"
 optional = false
 python-versions = ">=3.10"
-groups = ["main", "dev"]
+groups = ["dev"]
 files = [
     {file = "pyyaml-6.0.5-cp310-cp310-macosx_10_15_x86_64.whl", hash = "sha256:7ee8c95b9882fd00cc32ef3bb61a1cce63d373f70ccc486b669ae2b97a87516e"},
     {file = "pyyaml-6.0.5-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:4669bbe5e38dc123de3f08337093f3e611152519c271209ba8fcd3d7ffc5e783"},
@@ -570,26 +468,7 @@ files = [
     {file = "pyyaml-6.0.5.tar.gz", hash = "sha256:0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4"},
 ]
 
-[[package]]
-name = "virtualenv"
-version = "21.17.3"
-description = "Virtual Python Environment builder"
-optional = false
-python-versions = ">=3.10"
-groups = ["main"]
-files = [
-    {file = "virtualenv-21.17.3-py3-none-any.whl", hash = "sha256:f5b1a2beba2fcb0c0c2a2eed7ba25af330f213d67b31eb6ffca64a3151fe7997"},
-    {file = "virtualenv-21.17.3.tar.gz", hash = "sha256:a914ca41ce500372d067a82ca456f50f337b69052ea92ce6e6fbf960d7a4f67f"},
-]
-
-[package.dependencies]
-distlib = ">=0.4.3,<1"
-filelock = ">=3.24.2,<5"
-packaging = ">=26.3"
-platformdirs = ">=4.4,<5"
-python-discovery = ">=1.6.1"
-
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "899e7a8678d7181b6f6a516ba0aac470832acb29e1d34ce2babdfde95dd6dc0c"
+content-hash = "d2633a8550cce0a687ab2bfad66f69b957319a9898b84a0ccade913424a234c6"
