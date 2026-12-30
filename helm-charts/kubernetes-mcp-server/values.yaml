@@ -30,7 +30,9 @@ kubernetes-mcp-server:
   image:
     registry: quay.io
     repository: containers/kubernetes_mcp_server
-    version: v0.2.0@sha256:2435ffc744a763df4df29369b222ff4dac98a23ac10493ecf464b7ececd483e0
+    # No release after v0.2.0 (2026-12-07); the 2026-12-23 latest build clears
+    # every fixable HIGH finding. Three krb5-libs findings have no fix yet.
+    version: latest@sha256:0340e0cecee07e1e0d587ff4212dcc0c2445d2b1c34b6f3c5b6f3299b3e4fcb5
   ingress:
     enabled: false
   service:
