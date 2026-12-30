@@ -4,7 +4,7 @@ controller:
   enabled: false
   image:
     repository: dhi.io/snapshot-controller
-    tag: 8.7.1@sha256:2a27bd4d1144fecd7e5a3221225c9d4eb85370bee63c887f697dfe80067db1a0
+    tag: 8.7.1@sha256:d4b8fe5cab4f4dbbb5aae598be49dea61cd31c52299c565bfd8053ee6b3a516d
   resources:
     # 30d p50 18.5MiB, max 61.8MiB; request at the 32Mi floor (2026-09-27).
     requests:
