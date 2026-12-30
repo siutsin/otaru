@@ -83,7 +83,7 @@ prometheus:
       image:
         # The digest field would override this pin.
         repository: dhi.io/prometheus-config-reloader
-        tag: 0.96.0@sha256:0d42098566588ed5aa9073a4afba5d20e3127ecf19b4c2087a22eafcc8eefcdf
+        tag: 0.96.0@sha256:6cd35e4c8eafadb2169f69a3fa2e297fef26d57e84b36060fb74463cc00f0fd4
         digest: ""
       resources:
         requests:
@@ -102,7 +102,7 @@ prometheus:
   server:
     image:
       repository: dhi.io/prometheus
-      tag: 3.17.0@sha256:f1c5b8c79601a31d9c0cdcfcf170c09ca4e119156e2541ecfae805b37f637f33
+      tag: 3.17.0@sha256:304b5944c0dcd05f97fea6349bd7588da835531f92587c4da64ce3eda0399ee9
     deploymentAnnotations:
       secret.reloader.stakater.com/reload: blackbox-scrape-config
     # 2026-07-25: without a PDB the descheduler (HighNodeUtilization) evicted
@@ -987,7 +987,7 @@ grafana:
   image:
     registry: dhi.io
     repository: grafana
-    tag: 13.4.1@sha256:230bf84325cec39b2fed26b1281302dae5bdcc3780c388cf47110edf36409102
+    tag: 13.4.1@sha256:81e83016f6034f2ee090aa8aa9d558cf796b6a03e2b6470d55ccbc510cc38a81
   resources:
     # Memory limit 512Mi: dashboard use hit the old 128Mi limit and failed probes.
     # Request below limit is user-approved (2026-09-22).
@@ -1516,7 +1516,7 @@ alloy:
     image:
       registry: dhi.io
       repository: prometheus-config-reloader
-      tag: 0.96.0@sha256:0d42098566588ed5aa9073a4afba5d20e3127ecf19b4c2087a22eafcc8eefcdf
+      tag: 0.96.0@sha256:6cd35e4c8eafadb2169f69a3fa2e297fef26d57e84b36060fb74463cc00f0fd4
     # Kyverno denied the chart default, which sets requests only.
     resources:
       requests:

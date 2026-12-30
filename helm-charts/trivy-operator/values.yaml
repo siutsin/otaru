@@ -3,7 +3,7 @@ trivy-operator:
   image:
     registry: dhi.io
     repository: trivy-operator
-    tag: 0.37.0@sha256:bd28d3bc439370a2b289fc5456cbdd33b8494e8053e5df2b14eb7c2b5efde5ca
+    tag: 0.37.0@sha256:6b46398514b52dacb0ce229121eea8a91828b943bc853392107e940908a4a7a0
   podSecurityContext:
     # Image default UID, pinned so the non-root policy sees it.
     runAsNonRoot: true

@@ -1,6 +1,6 @@
 dependencies:
 - name: k8s-cleaner
   repository: oci://ghcr.io/gianlucam76/charts
-  version: 0.24.0
-digest: sha256:b1e54e40dc33854a3277f6a55d3e047ce1b1b7287a772d2a8a96cdde44a2523b
-generated: "2026-10-11T00:08:41.465112171Z"
+  version: 0.25.0
+digest: sha256:2c9d808b5b66624e59cc996abd31c9a91f04d4152622d8fbabae999c9f704bc8
+generated: "2026-12-30T21:31:19.022351216Z"
