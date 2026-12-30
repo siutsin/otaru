@@ -9,6 +9,8 @@ metadata:
     app.kubernetes.io/version: {{ $version | quote }}
   annotations:
     reloader.stakater.com/auto: "true"
+    # Repave restarts drop in-progress drives (drive 1269 split on 2026-12-30).
+    otaru.io/skip-repave: "true"
 spec:
   selector:
     matchLabels:

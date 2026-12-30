@@ -79,7 +79,9 @@ spec:
           -- The Tailscale operator strips restartedAt, so its sets always look stale.
           local managed = resource.metadata.labels ~= nil
             and resource.metadata.labels["tailscale.com/managed"] == "true"
-          if age > maxAge and not managed then
+          local skip = resource.metadata.annotations ~= nil
+            and resource.metadata.annotations["otaru.io/skip-repave"] == "true"
+          if age > maxAge and not managed and not skip then
             table.insert(stale, {resource = resource, age = age})
           end
         end
