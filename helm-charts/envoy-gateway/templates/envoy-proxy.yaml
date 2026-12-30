@@ -21,6 +21,12 @@ spec:
             ambient.istio.io/dns-capture: "false"
           affinity:
 {{ toYaml .Values.envoyProxy.affinity | indent 12 }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
         # No first-class field for shutdown-manager resources; a patch is the
         # documented way. It also sets read-only rootfs with /tmp for envoy.
         # https://gateway.envoyproxy.io/docs/tasks/operations/customize-envoyproxy/
