@@ -44,7 +44,7 @@ metallb:
   controller:
     image:
       repository: dhi.io/metallb-controller
-      tag: 0.16.2@sha256:14086b9434cca92ef5cebd2fb98fdf9f05316f38545f063df18f7b3966631bff
+      tag: 0.16.2@sha256:eabe511f3d631129d168058fe48697c7bfdbd47f2ac18ef20f293f7d0fcab8c7
     securityContext:
       seccompProfile:
         type: RuntimeDefault
