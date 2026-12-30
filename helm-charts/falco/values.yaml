@@ -382,11 +382,6 @@ falco:
             comps: [=, =, =]
             values:
               - [searxng, docker.io/searxng/searxng, searxng]
-          - name: monitoring_grafana_startup_setuid
-            fields: [container.name, container.image.repository, k8s.ns.name]
-            comps: [=, =, =]
-            values:
-              - [grafana, docker.io/grafana/grafana, monitoring]
           - name: loki_gateway_nginx_startup_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
