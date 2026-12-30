@@ -87,6 +87,12 @@
       automerge: false,
     },
     {
+      // Check the proxy version against the Gateway release before merging.
+      matchPackageNames: ['gateway-helm', 'docker.io/envoyproxy/gateway-helm', 'dhi.io/envoy-gateway', 'dhi.io/envoy'],
+      groupName: 'envoy-gateway',
+      automerge: false,
+    },
+    {
       // Istio charts move together in one PR.
       matchManagers: ['helmv3'],
       matchPackageNames: ['base', 'cni', 'istiod', 'ztunnel'],
