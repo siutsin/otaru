@@ -114,6 +114,9 @@ envoy-gateway:
             type: GatewayNamespace
 
 envoyProxy:
+  image:
+    repository: dhi.io/envoy
+    tag: 1.40.2@sha256:752ee788f8a6fdcde27dc272c8ee318c3c069351b7db44f33547b72ea922fb8f
   # Two replicas spread across nodes so one node hiccup does not drop
   # public traffic or uptime probes.
   replicas: 2

@@ -12,6 +12,7 @@ spec:
       envoyDeployment:
         replicas: {{ .Values.envoyProxy.replicas }}
         container:
+          image: "{{ .Values.envoyProxy.image.repository }}:{{ .Values.envoyProxy.image.tag }}"
           resources:
 {{ toYaml .Values.envoyProxy.resources | indent 12 }}
         pod:

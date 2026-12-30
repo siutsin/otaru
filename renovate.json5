@@ -87,6 +87,17 @@
       automerge: false,
     },
     {
+      matchPackageNames: ['gateway-helm', 'docker.io/envoyproxy/gateway-helm', 'dhi.io/envoy-gateway', 'dhi.io/envoy'],
+      groupName: 'envoy-gateway',
+      // Keep patches available while a new proxy minor waits for Gateway.
+      separateMinorPatch: true,
+    },
+    {
+      matchPackageNames: ['dhi.io/envoy'],
+      matchUpdateTypes: ['minor', 'major'],
+      automerge: false,
+    },
+    {
       // Istio charts move together in one PR.
       matchManagers: ['helmv3'],
       matchPackageNames: ['base', 'cni', 'istiod', 'ztunnel'],
