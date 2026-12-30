@@ -24,7 +24,12 @@ metallb:
   frrk8s:
     enabled: false
   speaker:
+    image:
+      repository: dhi.io/metallb-speaker
+      tag: 0.16.2@sha256:80b18075b9b278ed63d6ffeb81fc8de4cdc93cf4633840b22698ae5144f77ea0
     securityContext:
+      # Keep the upstream speaker UID. The hardened image defaults to 65532.
+      runAsUser: 0
       seccompProfile:
         type: RuntimeDefault
     resources: *speakerMainResources

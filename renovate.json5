@@ -122,7 +122,7 @@
       groupName: 'cert-manager',
     },
     {
-      matchPackageNames: ['metallb', 'dhi.io/metallb-controller'],
+      matchPackageNames: ['metallb', 'dhi.io/metallb-controller', 'dhi.io/metallb-speaker'],
       groupName: 'metallb',
     },
     {
