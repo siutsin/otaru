@@ -46,10 +46,10 @@
       managerFilePatterns: [
         '/^helm-charts/jung2bot/templates/cron-job\\.yaml$/',
         '/^helm-charts/teslamate/values\\.yaml$/',
-        '/^helm-charts/cloudnative-pg-clusters/templates/test\\.yaml$/',
+        '/^helm-charts/cloudnative-pg-clusters/templates/(?:test|backup-orphan-report)\\.yaml$/',
       ],
       matchStrings: [
-        "(?<depName>curlimages/curl|postgres):(?<currentValue>[^@\\s\"']+)@(?<currentDigest>sha256:[a-f0-9]+)",
+        "(?<depName>curlimages/curl|postgres|dhi\\.io/awscli):(?<currentValue>[^@\\s\"']+)@(?<currentDigest>sha256:[a-f0-9]+)",
       ],
       datasourceTemplate: 'docker',
     },

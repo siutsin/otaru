@@ -120,7 +120,7 @@ spec:
                   ephemeral-storage: 64Mi
           containers:
             - name: report
-              image: amazon/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
+              image: dhi.io/awscli:2.43.7-dev@sha256:6facc33d979e09b96bee3a4c752f67a7c0563f40d73e61306540c2aa96c1d8c2
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
