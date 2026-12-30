@@ -41,6 +41,14 @@
       datasourceTemplate: 'helm',
     },
     {
+      customType: 'regex',
+      managerFilePatterns: ['/^argocd/lib/helm-overrides\\.libsonnet$/'],
+      matchStrings: [
+        "repository: '(?<depName>dhi\\.io/cloudnative-pg)', tag: '(?<currentValue>[^@']+)@(?<currentDigest>sha256:[a-f0-9]+)'",
+      ],
+      datasourceTemplate: 'docker',
+    },
+    {
       // Digest-pinned images written inline in templates and values.
       customType: 'regex',
       managerFilePatterns: [
@@ -61,7 +69,13 @@
       versioning: 'regex:^(?<compatibility>.+)/v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
     },
     {
-      // A CloudNativePG operator upgrade restarts the databases.
+      // Even an operator digest change restarts both databases.
+      matchPackageNames: ['cloudnative-pg', 'dhi.io/cloudnative-pg'],
+      groupName: 'cloudnative-pg',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+      automerge: false,
+    },
+    {
       matchManagers: ['custom.regex'],
       automerge: false,
     },

@@ -183,9 +183,8 @@ plain reboot until the initramfs unlock step runs.
 ## CloudNativePG Upgrades
 
 The operator chart version is `targetRevision` in `argocd/manifest.jsonnet`.
-Renovate opens the PR and a human merges it, because an operator upgrade
-restarts every database. A single-instance cluster, such as `hydra`, is down
-during its restart.
+Keep the tag in `argocd/lib/helm-overrides.libsonnet` at the chart’s `appVersion`.
+A human merges each Renovate PR because even a digest change restarts every database.
 
 1. Read the release notes and the "Upgrading to" section for every version in
   between. Check that the Barman Cloud plugin supports the new version.

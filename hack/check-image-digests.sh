@@ -176,6 +176,13 @@ while IFS= read -r -d '' file; do
     collect_pins "$file"
 done < <(find "$CHARTS_DIR" -name '*.yaml' -print0)
 
+if [ "$#" -eq 0 ]; then
+    jsonnet -S -e '
+      local image = (import "argocd/lib/helm-overrides.libsonnet").cnpg.valuesObject.image;
+      std.join("|", [image.repository, image.tag, "argocd/lib/helm-overrides.libsonnet"])
+    ' >> "$PINS_FILE" || exit_with_error "Cannot read the CloudNativePG operator pin"
+fi
+
 sort -u -t '|' -k1,1 -k2,2 "$PINS_FILE" -o "$PINS_FILE"
 
 checked=0
