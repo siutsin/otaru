@@ -16,7 +16,7 @@ irsa:
 app:
   image:
     repository: ghcr.io/siutsin/telegram-jung2-bot
-    tag: jung2bot-6.3.0@sha256:5c1b844ebcd846e895942203a10058675397415bf1009c9ab146509c13687c2e
+    tag: jung2bot-6.3.3@sha256:b81c36121057b093878c24c352cff5cca4f4134f95161083fbc562ebc39b4034
   env:
     awsRegion: eu-west-1
     chatIdTable: jung2bot-prod-chatIds
