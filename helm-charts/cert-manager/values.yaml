@@ -9,7 +9,7 @@ _shared:
 cert-manager:
   image:
     repository: dhi.io/cert-manager-controller
-    tag: 1.22.0@sha256:930b4fed6684e753bb2ac2b99b88e04e003194db16705e8b6107a9ff74622e50
+    tag: 1.22.0@sha256:cbad0d5af0cf1943ed50116da788eba89c5407836602a70c6f36db24b0e841c0
   affinity:
     <<: *preferredPodAntiAffinity
   containerSecurityContext:
@@ -29,7 +29,7 @@ cert-manager:
   cainjector:
     image:
       repository: dhi.io/cert-manager-cainjector
-      tag: 1.22.0@sha256:d34eff4688bd1e01b9a9f1300e13d48ba84e15caeffee5ec065cb98fe1dcc03d
+      tag: 1.22.0@sha256:2c172d14336d68c5d48ecb8a9f44f0ab0cafdf90b919180f8fdb117f440be79a
     affinity:
       <<: *preferredPodAntiAffinity
     containerSecurityContext:
@@ -49,7 +49,7 @@ cert-manager:
   webhook:
     image:
       repository: dhi.io/cert-manager-webhook
-      tag: 1.22.0@sha256:9f28308c0b96ca5fdbdda030de0c8eddeb051aec139d0edaba520d78670ccc6b
+      tag: 1.22.0@sha256:74eef19144030eb2a473bff673cb6f668806d2e8c357fc622128fc8a8dcab9dc
     affinity:
       <<: *preferredPodAntiAffinity
     containerSecurityContext:
@@ -69,7 +69,7 @@ cert-manager:
   startupapicheck:
     image:
       repository: dhi.io/cert-manager-startupapicheck
-      tag: 1.22.0@sha256:c02fb96cf000089c81f3e75a61a454005e94fa4041c7190d1c1fa00f7db7eebe
+      tag: 1.22.0@sha256:6ef4e07eb7c2d553147f26d6f5e84c19b0205588ce053cd5bc213d6d819f1431
     # The chart default sets no UID, so the policy reads the job as root.
     containerSecurityContext:
       runAsUser: 65532
