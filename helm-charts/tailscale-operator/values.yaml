@@ -72,6 +72,11 @@ tailscale-operator:
       limits:
         memory: 93Mi
         ephemeral-storage: 64Mi
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      seccompProfile:
+        type: RuntimeDefault
     securityContext:
       # Read-only root stays off: the chart has no volume hook for a writable
       # dir, so tsnet uses HOME=/tmp (see extraEnv).
