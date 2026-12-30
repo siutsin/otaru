@@ -985,8 +985,9 @@ grafana:
     failureThreshold: 24
   # Pinned directly: the chart bundles an older Grafana with critical CVEs.
   image:
-    repository: grafana/grafana
-    tag: 13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    registry: dhi.io
+    repository: grafana
+    tag: 13.4.1@sha256:711ee43ef5aa91c15efd31bd72c7b12ecce45d7dde90969fed24118523e45177
   resources:
     # Memory limit 512Mi: dashboard use hit the old 128Mi limit and failed probes.
     # Request below limit is user-approved (2026-09-22).
@@ -1068,6 +1069,9 @@ grafana:
           options:
             path: /var/lib/grafana/dashboards
   grafana.ini:
+    # The hardened image ships Canvas only as a core plug-in.
+    plugin.canvas:
+      as_external: false
     # The connector signs in with a Hydra JWT for client `muse`, because service
     # account tokens die with the ephemeral database. expect_claims pins
     # issuer, subject and client id so no other Hydra client passes. JWKS
