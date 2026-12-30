@@ -89,10 +89,7 @@
     {
       matchPackageNames: ['gateway-helm', 'docker.io/envoyproxy/gateway-helm', 'dhi.io/envoy-gateway', 'dhi.io/envoy'],
       groupName: 'envoy-gateway',
-    },
-    {
       // Keep patches available while a new proxy minor waits for Gateway.
-      matchPackageNames: ['dhi.io/envoy'],
       separateMinorPatch: true,
     },
     {
