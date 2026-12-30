@@ -101,7 +101,7 @@ spec:
           serviceAccountName: {{ .Values.name }}-verify-pitr
           containers:
             - name: verify-pitr
-              image: alpine/kubectl:1.37.2@sha256:02791a008d526a0b2ca9edc9692d86933b4a164e64d1c012eb46e30fca18d818
+              image: dhi.io/kubectl:1.37.2-alpine3.24-dev@sha256:fa2f5305eb25be405008f4f7ea0827b7686985b9029eeba5f51339f078820416
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
