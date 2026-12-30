@@ -5,6 +5,11 @@ metrics-server:
   podLabels:
     # metrics-server is scraped directly by the Kubernetes API aggregation path; keep its Pod IP outside ambient interception.
     istio.io/dataplane-mode: none
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
   service:
     annotations:
       mesh.otaru.io/non-ambient-endpoints: "true"
