@@ -72,6 +72,7 @@
       // Even an operator digest change restarts both databases.
       matchPackageNames: ['cloudnative-pg', 'dhi.io/cloudnative-pg'],
       groupName: 'cloudnative-pg',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
       automerge: false,
     },
     {

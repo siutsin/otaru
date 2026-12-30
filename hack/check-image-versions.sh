@@ -40,4 +40,14 @@ for entry in "${charts[@]}"; do
     fi
   done
 done
+# Argo CD installs this chart directly, so there is no local archive.
+source_json=$(jsonnet -e '[a.spec.source for a in import "argocd/manifest.jsonnet" if a.metadata.name == "cloudnative-pg"][0]')
+repo=$(jq -er '.repoURL' <<< "$source_json")
+version=$(jq -er '.targetRevision' <<< "$source_json")
+tag=$(jq -er '.helm.valuesObject.image.tag' <<< "$source_json")
+app=$(helm show chart cloudnative-pg --repo "$repo" --version "$version" | yq -e '.appVersion')
+if [[ "${tag%%@*}" != "${app#v}" ]]; then
+  echo "cloudnative-pg: image tag ${tag%%@*} differs from chart $version appVersion $app"
+  failed=1
+fi
 exit "$failed"
