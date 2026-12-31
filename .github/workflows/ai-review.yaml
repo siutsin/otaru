@@ -28,7 +28,7 @@ jobs:
         # The offline audit ignores the policy and misreads SHA-256 pins.
         uses: siutsin/actions/ai-review@d30f65a0d3d8dcf808ac6c77f849bdc8db2c9c522dd3d240dc89a10a7051809d # ai-review/v1.0.0 # zizmor: ignore[unpinned-uses]
         with:
-          providers: codex,claude
+          providers: claude
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           max_turns: ""
           instructions: |
