@@ -44,7 +44,7 @@ trivy-operator:
     registry:
       mirror:
         dhi.io: zot.zot.svc.cluster.local:5000/dhi.io
-        'dhi.io:443': zot.zot.svc.cluster.local:5000/dhi.io
+        # No dhi.io:443 entry: a colon makes the rendered ConfigMap key invalid.
     nonSslRegistries:
       zot: zot.zot.svc.cluster.local:5000
     # No outbound Maven calls from scans.
