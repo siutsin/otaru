@@ -30,7 +30,7 @@ spec:
       {{- end }}
       initContainers:
         - name: seed-config-includes
-          image: "{{ .Values.deployment.image.repository }}:{{ .Values.deployment.image.tag }}"
+          image: "{{ .Values.deployment.initImage.repository }}:{{ .Values.deployment.initImage.tag }}"
           command:
             - /bin/sh
             - -ec
@@ -42,6 +42,8 @@ spec:
                 fi
               done
           securityContext:
+            # /config is root:root; dhi.io/busybox defaults to UID 65532.
+            runAsUser: 0
             allowPrivilegeEscalation: false
             capabilities:
               drop:
