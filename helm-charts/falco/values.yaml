@@ -311,12 +311,12 @@ falco:
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
             values:
-              - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, teslamate]
+              - [plugin-barman-cloud, dhi.io/cloudnative-pg-plugin-barman-cloud-sidecar, teslamate]
           - name: hydra_verify_pitr_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]
             values:
-              - [plugin-barman-cloud, ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar, hydra]
+              - [plugin-barman-cloud, dhi.io/cloudnative-pg-plugin-barman-cloud-sidecar, hydra]
           - name: teslamate_bootstrap_setuid
             fields: [container.name, container.image.repository, k8s.ns.name]
             comps: [=, =, =]

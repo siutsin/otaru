@@ -50,4 +50,35 @@ if [[ "${tag%%@*}" != "${app#v}" ]]; then
   echo "cloudnative-pg: image tag ${tag%%@*} differs from chart $version appVersion $app"
   failed=1
 fi
+# The Barman plugin and its sidecar are released together. The sidecar pin is
+# base64 in a Secret, so Renovate can move the plugin image on its own.
+# Regenerating the chart manifest restores the upstream ghcr.io pins, so
+# require the dhi.io repositories here as well as matching tags.
+plugin_image=$(yq -r '.spec.template.spec.containers[0].image' helm-charts/cloudnative-pg-plugin-barman-cloud/templates/deployment-barman-cloud.yaml)
+sidecar_secret=(helm-charts/cloudnative-pg-plugin-barman-cloud/templates/secret-plugin-barman-cloud-*.yaml)
+sidecar_image=""
+if [[ ${#sidecar_secret[@]} -eq 1 && -f "${sidecar_secret[0]}" ]]; then
+  sidecar_image=$(yq -r '.data.SIDECAR_IMAGE' "${sidecar_secret[0]}" | base64 -d)
+else
+  echo "cloudnative-pg-plugin-barman-cloud: expected one sidecar Secret template"
+  failed=1
+fi
+case "$plugin_image" in
+  dhi.io/cloudnative-pg-plugin-barman-cloud:*@sha256:*) ;;
+  *) echo "cloudnative-pg-plugin-barman-cloud: plugin image $plugin_image is not a pinned dhi.io image"; failed=1 ;;
+esac
+case "$sidecar_image" in
+  dhi.io/cloudnative-pg-plugin-barman-cloud-sidecar:*@sha256:*) ;;
+  *) echo "cloudnative-pg-plugin-barman-cloud: sidecar image $sidecar_image is not a pinned dhi.io image"; failed=1 ;;
+esac
+if [[ -n "$sidecar_image" ]]; then
+  plugin_tag="${plugin_image%%@*}"
+  plugin_tag="${plugin_tag##*:}"
+  sidecar_tag="${sidecar_image%%@*}"
+  sidecar_tag="${sidecar_tag##*:}"
+  if [[ "${plugin_tag#v}" != "${sidecar_tag#v}" ]]; then
+    echo "cloudnative-pg-plugin-barman-cloud: plugin tag $plugin_tag differs from sidecar tag $sidecar_tag"
+    failed=1
+  fi
+fi
 exit "$failed"

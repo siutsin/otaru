@@ -49,6 +49,17 @@
       datasourceTemplate: 'docker',
     },
     {
+      // The Barman plugin image is pinned inline in its Deployment template.
+      // The sidecar pin is base64 in a Secret, so Renovate cannot track it;
+      // check-image-versions.sh fails a PR where the two tags differ.
+      customType: 'regex',
+      managerFilePatterns: ['/^helm-charts/cloudnative-pg-plugin-barman-cloud/templates/deployment-barman-cloud\\.yaml$/'],
+      matchStrings: [
+        "(?<depName>dhi\\.io/cloudnative-pg-plugin-barman-cloud):(?<currentValue>[^@\\s\"']+)@(?<currentDigest>sha256:[a-f0-9]+)",
+      ],
+      datasourceTemplate: 'docker',
+    },
+    {
       // Digest-pinned images written inline in templates and values.
       customType: 'regex',
       managerFilePatterns: [
@@ -72,6 +83,13 @@
       // Even an operator digest change restarts both databases.
       matchPackageNames: ['cloudnative-pg', 'dhi.io/cloudnative-pg'],
       groupName: 'cloudnative-pg',
+      minimumReleaseAgeBehaviour: 'timestamp-optional',
+      automerge: false,
+    },
+    {
+      // A plugin or sidecar change restarts the database pods.
+      matchPackageNames: ['dhi.io/cloudnative-pg-plugin-barman-cloud', 'dhi.io/cloudnative-pg-plugin-barman-cloud-sidecar'],
+      groupName: 'cloudnative-pg-plugin-barman-cloud',
       minimumReleaseAgeBehaviour: 'timestamp-optional',
       automerge: false,
     },
