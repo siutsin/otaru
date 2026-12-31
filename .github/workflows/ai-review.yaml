@@ -17,20 +17,13 @@ permissions: {}
 jobs:
   ai-review:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-    environment: automation
+    timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write
-      pull-requests: write
+      pull-requests: read
     steps:
       - name: AI review
         # The offline audit ignores the policy and misreads SHA-256 pins.
         uses: siutsin/actions/ai-review@d30f65a0d3d8dcf808ac6c77f849bdc8db2c9c522dd3d240dc89a10a7051809d # ai-review/v1.0.0 # zizmor: ignore[unpinned-uses]
         with:
-          providers: codex,claude
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          max_turns: ""
-          instructions: |
-            - Check that Helm, Terraform and YAML configuration is correct.
-            - Skip auto-generated files, such as CRDs, dashboard JSON and lock files.
+          providers: codex
