@@ -16,16 +16,27 @@ zot:
   namespace: zot
   replicaCount: 1
   image:
-    repository: dhi.io/zot
+    # The :443 host misses the node mirror entry for dhi.io, so this
+    # pull goes direct. Through the mirror, a new zot image cannot
+    # pull while zot is down (2026-12-31 deadlock).
+    repository: dhi.io:443/zot
     tag: 2.1.24@sha256:aa049ee981da43cf52b1b3bbb1fff23e71418a9725e543cf59bb9bd70beb1d2c
     pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: zot-pull-credentials
   service:
     type: ClusterIP
     port: 5000
-  # Node pulls route through zot itself, so a new zot image cannot
-  # pull while zot is down. Pin to the node caching this digest.
-  nodeSelector:
-    kubernetes.io/hostname: raspberrypi-03
+  # ai-00 is unstable. Keep this single replica off it.
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                  - ai-00
   # The wrapper owns the ServiceAccount so the token automount is off;
   # the upstream chart renders no pod-level automount field.
   serviceAccount:
