@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate in-repo Grafana dashboard YAML embeds.
 
-Structural checks for shipped dashboard manifests under
+Structural checks for the dashboard manifests under
 helm-charts/monitoring/dashboards/. Catches empty PromQL targets and known
 obsolete selectors that previously produced No-data panels in this cluster.
 """
