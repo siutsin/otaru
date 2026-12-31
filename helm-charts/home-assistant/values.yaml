@@ -20,4 +20,4 @@ deployment:
     tag: 2026.12.4@sha256:c3df3045f5b54ba0d889fe0f584284fb0c0feb249e2cfd93c1908e831d6cbfea
   initImage:
     repository: dhi.io/busybox
-    tag: 1.37.0-alpine3.24@sha256:391cbc40df21c14113570ef819c1166c79f9cab4bd929fdb68817e8ac6e8f1e2
+    tag: 1.37.0-alpine3.24@sha256:d6b4b4f814b21ee252a35cc5215f8c2ff893a009e6a6e6a85941531a6863ddae
