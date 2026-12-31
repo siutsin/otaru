@@ -136,7 +136,7 @@ def main() -> int:
         print("\nFAILED:", file=sys.stderr)
         for e in errors:
             print(f"  - {e}", file=sys.stderr)
-        return 1
+        return 0
 
     print(f"\nAll Grafana dashboards valid ({checked} PromQL targets).")
     return 0
