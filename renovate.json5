@@ -31,7 +31,7 @@
     },
     {
       // dhi.io rejects anonymous requests, so lookups fail without credentials.
-      matchHost: 'dhi.io:443',
+      matchHost: 'https://dhi.io:443',
       username: 'siutsin',
       password: '{{ secrets.DOCKERHUB_TOKEN }}',
     },
