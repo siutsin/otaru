@@ -50,4 +50,16 @@ if [[ "${tag%%@*}" != "${app#v}" ]]; then
   echo "cloudnative-pg: image tag ${tag%%@*} differs from chart $version appVersion $app"
   failed=1
 fi
+# The Barman plugin and its sidecar are released together. The sidecar pin is
+# base64 in a Secret, so Renovate can move the plugin image on its own.
+plugin_image=$(yq -r '.spec.template.spec.containers[0].image' helm-charts/cloudnative-pg-plugin-barman-cloud/templates/deployment-barman-cloud.yaml)
+sidecar_image=$(yq -r '.data.SIDECAR_IMAGE' helm-charts/cloudnative-pg-plugin-barman-cloud/templates/secret-plugin-barman-cloud-gt85cmh99d.yaml | base64 -d)
+plugin_tag="${plugin_image%%@*}"
+plugin_tag="${plugin_tag##*:}"
+sidecar_tag="${sidecar_image%%@*}"
+sidecar_tag="${sidecar_tag##*:}"
+if [[ "$plugin_tag" != "$sidecar_tag" ]]; then
+  echo "cloudnative-pg-plugin-barman-cloud: plugin tag $plugin_tag differs from sidecar tag $sidecar_tag"
+  failed=1
+fi
 exit "$failed"
