@@ -17,7 +17,7 @@ zot:
   replicaCount: 1
   image:
     repository: dhi.io/zot
-    tag: 2.1.24@sha256:aa049ee981da43cf52b1b3bbb1fff23e71418a9725e543cf59bb9bd70beb1d2c
+    tag: 2.1.24@sha256:964cd817d5372f32c9d613ecbdd9739a979b74531317962ccb38491ddc77f45f
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
