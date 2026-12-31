@@ -182,10 +182,14 @@ if [ "$#" -eq 0 ]; then
       std.join("|", [image.repository, image.tag, "argocd/lib/helm-overrides.libsonnet"])
     ' >> "$PINS_FILE" || exit_with_error "Cannot read the CloudNativePG operator pin"
     # The Barman sidecar pin is base64 in a Secret, so the YAML scan misses it.
-    sidecar_image=$(yq -r '.data.SIDECAR_IMAGE' "$CHARTS_DIR/cloudnative-pg-plugin-barman-cloud/templates/secret-plugin-barman-cloud-gt85cmh99d.yaml" | base64 -d) \
+    sidecar_secret=("$CHARTS_DIR"/cloudnative-pg-plugin-barman-cloud/templates/secret-plugin-barman-cloud-*.yaml)
+    if [ "${#sidecar_secret[@]}" -ne 1 ] || [ ! -f "${sidecar_secret[0]}" ]; then
+        exit_with_error "Cannot read the Barman sidecar pin"
+    fi
+    sidecar_image=$(yq -r '.data.SIDECAR_IMAGE' "${sidecar_secret[0]}" | base64 -d) \
         || exit_with_error "Cannot read the Barman sidecar pin"
     printf '%s|%s|%s\n' "${sidecar_image%%:*}" "${sidecar_image#*:}" \
-        "$CHARTS_DIR/cloudnative-pg-plugin-barman-cloud/templates/secret-plugin-barman-cloud-gt85cmh99d.yaml" >> "$PINS_FILE"
+        "${sidecar_secret[0]}" >> "$PINS_FILE"
 fi
 
 sort -u -t '|' -k1,1 -k2,2 "$PINS_FILE" -o "$PINS_FILE"
