@@ -7,7 +7,7 @@ vpa:
 reloader:
   image:
     repository: dhi.io/stakater-reloader
-    tag: 1.4.25@sha256:ca0f6f897bd41ece13475cb068639fa6513906b00ffee9815aabf196fd25cf62
+    tag: 1.4.25@sha256:c71baf4284de3522be8c44446f21899a4ff7bb5357c764fadbec4e58a8d7f247
   reloader:
     # No CronJob or Job carries a reloader annotation (checked live
     # 2026-12-18); dropping both removes jobs create and delete.
