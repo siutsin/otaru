@@ -9,11 +9,10 @@
   },
   minimumReleaseAge: '3 days',
   osvVulnerabilityAlerts: true,
-  vulnerabilityAlerts: { enabled: true },
+  vulnerabilityAlerts: {
+    enabled: true,
+  },
   rebaseWhen: 'behind-base-branch',
-  // Defaults are 2 PRs per hour and 10 open at once, which is too slow for a
-  // burst of updates. Keep a concurrent cap: with rebaseWhen above, every merge
-  // rebases all other open PRs and re-runs their CI.
   prHourlyLimit: 10,
   prConcurrentLimit: 15,
   logLevelRemap: [
@@ -24,23 +23,22 @@
   ],
   hostRules: [
     {
-      // dhi.io rejects anonymous requests, so lookups fail without credentials.
       matchHost: 'dhi.io',
       username: 'siutsin',
       password: '{{ secrets.DOCKERHUB_TOKEN }}',
     },
     {
-      // dhi.io rejects anonymous requests, so lookups fail without credentials.
-      matchHost: 'dhi.io:443',
+      matchHost: 'https://dhi.io:443',
       username: 'siutsin',
       password: '{{ secrets.DOCKERHUB_TOKEN }}',
     },
   ],
   customManagers: [
     {
-      // Charts that Argo CD installs directly have no Chart.yaml.
       customType: 'regex',
-      managerFilePatterns: ['/^argocd/manifest\\.jsonnet$/'],
+      managerFilePatterns: [
+        '/^argocd/manifest\\.jsonnet$/',
+      ],
       matchStrings: [
         "name: '(?<depName>[^']+)',\\s+namespace: '[^']+',\\s+source: \\{\\s+repoURL: '(?<registryUrl>[^']+)',\\s+chart: s\\.name,\\s+targetRevision: '(?<currentValue>[^']+)'",
       ],
@@ -48,25 +46,25 @@
     },
     {
       customType: 'regex',
-      managerFilePatterns: ['/^argocd/lib/helm-overrides\\.libsonnet$/'],
+      managerFilePatterns: [
+        '/^argocd/lib/helm-overrides\\.libsonnet$/',
+      ],
       matchStrings: [
         "repository: '(?<depName>dhi\\.io/cloudnative-pg)', tag: '(?<currentValue>[^@']+)@(?<currentDigest>sha256:[a-f0-9]+)'",
       ],
       datasourceTemplate: 'docker',
     },
     {
-      // The Barman plugin image is pinned inline in its Deployment template.
-      // The sidecar pin is base64 in a Secret, so Renovate cannot track it;
-      // check-image-versions.sh fails a PR where the two tags differ.
       customType: 'regex',
-      managerFilePatterns: ['/^helm-charts/cloudnative-pg-plugin-barman-cloud/templates/deployment-barman-cloud\\.yaml$/'],
+      managerFilePatterns: [
+        '/^helm-charts/cloudnative-pg-plugin-barman-cloud/templates/deployment-barman-cloud\\.yaml$/',
+      ],
       matchStrings: [
-        "(?<depName>dhi\\.io/cloudnative-pg-plugin-barman-cloud):(?<currentValue>[^@\\s\"']+)@(?<currentDigest>sha256:[a-f0-9]+)",
+        '(?<depName>dhi\\.io/cloudnative-pg-plugin-barman-cloud):(?<currentValue>[^@\\s"\']+)@(?<currentDigest>sha256:[a-f0-9]+)',
       ],
       datasourceTemplate: 'docker',
     },
     {
-      // Digest-pinned images written inline in templates and values.
       customType: 'regex',
       managerFilePatterns: [
         '/^helm-charts/jung2bot/templates/cron-job\\.yaml$/',
@@ -74,49 +72,62 @@
         '/^helm-charts/cloudnative-pg-clusters/templates/(?:test|backup-orphan-report)\\.yaml$/',
       ],
       matchStrings: [
-        "(?<depName>curlimages/curl|postgres|dhi\\.io/awscli):(?<currentValue>[^@\\s\"']+)@(?<currentDigest>sha256:[a-f0-9]+)",
+        '(?<depName>curlimages/curl|postgres|dhi\\.io/awscli):(?<currentValue>[^@\\s"\']+)@(?<currentDigest>sha256:[a-f0-9]+)',
       ],
       datasourceTemplate: 'docker',
     },
   ],
   packageRules: [
     {
-      // Each action has its own tags, such as setup-mise/v1.0.0.
-      matchPackageNames: ['siutsin/actions'],
+      matchPackageNames: [
+        'siutsin/actions',
+      ],
       versioning: 'regex:^(?<compatibility>.+)/v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$',
     },
     {
-      // Even an operator digest change restarts both databases.
-      matchPackageNames: ['cloudnative-pg', 'dhi.io/cloudnative-pg'],
+      matchPackageNames: [
+        'cloudnative-pg',
+        'dhi.io/cloudnative-pg',
+      ],
       groupName: 'cloudnative-pg',
       minimumReleaseAgeBehaviour: 'timestamp-optional',
       automerge: false,
     },
     {
-      // A plugin or sidecar change restarts the database pods.
-      matchPackageNames: ['dhi.io/cloudnative-pg-plugin-barman-cloud', 'dhi.io/cloudnative-pg-plugin-barman-cloud-sidecar'],
+      matchPackageNames: [
+        'dhi.io/cloudnative-pg-plugin-barman-cloud',
+        'dhi.io/cloudnative-pg-plugin-barman-cloud-sidecar',
+      ],
       groupName: 'cloudnative-pg-plugin-barman-cloud',
       minimumReleaseAgeBehaviour: 'timestamp-optional',
       automerge: false,
     },
     {
-      matchManagers: ['custom.regex'],
+      matchManagers: [
+        'custom.regex',
+      ],
       automerge: false,
     },
     {
-      matchManagers: ['custom.regex'],
-      matchPackageNames: ['curlimages/curl', 'postgres'],
+      matchManagers: [
+        'custom.regex',
+      ],
+      matchPackageNames: [
+        'curlimages/curl',
+        'postgres',
+      ],
       automerge: true,
       minimumReleaseAge: '1 day',
       minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
-      // CI actions and tools run with write tokens. A human merges those.
-      matchManagers: ['github-actions', 'mise'],
+      matchManagers: [
+        'github-actions',
+        'mise',
+      ],
       automerge: false,
     },
     {
-      // Self-built images get a review before merge, not automerge.
       matchPackageNames: [
         'ghcr.io/siutsin/images/generic-device-plugin',
         'ghcr.io/siutsin/proton-bridge',
@@ -125,125 +136,178 @@
       automerge: false,
     },
     {
-      matchPackageNames: ['gateway-helm', 'docker.io/envoyproxy/gateway-helm', 'dhi.io/envoy-gateway', 'dhi.io/envoy'],
+      matchPackageNames: [
+        'gateway-helm',
+        'docker.io/envoyproxy/gateway-helm',
+        'dhi.io/envoy-gateway',
+        'dhi.io/envoy',
+      ],
       groupName: 'envoy-gateway',
-      // Keep patches available while a new proxy minor waits for Gateway.
       separateMinorPatch: true,
     },
     {
-      matchPackageNames: ['dhi.io/envoy'],
-      matchUpdateTypes: ['minor', 'major'],
+      matchPackageNames: [
+        'dhi.io/envoy',
+      ],
+      matchUpdateTypes: [
+        'minor',
+        'major',
+      ],
       automerge: false,
     },
     {
-      // Istio charts move together in one PR.
-      matchManagers: ['helmv3'],
-      matchPackageNames: ['base', 'cni', 'istiod', 'ztunnel'],
+      matchManagers: [
+        'helmv3',
+      ],
+      matchPackageNames: [
+        'base',
+        'cni',
+        'istiod',
+        'ztunnel',
+      ],
       groupName: 'istio',
     },
     {
-      // These charts pin the image tag in values; check-image-versions.sh
-      // fails a PR that moves only one.
-      matchPackageNames: ['vertical-pod-autoscaler', 'dhi.io/vpa-**'],
+      matchPackageNames: [
+        'vertical-pod-autoscaler',
+        'dhi.io/vpa-**',
+      ],
       groupName: 'vpa',
     },
     {
-      matchPackageNames: ['reloader', 'dhi.io/stakater-reloader'],
+      matchPackageNames: [
+        'reloader',
+        'dhi.io/stakater-reloader',
+      ],
       groupName: 'reloader',
     },
     {
-      matchPackageNames: ['trivy-operator', 'dhi.io/trivy-operator'],
+      matchPackageNames: [
+        'trivy-operator',
+        'dhi.io/trivy-operator',
+      ],
       groupName: 'trivy-operator',
     },
     {
-      matchPackageNames: ['cert-manager', 'dhi.io/cert-manager-**'],
+      matchPackageNames: [
+        'cert-manager',
+        'dhi.io/cert-manager-**',
+      ],
       groupName: 'cert-manager',
     },
     {
-      matchPackageNames: ['metallb', 'dhi.io/metallb-controller', 'dhi.io/metallb-speaker'],
+      matchPackageNames: [
+        'metallb',
+        'dhi.io/metallb-controller',
+        'dhi.io/metallb-speaker',
+      ],
       groupName: 'metallb',
     },
     {
-      // Loki holds data. Upgrade it by hand, after a backup.
-      matchPackageNames: ['dhi.io/loki'],
+      matchPackageNames: [
+        'dhi.io/loki',
+      ],
       automerge: false,
     },
     {
-      matchPackageNames: ['zot', 'dhi.io/zot', 'dhi.io:443/zot'],
+      matchPackageNames: [
+        'zot',
+        'dhi.io/zot',
+        'dhi.io:443/zot',
+      ],
       groupName: 'zot',
     },
     {
-      // The Argo CD chart pins Redis 8.6. Move this with the chart.
-      matchPackageNames: ['dhi.io/redis'],
+      matchPackageNames: [
+        'dhi.io/redis',
+      ],
       allowedVersions: '/^8\\.6\\./',
       automerge: false,
     },
     {
-      matchPackageNames: ['hydra', 'dhi.io/hydra'],
+      matchPackageNames: [
+        'hydra',
+        'dhi.io/hydra',
+      ],
       groupName: 'hydra',
     },
     {
-      matchPackageNames: ['external-secrets', 'dhi.io/external-secrets'],
+      matchPackageNames: [
+        'external-secrets',
+        'dhi.io/external-secrets',
+      ],
       groupName: 'external-secrets',
     },
     {
-      // The dhi.io proxy has no shell, so the proxy image stays upstream.
-      matchPackageNames: ['tailscale-operator', 'tailscale/tailscale', 'dhi.io/tailscale-operator'],
+      matchPackageNames: [
+        'tailscale-operator',
+        'tailscale/tailscale',
+        'dhi.io/tailscale-operator',
+      ],
       groupName: 'tailscale',
     },
     {
-      matchPackageNames: ['kyverno', 'dhi.io/kyverno', 'dhi.io/kyverno-**'],
+      matchPackageNames: [
+        'kyverno',
+        'dhi.io/kyverno',
+        'dhi.io/kyverno-**',
+      ],
       groupName: 'kyverno',
     },
     {
-      // Image updates keep the 1 day wait. Routine updates wait 3 days.
-      matchManagers: ['dockerfile', 'helm-values', 'helmv3'],
+      matchManagers: [
+        'dockerfile',
+        'helm-values',
+        'helmv3',
+      ],
       minimumReleaseAge: '1 day',
       minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
-      // The Alloy chart builds its version label from the tag, so the tag
-      // must stay bare; the digest lives in the chart's own digest field.
-      matchManagers: ['helm-values'],
+      matchManagers: [
+        'helm-values',
+      ],
       matchPackageNames: [
         'dhi.io/alloy',
       ],
       pinDigests: false,
     },
     {
-      // Renovate's default conda registry URL has no channel and 404s.
-      matchDatasources: ['conda'],
-      registryUrls: ['https://api.anaconda.org/package/conda-forge/'],
+      matchDatasources: [
+        'conda',
+      ],
+      registryUrls: [
+        'https://api.anaconda.org/package/conda-forge/',
+      ],
     },
     {
       matchDepNames: [
-        'ghcr.io/home-assistant/home-assistant'
+        'ghcr.io/home-assistant/home-assistant',
       ],
       major: {
         automerge: true,
-      }
+      },
     },
     {
-      // Floating `main` tag: upstream deletes superseded digests within days, so a
-      // 7 day delay leaves the pin stale and the pull fails with NotFound.
       matchPackageNames: [
         'ghcr.io/teslamate-org/teslamate',
         'ghcr.io/teslamate-org/teslamate/grafana',
       ],
-      matchUpdateTypes: ['digest'],
+      matchUpdateTypes: [
+        'digest',
+      ],
       minimumReleaseAge: null,
     },
     {
-      // Vulnerability fixes ship at once. The age wait stays for all other updates.
       matchJsonata: [
         '$exists(vulnerabilityFixVersion) or $exists(isVulnerabilityAlert)',
       ],
       minimumReleaseAge: null,
     },
     {
-      // diagrams ships no releases (latest 0.25.1, Nov 2025) but is actively
-      // developed, so the 1-year abandonment flag is a false positive.
-      matchPackageNames: ['diagrams'],
+      matchPackageNames: [
+        'diagrams',
+      ],
       abandonmentThreshold: null,
     },
   ],
