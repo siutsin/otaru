@@ -987,7 +987,7 @@ grafana:
   image:
     registry: dhi.io
     repository: grafana
-    tag: 13.4.1@sha256:0e7d204f58ce214aacaad441108f97346f9b53b84be292a7c53da9ed6da34ce3
+    tag: 13.4.1@sha256:faea29432ef2aecba9203d4d739b5e9b41c7c0ff5a18c1d60476a2c92690301f
   resources:
     # Memory limit 512Mi: dashboard use hit the old 128Mi limit and failed probes.
     # Request below limit is user-approved (2026-09-22).
