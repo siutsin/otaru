@@ -29,6 +29,12 @@
       username: 'siutsin',
       password: '{{ secrets.DOCKERHUB_TOKEN }}',
     },
+    {
+      // dhi.io rejects anonymous requests, so lookups fail without credentials.
+      matchHost: 'dhi.io:443',
+      username: 'siutsin',
+      password: '{{ secrets.DOCKERHUB_TOKEN }}',
+    },
   ],
   customManagers: [
     {
@@ -163,7 +169,7 @@
       automerge: false,
     },
     {
-      matchPackageNames: ['zot', 'dhi.io/zot'],
+      matchPackageNames: ['zot', 'dhi.io/zot', 'dhi.io:443/zot'],
       groupName: 'zot',
     },
     {

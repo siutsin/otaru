@@ -40,6 +40,13 @@ for entry in "${charts[@]}"; do
     fi
   done
 done
+# The zot image must keep the :443 host that bypasses its own mirror.
+# A rewrite back to dhi.io/zot deadlocks the next digest bump.
+zot_repo=$(yq -r '.zot.image.repository' helm-charts/zot/values.yaml)
+if [[ "$zot_repo" != "dhi.io:443/zot" ]]; then
+  echo "zot: image repository $zot_repo is not dhi.io:443/zot"
+  failed=1
+fi
 # Argo CD installs this chart directly, so there is no local archive.
 source_json=$(jsonnet -e '[a.spec.source for a in import "argocd/manifest.jsonnet" if a.metadata.name == "cloudnative-pg"][0]')
 repo=$(jq -er '.repoURL' <<< "$source_json")

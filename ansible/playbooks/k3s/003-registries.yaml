@@ -1,6 +1,6 @@
 ---
 # Docker Hub and Docker Hardened Images (dhi.io) pull credentials for containerd on every node.
-# Every registry pull tries the zot mirror first; containerd falls back to the upstream host on a mirror error.
+# Every registry pull tries the zot mirror first. A mirror 503 does not fall back upstream (2026-12-31).
 # k3s renders them into its containerd config on service restart.
 # The secret is read on the controller from 1Password (`op` must be signed in).
 - hosts: k3s_cluster
