@@ -5,7 +5,7 @@
 
 > Over-Engineering at Its Finest
 
-Bare-metal `k3s` home lab and technical playground.
+Bare-metal `k3s` home lab and playground.
 
 The only rule: Raspberry Pi 🍓. Why? Why not ¯\\\_(ツ)\_/¯
 
