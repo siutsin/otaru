@@ -1007,8 +1007,8 @@ grafana:
     - name: tmp
       mountPath: /tmp
   downloadDashboardsImage:
-    # 2026-10-23: chart default 8.9.1 scans 2 crit / 15 high; 8.23.0 scans clean. Drop when the chart default passes 8.23.0.
-    tag: 8.23.0@sha256:11e64e28c5f58c8d93ee95fcf22ac055f48b0bc440e0ce7d8013bbb5ad6aa8ac
+    # Override chart default (8.9.1) to clear brotli CVE-2026-111497; drop once chart default passes 8.24.0.
+    tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
   downloadDashboards:
     resources: *smallResources
     # Replaces the chart default map, so defaults are repeated. Writes only to the /var/lib/grafana volume.
