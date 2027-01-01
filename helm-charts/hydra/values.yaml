@@ -192,6 +192,14 @@ hydra:
         ephemeral-storage: 128Mi
 
   affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: otaru.io/stability
+                operator: In
+                values:
+                  - stable
     podAntiAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
         - weight: 100
