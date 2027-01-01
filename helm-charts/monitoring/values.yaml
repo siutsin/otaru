@@ -146,7 +146,7 @@ prometheus:
     automountServiceAccountToken: false
     image:
       repository: dhi.io/alertmanager
-      tag: 0.35.1@sha256:3b04cc2e73a008e4c450c787449617f88a361bbeb5b4d803f636b0a522fb11aa
+      tag: 0.35.1@sha256:595c9cf1e7b047555573011c8b34a0f97895ba473403ad26a2257a00dd679fe5
     # PDB guards against descheduler eviction storms (documentation/gotcha.md).
     podDisruptionBudget:
       minAvailable: 1
