@@ -325,6 +325,27 @@ Current examples:
 - `longhorn-system`
 - UDP ingress paths such as `blocky` DNS and Home Assistant CoAP
 
+### NetworkPolicy enforcement
+
+The K3s kube-router controller enforces NetworkPolicy on traffic it evaluates, including direct traffic from pods
+outside the mesh. Flannel still encrypts inter-node pod traffic. For mesh-captured egress, `ztunnel` starts the onward
+connection from the node, so the controller does not evaluate the source pod's egress policy. The destination waypoint
+enforces its AuthorizationPolicy for traffic routed through it.
+
+For Phase B, test from inside the pods after all K3s servers use the same NetworkPolicy setting.
+
+1. Start with Browserless. Repeat the pod, node and LAN address probes against known reachable targets, then probe a
+  waypoint-bound Service with a caller the policy denies. Record which path handled each connection. Expect the
+  waypoint to deny the unauthorised request. A direct IP probe that succeeds is still a gap if the traffic bypasses the
+  waypoint and kube-router.
+2. From a pod outside ambient with a policy that denies egress to the test targets, repeat the pod, node and LAN probes.
+  Expect denial where the controller evaluates the traffic. Include an allowed probe to a known reachable target so a
+  dead service cannot pass the denial test.
+3. Make sure that DNS and required application paths still work. If a required path fails, stop the rollout. If you
+  disable the controller again, follow the [K3s rule cleanup
+  procedure](https://docs.k3s.io/networking/networking-services#network-policy-controller) because the existing rules
+  persist.
+
 ## Operational Consequences
 
 - enrolled services get ambient L4 transport through `ztunnel`
