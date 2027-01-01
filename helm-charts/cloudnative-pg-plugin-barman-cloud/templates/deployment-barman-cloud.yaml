@@ -20,6 +20,8 @@ spec:
         # For Kyverno PDB matching; the immutable selector stays `app`.
         app.kubernetes.io/name: barman-cloud
     spec:
+      nodeSelector:
+        otaru.io/stability: stable
       containers:
         - args:
             - operator

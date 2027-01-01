@@ -17,6 +17,9 @@ echo "${yaml_content}" | yq --split-exp '.kind + "-" + (.metadata.name | sub("\.
 # The operator only grants reads on backup credentials, so it never writes a Secret.
 yq -i '(.rules[] | select(.resources[0] == "secrets").verbs) |= . - ["create", "delete"]' clusterrole-plugin-barman-cloud.yaml
 
+# ai-00 is unstable. Keep the plugin pod on a stable node.
+yq -i '.spec.template.spec.nodeSelector = {"otaru.io/stability": "stable"}' deployment-barman-cloud.yaml
+
 popd >/dev/null
 
 echo "Created plugin-barman-cloud manifest"
