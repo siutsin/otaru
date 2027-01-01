@@ -224,6 +224,17 @@
       changed_when: false
       when: "'ai' in group_names"
 
+    - name: Label stable nodes
+      command: >-
+        k3s kubectl label node {{ inventory_hostname | regex_replace('\.local$', '') }}
+        otaru.io/stability=stable --overwrite
+      delegate_to: "{{ groups['master'][0] }}"
+      register: stable_label
+      changed_when: stable_label.stdout is search(' labeled$')
+      when:
+        - "'k3s_cluster' in group_names"
+        - inventory_hostname | regex_replace('\.local$', '') != 'ai-00'
+
   post_tasks:
     - include_tasks: tasks/upgrade-verified.yaml
       when: K3S_VERSION is defined
