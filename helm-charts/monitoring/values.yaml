@@ -1166,6 +1166,8 @@ loki:
       seccompProfile:
         type: RuntimeDefault
   singleBinary:
+    nodeSelector:
+      otaru.io/stability: stable
     replicas: 1
     persistence:
       # The chart default deletes all logs with the StatefulSet or at zero replicas.
