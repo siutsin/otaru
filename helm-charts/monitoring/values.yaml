@@ -486,12 +486,12 @@ prometheus:
             - alert: KyvernoAdmissionRestarted
               expr: |
                 max by (namespace, pod, container) (
-                  changes(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[30m]) > 1
+                  increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[30m]) > 1.5
                   or
                   (
                     kube_pod_container_status_last_terminated_reason{namespace="kyverno",container="kyverno",reason="OOMKilled"} == 1
                     and on (namespace, pod, container)
-                    changes(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[10m]) > 0
+                    increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[10m]) > 0.5
                   )
                 )
               labels:
