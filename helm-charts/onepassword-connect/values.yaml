@@ -13,7 +13,15 @@ _shared:
     limits:
       memory: 80Mi
       ephemeral-storage: 96Mi
-  preferredPodAntiAffinity: &preferredPodAntiAffinity
+  placement: &placement
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: otaru.io/stability
+                operator: In
+                values:
+                  - stable
     podAntiAffinity:
       preferredDuringSchedulingIgnoredDuringExecution:
         - weight: 100
@@ -34,7 +42,7 @@ connect:
     sync:
       resources: *resources
     affinity:
-      <<: *preferredPodAntiAffinity
+      <<: *placement
   operator:
     affinity:
-      <<: *preferredPodAntiAffinity
+      <<: *placement
