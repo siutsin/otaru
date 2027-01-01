@@ -1096,7 +1096,7 @@ loki:
     image:
       registry: dhi.io
       repository: loki-canary
-      tag: 3.7.11@sha256:7e0d433cd165a40a7fa51a831a282d1103a21d7ce5b4a53d04aaff81fdbafa0d
+      tag: 3.7.11@sha256:9edfe020dafe5f7db4816d2e44e9995c34d6c0fe311599395cfb7c9eb5a8fe23
     resources:
       requests:
         cpu: 50m
