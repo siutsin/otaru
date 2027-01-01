@@ -7,7 +7,7 @@ vpa:
 
 image:
   repository: dhi.io/cloudflared
-  tag: "2026.12.2@sha256:52ecfe78f1808e530363ccb048fe9da67f21338340fb76e2e19fea81d67e801f"
+  tag: "2026.12.2@sha256:c1c14c0cf70bdc0e088b38ff7f5d11bd6b393151f7ee9bb6c47fab7e02078930"
 
 replicaCount: 2
 
