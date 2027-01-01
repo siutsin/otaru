@@ -1,5 +1,7 @@
 # Light mode for Pi nodes: no SBOM, RBAC, infra or compliance scans.
 trivy-operator:
+  nodeSelector:
+    otaru.io/stability: stable
   image:
     registry: dhi.io
     repository: trivy-operator
