@@ -5,9 +5,18 @@
   vars:
     LB_API_SERVER_IP: 192.168.10.50
     K3S_CHANNEL: stable
+    k3s_pinned_version: v1.37.4+k3s1
+    k3s_installer_sha256: ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b
     LOCAL_KUBECONFIG_PATH: "{{ lookup('env', 'HOME') }}/.kube/config"
 
   pre_tasks:
+    - name: Require a verified k3s installer for the requested version
+      assert:
+        that: K3S_VERSION | default(k3s_pinned_version) == k3s_pinned_version
+        fail_msg: >-
+          K3S_VERSION must match the verified installer pin ({{ k3s_pinned_version }}).
+          Update the pinned version and installer SHA-256 together before upgrading.
+      run_once: true
     - include_tasks: ../rpi/pre_tasks/wait-for-ssh.yaml
 
   tasks:
@@ -49,7 +58,15 @@
       # Anonymous auth exposes the OIDC endpoints unauthenticated, for the self-hosted
       # EKS pod identity webhook: https://github.com/aws/amazon-eks-pod-identity-webhook/blob/master/SELF_HOSTED_SETUP.md
       shell: |
-        curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL={{ K3S_CHANNEL }} INSTALL_K3S_SKIP_DOWNLOAD=false sh -s - \
+        set -euo pipefail
+        installer_dir=$(mktemp -d)
+        trap 'rm -rf -- "$installer_dir"' EXIT
+        curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_pinned_version }}/install.sh" -o "$installer_dir/install.sh"
+        printf '%s  %s\n' {{ k3s_installer_sha256 | quote }} "$installer_dir/install.sh" | sha256sum -c -
+        INSTALL_K3S_VERSION={{ k3s_pinned_version | quote }} \
+          INSTALL_K3S_CHANNEL={{ K3S_CHANNEL | quote }} \
+          INSTALL_K3S_SKIP_DOWNLOAD=false \
+          sh "$installer_dir/install.sh" \
           --cluster-init \
           --disable coredns \
           --disable local-storage \
@@ -57,7 +74,6 @@
           --disable servicelb \
           --disable traefik \
           --disable gateway-api-crd \
-          --disable-network-policy \
           --flannel-backend=wireguard-native \
           --secrets-encryption \
           --tls-san {{ LB_API_SERVER_IP }} \
@@ -83,6 +99,8 @@
           --audit-log-maxsize=100 \
           --kube-scheduler-arg \
           --config=/etc/rancher/k3s/scheduler-config.yaml
+      args:
+        executable: /bin/bash
       when: "'master' in group_names and inventory_hostname == groups['master'][0]"
       register: first_master_setup
       changed_when: first_master_setup.stdout is not search('No change detected so skipping service start')

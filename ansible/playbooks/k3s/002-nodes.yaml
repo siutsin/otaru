@@ -7,9 +7,40 @@
   vars:
     LB_API_SERVER_IP: 192.168.10.50
     K3S_CHANNEL: stable
+    k3s_pinned_version: v1.37.4+k3s1
+    k3s_installer_sha256: ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b
 
   pre_tasks:
+    - name: Require a verified k3s installer for the requested version
+      assert:
+        that: K3S_VERSION | default(k3s_pinned_version) == k3s_pinned_version
+        fail_msg: >-
+          K3S_VERSION must match the verified installer pin ({{ k3s_pinned_version }}).
+          Update the pinned version and installer SHA-256 together before upgrading.
+      run_once: true
+
     - include_tasks: ../rpi/pre_tasks/wait-for-ssh.yaml
+
+    - name: Get k3s release version from master
+      shell: set -o pipefail && k3s --version | awk '/k3s version/ { print $3 }'
+      args:
+        executable: /bin/bash
+      register: k3s_release_version
+      run_once: true
+      delegate_to: "{{ groups['master'][0] }}"
+      changed_when: false
+      when: K3S_VERSION is undefined
+
+    - name: Require the first master's version to match the pin for routine installs
+      assert:
+        that: k3s_release_version.stdout == k3s_pinned_version
+        fail_msg: >-
+          The first master runs {{ k3s_release_version.stdout }}, but the verified installer
+          is pinned to {{ k3s_pinned_version }}. Use the rolling upgrade for the pinned version,
+          or update the pinned version and installer SHA-256 to match the cluster.
+      run_once: true
+      when: K3S_VERSION is undefined
+
     - include_tasks: tasks/cluster-healthy.yaml
       when: K3S_VERSION is defined
 
@@ -22,6 +53,7 @@
       retries: 5
       delay: 10
       no_log: true
+      when: ansible_play_batch | intersect(groups['master']) | length > 0
 
     - name: Share node token with subsequent tasks
       set_fact:
@@ -30,22 +62,45 @@
       delegate_facts: true
       run_once: true
       no_log: true
+      when: ansible_play_batch | intersect(groups['master']) | length > 0
 
-    - name: Get k3s release version from master
-      shell: set -o pipefail && k3s --version | awk '/k3s version/ { print $3 }'
+    - name: Read a separate agent token from the first master
+      shell: |
+        set -euo pipefail
+        agent_file=/var/lib/rancher/k3s/server/agent-token
+        [[ -f "$agent_file" && ! -L "$agent_file" ]] || exit 1
+        agent_token=$(cat "$agent_file")
+        server_token=$(cat /var/lib/rancher/k3s/server/node-token)
+        [[ "$agent_token" == K10*::node:?* && "$server_token" == K10*::server:?* ]] || exit 1
+        [[ "${agent_token#*::node:}" != "${server_token#*::server:}" ]] || exit 1
+        printf '%s\n' "$agent_token"
       args:
         executable: /bin/bash
-      register: k3s_release_version
+      register: master_agent_token
       run_once: true
       delegate_to: "{{ groups['master'][0] }}"
       changed_when: false
+      failed_when: false
+      no_log: true
+      when: ansible_play_batch | intersect(groups['worker']) | length > 0
 
-    - name: Share k3s release version with subsequent tasks
+    - name: Require a separate agent token before installing workers
+      assert:
+        that: master_agent_token.rc | default(1) == 0
+        fail_msg: >-
+          Configure a distinct agent token on every server before installing workers.
+          See documentation/k3s-agent-token.md.
+      run_once: true
+      when: ansible_play_batch | intersect(groups['worker']) | length > 0
+
+    - name: Share agent token with subsequent tasks
       set_fact:
-        k3s_release_version: "{{ k3s_release_version.stdout }}"
+        k3s_agent_token: "{{ master_agent_token.stdout }}"
       delegate_to: localhost
       delegate_facts: true
       run_once: true
+      no_log: true
+      when: ansible_play_batch | intersect(groups['worker']) | length > 0
 
     - name: Configure kube-scheduler to spread via LeastAllocated
       # Spread onto the node with most free CPU and memory. See documentation/gotcha.md.
@@ -84,20 +139,22 @@
     - name: Install k3s on master nodes with LB_API_SERVER_IP
       # Anonymous auth exposes the OIDC endpoints unauthenticated, for the self-hosted
       # EKS pod identity webhook: https://github.com/aws/amazon-eks-pod-identity-webhook/blob/master/SELF_HOSTED_SETUP.md
-      # INSTALL_K3S_VERSION pins masters to master 1's version, else the stable
-      # channel upgrades the control plane (v1.36 to v1.37 on 2026-11-28).
       # The installer restarts k3s when the unit changes, so run with --limit,
       # one master at a time, to keep etcd quorum. upgrade.yaml does this itself.
       shell: |
-        curl -sfL https://get.k3s.io | \
-          INSTALL_K3S_VERSION={{ K3S_VERSION | default(hostvars['localhost']['k3s_release_version']) }} \
-          INSTALL_K3S_CHANNEL={{ K3S_CHANNEL }} \
+        set -euo pipefail
+        installer_dir=$(mktemp -d)
+        trap 'rm -rf -- "$installer_dir"' EXIT
+        curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_pinned_version }}/install.sh" -o "$installer_dir/install.sh"
+        printf '%s  %s\n' {{ k3s_installer_sha256 | quote }} "$installer_dir/install.sh" | sha256sum -c -
+        INSTALL_K3S_VERSION={{ k3s_pinned_version | quote }} \
+          INSTALL_K3S_CHANNEL={{ K3S_CHANNEL | quote }} \
           INSTALL_K3S_SKIP_DOWNLOAD=false \
-          sh -s - \
+          sh "$installer_dir/install.sh" \
           {% if inventory_hostname == groups['master'][0] %}
           --cluster-init \
           {% else %}
-          --token {{ hostvars['localhost']['k3s_master_token'] }} \
+          --token {{ hostvars['localhost']['k3s_master_token'] | quote }} \
           --server https://{{ hostvars[groups['master'][0]]['ansible_host'] }}:6443 \
           {% endif %}
           --disable coredns \
@@ -106,7 +163,6 @@
           --disable servicelb \
           --disable traefik \
           --disable gateway-api-crd \
-          --disable-network-policy \
           --flannel-backend=wireguard-native \
           --secrets-encryption \
           --tls-san {{ LB_API_SERVER_IP }} \
@@ -132,6 +188,8 @@
           --audit-log-maxsize=100 \
           --kube-scheduler-arg \
           --config=/etc/rancher/k3s/scheduler-config.yaml
+      args:
+        executable: /bin/bash
       retries: 5
       delay: 10
       register: k3s_master_install
@@ -180,13 +238,19 @@
 
     - name: Install k3s on workers
       shell: |
-        curl -sfL https://get.k3s.io | \
-          INSTALL_K3S_VERSION={{ K3S_VERSION | default(hostvars['localhost']['k3s_release_version']) }} \
-          INSTALL_K3S_CHANNEL={{ K3S_CHANNEL }} \
+        set -euo pipefail
+        installer_dir=$(mktemp -d)
+        trap 'rm -rf -- "$installer_dir"' EXIT
+        curl -fsSL "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_pinned_version }}/install.sh" -o "$installer_dir/install.sh"
+        printf '%s  %s\n' {{ k3s_installer_sha256 | quote }} "$installer_dir/install.sh" | sha256sum -c -
+        INSTALL_K3S_VERSION={{ k3s_pinned_version | quote }} \
+          INSTALL_K3S_CHANNEL={{ K3S_CHANNEL | quote }} \
           INSTALL_K3S_SKIP_DOWNLOAD=false \
-          K3S_TOKEN={{ hostvars['localhost']['k3s_master_token'] }} \
+          K3S_TOKEN={{ hostvars['localhost']['k3s_agent_token'] | quote }} \
           K3S_URL=https://{{ LB_API_SERVER_IP }}:443 \
-          sh -
+          sh "$installer_dir/install.sh"
+      args:
+        executable: /bin/bash
       retries: 5
       delay: 10
       register: k3s_worker_install
