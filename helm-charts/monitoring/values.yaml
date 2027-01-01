@@ -482,24 +482,35 @@ prometheus:
                 title: k3s restarted on node
                 summary: "{{ $labels.instance }}"
                 description: "The k3s service restarted in the last 15 minutes. Ignore this if an upgrade or maintenance was running. Otherwise read the k3s journal on the node for the cause, such as a lost etcd leader lease."
+            # One clean restart self-recovers; page on repeats or an OOM kill.
             - alert: KyvernoAdmissionRestarted
-              expr: increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[10m]) > 0
+              expr: |
+                max by (namespace, pod, container) (
+                  increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[30m]) > 1.5
+                  or
+                  (
+                    kube_pod_container_status_last_terminated_reason{namespace="kyverno",container="kyverno",reason="OOMKilled"} == 1
+                    and on (namespace, pod, container)
+                    increase(kube_pod_container_status_restarts_total{namespace="kyverno",container="kyverno"}[10m]) > 0.5
+                  )
+                )
               labels:
                 severity: warning
               annotations:
-                title: Kyverno admission controller restarted
+                title: Kyverno admission controller restarting repeatedly or OOMKilled
                 summary: "{{ $labels.pod }} in kyverno"
                 description: "Read the previous container log and termination reason. Look for memory pressure and webhook timeouts."
             - alert: KyvernoAdmissionUnavailable
               expr: |
                 kube_deployment_spec_replicas{namespace="kyverno",deployment="kyverno-admission-controller"}
                 - kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"} > 0
+              for: 5m
               labels:
                 severity: warning
               annotations:
                 title: Kyverno admission lost redundancy
                 summary: "At least one admission replica is unavailable"
-                description: "Inspect readiness probes and pod events. If all replicas fail, the API server rejects requests that need admission."
+                description: "A replica has been unavailable for over 5 minutes. Inspect readiness probes and pod events. If all replicas fail, the API server rejects requests that need admission."
             - alert: KyvernoAdmissionMemoryHigh
               expr: |
                 max by (namespace,pod,container) (container_memory_working_set_bytes{namespace="kyverno",container="kyverno"})
