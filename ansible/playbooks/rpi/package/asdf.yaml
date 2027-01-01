@@ -1,13 +1,9 @@
 ---
-- name: Get the latest asdf release tag
-  shell: |
-    curl -s https://api.github.com/repos/asdf-vm/asdf/releases/latest | grep tag_name | cut -d '"' -f 4 | cut -c 2-
-  register: latest_asdf_tag
-  changed_when: false
-  when: "'master' in group_names"
-  retries: 3
-  delay: 10
-  until: latest_asdf_tag.rc == 0 and latest_asdf_tag.stdout != ''
+- name: Pin the asdf release
+  set_fact:
+    ASDF_VERSION: "0.20.3"
+    # Upstream publishes only MD5, so this was computed from the release asset.
+    ASDF_SHA256: afb98cf77bdf44742f8b59690b01e60c41111d58176e67eb683c9ed87dcd95ca
 
 - name: Get installed asdf version
   shell: |
@@ -23,30 +19,20 @@
   delay: 10
   until: installed_asdf_version.rc == 0
 
-- name: Get the asdf linux arm64 download URL
-  shell: |
-    curl -s "https://api.github.com/repos/asdf-vm/asdf/releases/tags/v{{ latest_asdf_tag.stdout }}" | \
-      grep browser_download_url | \
-      grep linux-arm64.tar.gz | \
-      cut -d '"' -f 4 | \
-      head -n 1
-  register: asdf_download_url
-  changed_when: false
-  when: "'master' in group_names"
-  retries: 3
-  delay: 10
-  until: asdf_download_url.rc == 0 and asdf_download_url.stdout != ''
-
 - name: Install or upgrade asdf binary
   shell: |
+    set -euo pipefail
     tmpdir="$(mktemp -d)"
     trap 'rm -rf "$tmpdir"' EXIT
-    curl -L "{{ asdf_download_url.stdout }}" -o "$tmpdir/asdf.tar.gz"
-    tar -xzf "$tmpdir/asdf.tar.gz" -C "$tmpdir"
+    curl -fsSL "https://github.com/asdf-vm/asdf/releases/download/v{{ ASDF_VERSION }}/asdf-v{{ ASDF_VERSION }}-linux-arm64.tar.gz" -o "$tmpdir/asdf.tar.gz"
+    echo "{{ ASDF_SHA256 }}  $tmpdir/asdf.tar.gz" | sha256sum -c -
+    tar -xzf "$tmpdir/asdf.tar.gz" -C "$tmpdir" asdf
     install -m 0755 "$tmpdir/asdf" /usr/local/bin/asdf
+  args:
+    executable: /bin/bash
   when:
     - "'master' in group_names"
-    - installed_asdf_version.stdout != latest_asdf_tag.stdout
+    - installed_asdf_version.stdout != ASDF_VERSION
   register: asdf_install_binary_result
   retries: 3
   delay: 10
