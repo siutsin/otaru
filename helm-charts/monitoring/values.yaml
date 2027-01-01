@@ -475,13 +475,13 @@ prometheus:
                 description: "This node has been NotReady for over 5 minutes. Workloads on it may be evicted."
             # k3s runs the kubelet, so its process start time moves on every k3s restart.
             - alert: K3sRestarted
-              expr: changes(process_start_time_seconds{job="kubernetes-nodes"}[15m]) > 0
+              expr: changes(process_start_time_seconds{job="kubernetes-nodes"}[1h]) > 1
               labels:
                 severity: warning
               annotations:
-                title: k3s restarted on node
+                title: k3s restarted repeatedly on node
                 summary: "{{ $labels.instance }}"
-                description: "The k3s service restarted in the last 15 minutes. Ignore this if an upgrade or maintenance was running. Otherwise read the k3s journal on the node for the cause, such as a lost etcd leader lease."
+                description: "The k3s service restarted more than once in the last hour, so it may be crash looping. Read the k3s journal on the node for the cause, such as a lost etcd leader lease."
             # One clean restart self-recovers; page on repeats or an OOM kill.
             - alert: KyvernoAdmissionRestarted
               expr: |
@@ -504,54 +504,56 @@ prometheus:
               expr: |
                 kube_deployment_spec_replicas{namespace="kyverno",deployment="kyverno-admission-controller"}
                 - kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"} > 0
-              for: 5m
+              for: 10m
               labels:
                 severity: warning
               annotations:
                 title: Kyverno admission lost redundancy
                 summary: "At least one admission replica is unavailable"
-                description: "A replica has been unavailable for over 5 minutes. Inspect readiness probes and pod events. If all replicas fail, the API server rejects requests that need admission."
+                description: "A replica has been unavailable for over 10 minutes. Inspect readiness probes and pod events. If all replicas fail, the API server rejects requests that need admission."
             - alert: KyvernoAdmissionMemoryHigh
               expr: |
                 max by (namespace,pod,container) (container_memory_working_set_bytes{namespace="kyverno",container="kyverno"})
-                / max by (namespace,pod,container) (kube_pod_container_resource_limits{namespace="kyverno",container="kyverno",resource="memory"}) > 0.9
-              for: 5m
+                / max by (namespace,pod,container) (kube_pod_container_resource_limits{namespace="kyverno",container="kyverno",resource="memory"}) > 0.95
+              for: 15m
               labels:
                 severity: warning
               annotations:
-                title: Kyverno admission memory above 90%
+                title: Kyverno admission memory above 95%
                 summary: "{{ $labels.pod }} in kyverno"
                 description: "Memory use is at {{ $value | humanizePercentage }} of the limit. Inspect policy changes and webhook latency."
             - alert: AdmissionWebhookCallFailed
-              # The first failed call can create the counter without a zero sample.
+              # The first failed call can create the counter without a zero
+              # sample, so a burst before the first scrape needs the raw value.
               expr: |
                 sum (
-                  (increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m]) > 0)
-                  or (
+                  (
                     (
                       apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
                       unless apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"} offset 10m
                     )
                     and on (job, instance) (up offset 10m == 1)
                   )
-                ) > 0
+                  or increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m])
+                ) >= 5
+              for: 2m
               labels:
                 severity: warning
               annotations:
                 title: Admission webhook call failed
-                summary: "The API server rejected requests after webhook call errors."
+                summary: "The API server rejected at least 5 requests after webhook call errors in 10 minutes."
                 description: |
                   To identify the webhooks, group this counter by name in Prometheus and inspect the last 10 minutes.
                   apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
             - alert: VpaWebhookFailing
-              expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[10m])) > 0
-              for: 30m
+              expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[35m])) > 0
+              for: 5m
               labels:
                 severity: warning
               annotations:
                 title: VPA admission webhook failing
                 summary: "vpa-webhook in vpa"
-                description: "The API server has skipped VPA webhook calls for over 30 minutes, so pods start at their Git sizes. Check the VPA admission controller and ztunnel policy rejections."
+                description: "The API server skipped VPA webhook calls in the last 35 minutes, so pods start at their Git sizes. Check the VPA admission controller and ztunnel policy rejections."
             # 2026-10-26: a node fell to 139Mi before a silent OOM; 512Mi warns while it is reachable.
             - alert: NodeMemoryAvailableLow
               expr: node_memory_MemAvailable_bytes < 512 * 1024 * 1024
@@ -566,6 +568,28 @@ prometheus:
             # unreachable for 29m, so a 15m window saw no step.
             - alert: NodeOOMKill
               expr: increase(node_vmstat_oom_kill[30m]) > 0
+              labels:
+                severity: warning
+              annotations:
+                title: Kernel OOM kill on node
+                summary: "{{ $labels.node }}"
+                description: >-
+                  About {{ $value | printf "%.0f" }} kernel OOM kills in 30m on {{ $labels.node }}.
+                  Memory available now:
+                  {{ range query (printf "node_memory_MemAvailable_bytes{node=\"%s\"}" $labels.node) }}{{ .Value | humanize1024 }}B{{ end }}
+                  ({{ range query (printf "100 * node_memory_MemAvailable_bytes{node=\"%s\"} / node_memory_MemTotal_bytes{node=\"%s\"}" $labels.node $labels.node) }}{{ .Value | printf "%.0f" }}%{{ end }}).
+                  Largest pod:
+                  {{ range query (printf "topk(1, sum by (namespace,pod) (container_memory_working_set_bytes{instance=\"%s\",container!=\"\"}))" $labels.node) }}{{ .Labels.namespace }}/{{ .Labels.pod }} {{ .Value | humanize1024 }}B{{ end }}.
+                  Cgroup limit kills count too. If available memory is high, check OOMKilled containers and short-lived jobs, not only node pressure.
+            - alert: NodeOOMKill
+              expr: |
+                increase(node_vmstat_oom_kill[30m]) >= 3
+                or (
+                  increase(node_vmstat_oom_kill[30m]) > 0
+                  and on (node) (
+                    node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1
+                  )
+                )
               labels:
                 severity: critical
               annotations:
@@ -590,13 +614,13 @@ prometheus:
                 description: "This certificate expires in less than 7 days. Plan renewal before it lapses."
             - alert: BlackboxProbeFailed
               expr: probe_success{job="blackbox-https"} == 0
-              for: 5m
+              for: 10m
               labels:
                 severity: warning
               annotations:
                 title: External endpoint health check failing
                 summary: "{{ $labels.instance }}"
-                description: "The HTTPS health probe has failed for over 5 minutes. Check the service, ingress, and TLS."
+                description: "The HTTPS health probe has failed for over 10 minutes. Check the service, ingress, and TLS."
             # 2026-10-13: fluent-bit shipped nothing for 3.5 days unnoticed.
             # Normal flow is ~80 lines/s, the canary alone ~6/s; 20/s splits them.
             - alert: LokiIngestionStopped
@@ -624,7 +648,7 @@ prometheus:
               expr: sum(rate(tempo_distributor_spans_received_total[30m])) < 0.3 or absent(tempo_distributor_spans_received_total)
               for: 1h
               labels:
-                severity: critical
+                severity: warning
               annotations:
                 title: Trace ingestion into Tempo has stopped
                 summary: "Tempo is receiving almost no spans"
@@ -783,21 +807,29 @@ prometheus:
                   Check Backup objects, plugin-barman-cloud sidecar logs, and ObjectStore status.
             - alert: CnpgWalArchivingFailing
               expr: |
-                max by (namespace, cnpg_io_cluster) (
-                  cnpg_pg_stat_archiver_last_failed_time{job="kubernetes-pods", role="primary"}
+                (
+                  max by (namespace, cnpg_io_cluster) (
+                    cnpg_pg_stat_archiver_last_failed_time{job="kubernetes-pods", role="primary"}
+                  )
+                  >
+                  max by (namespace, cnpg_io_cluster) (
+                    cnpg_pg_stat_archiver_last_archived_time{job="kubernetes-pods", role="primary"}
+                  )
                 )
-                >
-                max by (namespace, cnpg_io_cluster) (
-                  cnpg_pg_stat_archiver_last_archived_time{job="kubernetes-pods", role="primary"}
+                and (
+                  time()
+                  - max by (namespace, cnpg_io_cluster) (
+                    cnpg_pg_stat_archiver_last_archived_time{job="kubernetes-pods", role="primary"}
+                  ) > 3600
                 )
-              for: 15m
+              for: 30m
               labels:
                 severity: warning
               annotations:
                 title: PostgreSQL WAL archiving is failing
                 summary: "{{ $labels.cnpg_io_cluster }} in {{ $labels.namespace }}"
                 description: >-
-                  The latest WAL archive attempt failed and no newer WAL segment has been archived for over 15 minutes.
+                  The latest WAL archive attempt failed and the last archived WAL segment is over 1 hour old.
                   Check plugin-barman-cloud sidecar logs and object store connectivity.
         - name: jung2bot
           rules:
