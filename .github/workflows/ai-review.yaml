@@ -17,13 +17,16 @@ permissions: {}
 jobs:
   ai-review:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    environment: automation
+    timeout-minutes: 65
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: write
     steps:
       - name: AI review
         # The offline audit ignores the policy and misreads SHA-256 pins.
-        uses: siutsin/actions/ai-review@9f21a91bc2d1f23df62533bbf049c162322e01863fed11d5ab3848ed2743be88 # ai-review/v1.1.0 # zizmor: ignore[unpinned-uses]
+        uses: siutsin/actions/ai-review@5ed7e6e0b6f430b8116faadd535b7018ac24bc3e3b9550cba06e21a2b46c1e3f # ai-review/v1.4.1 # zizmor: ignore[unpinned-uses]
         with:
           providers: codex
+          fallback_provider: muse
+          meta_api_key: ${{ secrets.META_API_KEY }}
