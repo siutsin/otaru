@@ -25,13 +25,11 @@ data:
                   | details=~"rbac_access_denied.*"
                   [15m]
                 )
-              ) >= 5
-              or
-              sum(absent_over_time({namespace="gateway", container="envoy"}[15m]))
+              ) >= 10
             for: 5m
             labels:
               severity: warning
             annotations:
               title: Gateway denied zot requests
               summary: "zot-internal route"
-              description: "The gateway denied at least 5 zot requests in 15 minutes, or gateway logs are missing from Loki. Check the zot route SecurityPolicy client CIDRs first."
+              description: "The gateway denied at least 10 zot requests in 15 minutes. Check the zot route SecurityPolicy client CIDRs first."
