@@ -1,4 +1,10 @@
 ---
+- name: Pin the stern release
+  set_fact:
+    STERN_VERSION: "1.35.0"
+    # From the release's checksums.txt. Update together with the version.
+    STERN_SHA256: b12f5e2ee0d01f6f21e0759cced0be2d8df9cd4e93e6a3cf11393170ae0f43cf
+
 - name: Check if stern is installed and fetch the version
   shell: |
     if command -v stern >/dev/null 2>&1; then
@@ -11,24 +17,18 @@
   changed_when: false
   when: "'master' in group_names"
 
-- name: Get the latest stern version
-  shell: |
-    curl -s https://api.github.com/repos/stern/stern/releases/latest | grep tag_name | cut -d '"' -f 4 | cut -c 2-
-  register: latest_version
-  changed_when: false
-  when: "'master' in group_names"
-  retries: 3
-  delay: 10
-  until: latest_version.rc == 0 and latest_version.stdout != ''
-
 - name: Install stern if the version is different or not installed
   shell: |
-    STERN_VERSION="{{ latest_version.stdout }}"
-    wget -O /tmp/stern_${STERN_VERSION}_linux_arm64.tar.gz https://github.com/stern/stern/releases/download/v${STERN_VERSION}/stern_${STERN_VERSION}_linux_arm64.tar.gz
-    tar -xzf /tmp/stern_${STERN_VERSION}_linux_arm64.tar.gz -C /tmp
-    mv /tmp/stern /usr/local/bin/stern
-    chmod +x /usr/local/bin/stern
-  when: "'master' in group_names and (installed_version.stdout == 'not installed' or installed_version.stdout != latest_version.stdout)"
+    set -euo pipefail
+    tmpdir="$(mktemp -d)"
+    trap 'rm -rf "$tmpdir"' EXIT
+    curl -fsSL "https://github.com/stern/stern/releases/download/v{{ STERN_VERSION }}/stern_{{ STERN_VERSION }}_linux_arm64.tar.gz" -o "$tmpdir/stern.tar.gz"
+    echo "{{ STERN_SHA256 }}  $tmpdir/stern.tar.gz" | sha256sum -c -
+    tar -xzf "$tmpdir/stern.tar.gz" -C "$tmpdir" stern
+    install -m 0755 "$tmpdir/stern" /usr/local/bin/stern
+  args:
+    executable: /bin/bash
+  when: "'master' in group_names and (installed_version.stdout == 'not installed' or installed_version.stdout != STERN_VERSION)"
   register: stern_install_result
   retries: 3
   delay: 10
