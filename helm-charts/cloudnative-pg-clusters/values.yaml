@@ -229,6 +229,15 @@ clusters:
       storageClass: longhorn-crypto-global
     affinity:
       podAntiAffinityType: required
+      # ai-00 is unstable. Keep every instance off it.
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: otaru.io/stability
+                  operator: In
+                  values:
+                    - stable
     instances: 2
     plugins:
       - enabled: true
