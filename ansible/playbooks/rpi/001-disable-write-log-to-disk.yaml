@@ -26,7 +26,6 @@
       when: root_device is match('^/dev/mmcblk')
       notify: &notify
         - Restart journald
-        - Clear all logs in /var/log
 
     - name: Set journald to persistent storage (NVMe boot nodes)
       lineinfile:
@@ -52,15 +51,8 @@
         enabled: false
         state: stopped
 
-    - name: Clear all logs in /var/log
-      command: find /var/log -type f -exec truncate -s 0 {} +
-      changed_when: false
-
   handlers:
     - name: Restart journald
       systemd:
         name: systemd-journald
         state: restarted
-
-    - name: Clear all logs in /var/log
-      command: find /var/log -type f -exec truncate -s 0 {} +
