@@ -6,14 +6,6 @@
 
     # Gateway API CRDs
 
-    - name: Update dependency
-      shell: "bash ../../../helm-charts/gateway-api/hack/download-crds.sh"
-      register: gateway_api_dep_result
-      retries: 3
-      delay: 10
-      until: gateway_api_dep_result.rc == 0
-      changed_when: false
-
     - name: Apply gateway-api Helm template
       shell: "helm template gateway-api ../../../helm-charts/gateway-api -n kube-system --include-crds | kubectl apply --server-side -f -"
       register: gateway_api_result
@@ -89,14 +81,6 @@
       until: metallb_speaker_result.rc == 0
 
     # Deploy k3s-apiserver-loadbalancer to watch and update the Kubernetes service to LoadBalancer type
-
-    - name: Update dependency
-      shell: "bash ../../../helm-charts/k3s-apiserver-loadbalancer/hack/create-manifest.sh"
-      register: k3s_lb_dep_result
-      retries: 3
-      delay: 10
-      until: k3s_lb_dep_result.rc == 0
-      changed_when: false
 
     - name: Apply k3s-apiserver-loadbalancer Helm template
       shell: "helm template k3s-apiserver-loadbalancer ../../../helm-charts/k3s-apiserver-loadbalancer -n k3s-apiserver-loadbalancer-system | kubectl apply -f -"
