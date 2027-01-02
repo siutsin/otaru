@@ -65,20 +65,43 @@
   changed_when: false
   when: "'master' in group_names"
 
-- name: Install asdf packages
+- name: Pin the k9s release
+  set_fact:
+    K9S_VERSION: "0.60.0"
+    # From the release's checksums.sha256. Update together with the version.
+    K9S_SHA256: 02f77292730706f30448a7ed30024558505b889a8d04d0a33fbb89ee9a1d3acc
+
+- name: Check if k9s is installed and fetch the version
   shell: |
-    export ASDF_DATA_DIR="/home/pi/.asdf"
-    export PATH="$ASDF_DATA_DIR/shims:$PATH"
-    if ! /usr/local/bin/asdf plugin list | grep -qx k9s; then
-      /usr/local/bin/asdf plugin add k9s
+    if [ -x /usr/local/bin/k9s ]; then
+      /usr/local/bin/k9s version --short 2>&1 | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1
+    else
+      echo "not installed"
     fi
-    /usr/local/bin/asdf install k9s latest
-    /usr/local/bin/asdf set --home k9s latest
-    /usr/local/bin/asdf reshim
-  become_user: pi
+  register: installed_k9s_version
+  ignore_errors: yes
   changed_when: false
   when: "'master' in group_names"
-  register: asdf_install_result
+
+- name: Install k9s if the version is different or not installed
+  shell: |
+    set -euo pipefail
+    tmpdir="$(mktemp -d)"
+    trap 'rm -rf "$tmpdir"' EXIT
+    curl -fsSL "https://github.com/derailed/k9s/releases/download/v{{ K9S_VERSION }}/k9s_Linux_arm64.tar.gz" -o "$tmpdir/k9s.tar.gz"
+    echo "{{ K9S_SHA256 }}  $tmpdir/k9s.tar.gz" | sha256sum -c -
+    tar -xzf "$tmpdir/k9s.tar.gz" -C "$tmpdir" k9s
+    install -m 0755 "$tmpdir/k9s" /usr/local/bin/k9s
+  args:
+    executable: /bin/bash
+  when: "'master' in group_names and installed_k9s_version.stdout != K9S_VERSION"
+  register: k9s_install_result
   retries: 3
   delay: 10
-  until: asdf_install_result.rc == 0
+  until: k9s_install_result.rc == 0
+
+- name: Remove obsolete asdf k9s shim
+  file:
+    path: /home/pi/.asdf/shims/k9s
+    state: absent
+  when: "'master' in group_names"
