@@ -232,6 +232,7 @@
       ],
       matchUpdateTypes: ['digest'],
       minimumReleaseAge: null,
+      automerge: false,
     },
     {
       // Vulnerability fixes ship at once. The age wait stays for all other updates.
