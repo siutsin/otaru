@@ -47,7 +47,7 @@ integrations:
 external-secrets:
   image:
     repository: dhi.io/external-secrets
-    tag: 3.0.0@sha256:3c5bd25d312a8b98bf325edee329b06e914593867a611b4398bf3f79986a4e4e
+    tag: 3.0.0@sha256:8bf00808d54751b1832a208dcb5f6ed41fcd86ad7d7f83d56bc834df1092687c
   # Only ExternalSecrets and one token-authenticated ClusterSecretStore are
   # used. Each feature below adds cluster-wide write access.
   processClusterExternalSecret: false
@@ -72,7 +72,7 @@ external-secrets:
   webhook:
     image:
       repository: dhi.io/external-secrets
-      tag: 3.0.0@sha256:3c5bd25d312a8b98bf325edee329b06e914593867a611b4398bf3f79986a4e4e
+      tag: 3.0.0@sha256:8bf00808d54751b1832a208dcb5f6ed41fcd86ad7d7f83d56bc834df1092687c
     # One replica gave "no endpoints available" during cluster-wide restarts.
     replicaCount: 2
     podDisruptionBudget:
@@ -85,7 +85,7 @@ external-secrets:
   certController:
     image:
       repository: dhi.io/external-secrets
-      tag: 3.0.0@sha256:3c5bd25d312a8b98bf325edee329b06e914593867a611b4398bf3f79986a4e4e
+      tag: 3.0.0@sha256:8bf00808d54751b1832a208dcb5f6ed41fcd86ad7d7f83d56bc834df1092687c
     affinity:
       <<: *preferredPodAntiAffinity
     podSecurityContext: *podSecurityContext
