@@ -200,9 +200,18 @@ while IFS='|' read -r repository tag_digest source; do
     if [ -z "$repository" ]; then
         continue
     fi
+    checked=$((checked + 1))
+    # Require digest pins for KEDA; other charts still have unpinned tags.
+    case "$source" in
+        */keda/values.yaml)
+            if [[ ! "$tag_digest" =~ ^.+@sha256:[0-9a-f]{64}$ ]]; then
+                echo "FAIL: ${source}: ${repository}:${tag_digest} is missing a @sha256 digest pin." >> "$FAILURES_FILE"
+                continue
+            fi
+            ;;
+    esac
     tag="${tag_digest%%@*}"
     digest="${tag_digest#*@}"
-    checked=$((checked + 1))
     result=$(check_pin "$repository" "$tag" "$digest" "$source" || true)
     case "$result" in
         FAIL:*)
