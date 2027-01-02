@@ -129,6 +129,9 @@ resourceBoundsAuditPolicy:
 # a ValidatingAdmissionPolicy, so enforcement stays in-process.
 repaveGuardPolicy:
   enabled: true
+  # Must equal namespace in helm-charts/k8s-cleaner/values.yaml, or the
+  # guard never matches the cleaner ServiceAccount.
+  serviceAccountNamespace: k8s-cleaner
 
 agentSpecGuardPolicy:
   enabled: true

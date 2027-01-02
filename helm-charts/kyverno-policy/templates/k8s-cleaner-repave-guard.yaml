@@ -29,7 +29,7 @@ spec:
           - daemonsets
   matchConditions:
     - name: k8s-cleaner
-      expression: request.userInfo.username == 'system:serviceaccount:k8s-cleaner:k8s-cleaner'
+      expression: request.userInfo.username == 'system:serviceaccount:{{ .Values.repaveGuardPolicy.serviceAccountNamespace }}:k8s-cleaner'
   variables:
     - name: workloadSpec
       expression: dyn(object).spec
