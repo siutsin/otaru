@@ -125,6 +125,17 @@ baselinePolicies:
 resourceBoundsAuditPolicy:
   enabled: true
 
+# Fail-closed guards for specific ServiceAccounts. Each template generates
+# a ValidatingAdmissionPolicy, so enforcement stays in-process.
+repaveGuardPolicy:
+  enabled: true
+
+agentSpecGuardPolicy:
+  enabled: true
+
+verifyPitrGuardPolicy:
+  enabled: true
+
 serviceAccountPolicy:
   namedAction: Deny
   exclusiveAction: Deny
