@@ -46,7 +46,7 @@ panels:
     h: 1
     w: 24
     x: 0
-    y: 0
+    "y": 0
   id: 1
   panels: []
   repeat: car_id
@@ -80,7 +80,7 @@ panels:
     h: 3
     w: 6
     x: 0
-    y: 1
+    "y": 1
   id: 2
   options:
     colorMode: value
@@ -137,7 +137,7 @@ panels:
     h: 3
     w: 6
     x: 6
-    y: 1
+    "y": 1
   id: 3
   options:
     colorMode: value
@@ -194,7 +194,7 @@ panels:
     h: 3
     w: 6
     x: 12
-    y: 1
+    "y": 1
   id: 4
   options:
     colorMode: value
@@ -251,7 +251,7 @@ panels:
     h: 3
     w: 6
     x: 18
-    y: 1
+    "y": 1
   id: 5
   options:
     colorMode: value
@@ -331,7 +331,7 @@ panels:
     h: 8
     w: 24
     x: 0
-    y: 4
+    "y": 4
   id: 6
   options:
     legend:
