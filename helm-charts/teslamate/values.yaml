@@ -38,7 +38,7 @@ deployment:
     # ImagePullBackOff on restart and a Degraded app. Bump the digest then.
     repository: ghcr.io/teslamate-org/teslamate
     # Multi-arch digest (amd64 and arm64).
-    tag: main@sha256:fdf431f9ac9687f1570df3a6d25cc359dd9b4b40e40211d63f2566f0a32eb981
+    tag: main@sha256:ed153459ae5037d5c369ba14b34d188bb249599c8abe64520fc8cb7c86318ced
   envFrom:
     - secretRef:
         name: teslamate
