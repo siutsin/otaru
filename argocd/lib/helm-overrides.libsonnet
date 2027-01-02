@@ -7,7 +7,7 @@ local cnpg = {
   releaseName: 'cloudnative-pg',
   valuesObject: {
     nodeSelector: { 'otaru.io/stability': 'stable' },
-    image: { repository: 'dhi.io/cloudnative-pg', tag: '1.31.0@sha256:fbb1a4c2f9898880e018cfd20c86e78ba02e44bb24df3bd2c91ce3292ee058bd' },
+    image: { repository: 'dhi.io/cloudnative-pg', tag: '1.31.0@sha256:e3f24b3dd2df490d8e0838da85b740bc962d77448c603de5fb250e1f5718b070' },
     resources: {
       requests: { cpu: '100m', memory: '128Mi', 'ephemeral-storage': '128Mi' },
       limits: { memory: '141Mi', 'ephemeral-storage': '128Mi' },
