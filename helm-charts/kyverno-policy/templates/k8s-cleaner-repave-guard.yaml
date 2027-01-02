@@ -1,0 +1,70 @@
+{{- if .Values.repaveGuardPolicy.enabled }}
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: k8s-cleaner-repave-guard
+spec:
+  failurePolicy: Fail
+  validationActions:
+    - Deny
+  evaluation:
+    admission:
+      enabled: true
+    background:
+      enabled: false
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - apps
+        apiVersions:
+          - v1
+        operations:
+          - UPDATE
+        resources:
+          - deployments
+          - statefulsets
+          - daemonsets
+  matchConditions:
+    - name: k8s-cleaner
+      expression: request.userInfo.username == 'system:serviceaccount:{{ .Values.repaveGuardPolicy.serviceAccountNamespace }}:k8s-cleaner'
+  variables:
+    - name: workloadSpec
+      expression: dyn(object).spec
+    - name: oldWorkloadSpec
+      expression: dyn(oldObject).spec
+    - name: templateMetadata
+      expression: dyn(object).spec.template.?metadata.orValue({})
+    - name: oldTemplateMetadata
+      expression: dyn(oldObject).spec.template.?metadata.orValue({})
+    - name: annotations
+      expression: dyn(variables.templateMetadata).?annotations.orValue({})
+    - name: oldAnnotations
+      expression: dyn(variables.oldTemplateMetadata).?annotations.orValue({})
+    - name: restartAnnotation
+      expression: "'kubectl.kubernetes.io/restartedAt'"
+  validations:
+    - expression: >-
+        dyn(object).spec.template.spec == dyn(oldObject).spec.template.spec &&
+        dyn(object).spec.?replicas == dyn(oldObject).spec.?replicas &&
+        dyn(object).spec.?persistentVolumeClaimRetentionPolicy == dyn(oldObject).spec.?persistentVolumeClaimRetentionPolicy &&
+        variables.workloadSpec.all(key, key in ['template', 'replicas', 'persistentVolumeClaimRetentionPolicy'] ||
+          variables.workloadSpec[?key] == variables.oldWorkloadSpec[?key]) &&
+        variables.oldWorkloadSpec.all(key, key in variables.workloadSpec) &&
+        variables.templateMetadata.all(key, key == 'annotations' ||
+          variables.templateMetadata[?key] == variables.oldTemplateMetadata[?key]) &&
+        variables.oldTemplateMetadata.all(key, key in variables.templateMetadata) &&
+        variables.annotations.all(key, key == variables.restartAnnotation ||
+          variables.annotations[?key] == variables.oldAnnotations[?key]) &&
+        variables.oldAnnotations.all(key, key in variables.annotations)
+      message: k8s-cleaner may only update the pod template restart annotation.
+    # The API server can advance bookkeeping fields during a restart.
+    - expression: >-
+        dyn(object).metadata.all(key, key in ['generation', 'managedFields', 'resourceVersion'] ||
+          dyn(object).metadata[?key] == dyn(oldObject).metadata[?key]) &&
+        dyn(oldObject).metadata.all(key, key in ['generation', 'managedFields', 'resourceVersion'] ||
+          key in dyn(object).metadata)
+      message: k8s-cleaner may not change workload metadata.
+{{- end }}
