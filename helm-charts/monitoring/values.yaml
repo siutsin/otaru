@@ -529,12 +529,12 @@ prometheus:
                 sum (
                   (
                     (
-                      apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
-                      unless apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"} offset 10m
+                      apiserver_admission_webhook_rejection_count{job="kubernetes-api-servers",error_type="calling_webhook_error"}
+                      unless apiserver_admission_webhook_rejection_count{job="kubernetes-api-servers",error_type="calling_webhook_error"} offset 10m
                     )
                     and on (job, instance) (up offset 10m == 1)
                   )
-                  or increase(apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}[10m])
+                  or increase(apiserver_admission_webhook_rejection_count{job="kubernetes-api-servers",error_type="calling_webhook_error"}[10m])
                 ) >= 5
               for: 2m
               labels:
@@ -544,9 +544,9 @@ prometheus:
                 summary: "The API server rejected at least 5 requests after webhook call errors in 10 minutes."
                 description: |
                   To identify the webhooks, group this counter by name in Prometheus and inspect the last 10 minutes.
-                  apiserver_admission_webhook_rejection_count{error_type="calling_webhook_error"}
+                  apiserver_admission_webhook_rejection_count{job="kubernetes-api-servers",error_type="calling_webhook_error"}
             - alert: VpaWebhookFailing
-              expr: sum(increase(apiserver_admission_webhook_fail_open_count{name="vpa.k8s.io"}[35m])) > 0
+              expr: sum(increase(apiserver_admission_webhook_fail_open_count{job="kubernetes-api-servers",name="vpa.k8s.io"}[35m])) > 0
               for: 5m
               labels:
                 severity: warning
