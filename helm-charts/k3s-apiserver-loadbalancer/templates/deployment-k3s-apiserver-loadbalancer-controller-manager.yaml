@@ -5,7 +5,7 @@ metadata:
   labels:
     app.kubernetes.io/managed-by: kustomize
     app.kubernetes.io/name: k3s-apiserver-loadbalancer
-    app.kubernetes.io/version: v1.293.20
+    app.kubernetes.io/version: v1.293.21
     control-plane: controller-manager
   name: k3s-apiserver-loadbalancer-controller-manager
   namespace: k3s-apiserver-loadbalancer-system
@@ -21,7 +21,7 @@ spec:
         kubectl.kubernetes.io/default-container: manager
       labels:
         app.kubernetes.io/name: k3s-apiserver-loadbalancer
-        app.kubernetes.io/version: v1.293.20
+        app.kubernetes.io/version: v1.293.21
         control-plane: controller-manager
     spec:
       containers:
@@ -31,7 +31,7 @@ spec:
             - --health-probe-bind-address=:8081
           command:
             - /manager
-          image: ghcr.io/siutsin/k3s-apiserver-loadbalancer:v1.293.20@sha256:d2830f6e737b2b84d835098f115d68816e18df8540cff9ff9b55441725675ef8
+          image: ghcr.io/siutsin/k3s-apiserver-loadbalancer:v1.293.21@sha256:b81c63573adc27a4eb192cbf79e77410ce85521507195930ab793b05fa503d46
           livenessProbe:
             httpGet:
               path: /healthz
