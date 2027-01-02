@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.name }}-grafana-custom-dashboards
+  namespace: {{ .Values.namespace }}
+data:
+  tyre-pressure.json: |
+{{ (.Files.Get "dashboards/tyre-pressure.yaml" | fromYaml) | toPrettyJson | indent 4 }}

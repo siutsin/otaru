@@ -157,6 +157,24 @@ grafana:
         key: password
   admin:
     existingSecret: teslamate-grafana
+  # Own dashboard beside the image dashboards, so image updates keep it.
+  dashboardProviders:
+    custom.yaml:
+      apiVersion: 1
+      providers:
+        - name: custom
+          folder: TeslaMate
+          allowUiUpdates: false
+          options:
+            path: /var/lib/grafana/dashboards/custom
+  extraVolumes:
+    - name: custom-dashboards
+      configMap:
+        name: teslamate-grafana-custom-dashboards
+  extraVolumeMounts:
+    - name: custom-dashboards
+      mountPath: /var/lib/grafana/dashboards/custom
+      readOnly: true
   grafana.ini:
     # The `muse` connector signs in with a Hydra JWT, because service account
     # tokens die with the ephemeral database. expect_claims admits only that
