@@ -18,6 +18,21 @@ spec:
       name: {{ $gatewayName }}
       namespace: {{ $gatewayNamespace }}
   rules:
+    {{- if eq $k "prometheus" }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /-/quit
+        - path:
+            type: PathPrefix
+            value: /-/reload
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: {{ $.Values.name }}-prometheus-deny-lifecycle
+    {{- end }}
     - matches:
         - path:
             type: PathPrefix
@@ -48,6 +63,29 @@ spec:
       name: {{ $gatewayName }}
       namespace: {{ $gatewayNamespace }}
   rules:
+    {{- if eq $k "prometheus" }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /-/quit
+          headers:
+            - name: Authorization
+              type: RegularExpression
+              value: 'Bearer eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'
+        - path:
+            type: PathPrefix
+            value: /-/reload
+          headers:
+            - name: Authorization
+              type: RegularExpression
+              value: 'Bearer eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+'
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: {{ $.Values.name }}-prometheus-deny-lifecycle
+    {{- end }}
     - matches:
         - path:
             type: PathPrefix
@@ -62,6 +100,18 @@ spec:
           name: {{ $v.service.name }}
           port: {{ $v.service.port }}
           weight: 1
+{{- end }}
+{{- if eq $k "prometheus" }}
+---
+# Block lifecycle endpoints at the gateway; the localhost sidecar still reloads.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: {{ $.Values.name }}-prometheus-deny-lifecycle
+  namespace: {{ $.Values.namespace }}
+spec:
+  directResponse:
+    statusCode: 403
 {{- end }}
 {{- if eq $k "grafana" }}
 ---
