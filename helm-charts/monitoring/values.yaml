@@ -1321,6 +1321,11 @@ fluent-bit:
   image:
     repository: dhi.io/fluent-bit
     tag: 5.2.3@sha256:4982cb056ea6929fcb1c4a92a7eb1a312479da7d4605942689011c51863d16d3
+  env:
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
   # Tail DB is on emptyDir. No write to host logs. No docker on containerd nodes.
   daemonSetVolumes:
     - name: varlog
@@ -1482,6 +1487,14 @@ fluent-bit:
           Read_From_Tail On
           Mem_Buf_Limit 5MB
 
+      [INPUT]
+          Name tail
+          Path /var/log/kube-audit/audit.log
+          DB /var/fluent-bit-state/fluent-bit-kube-audit.db
+          Tag kube-audit
+          Mem_Buf_Limit 5MB
+          Skip_Long_Lines On
+
     filters: |
       [FILTER]
           Name kubernetes
@@ -1527,6 +1540,16 @@ fluent-bit:
           URI /loki/api/v1/push
           Labels job=k3s-journal, node=$_HOSTNAME, unit=$_SYSTEMD_UNIT
           Remove_Keys _HOSTNAME, _SYSTEMD_UNIT
+          Drop_Single_Key raw
+          Retry_Limit 15
+
+      [OUTPUT]
+          Name loki
+          Match kube-audit
+          Host monitoring-loki
+          Port 3100
+          URI /loki/api/v1/push
+          Labels job=kube-audit, node=${NODE_NAME}
           Drop_Single_Key raw
           Retry_Limit 15
 

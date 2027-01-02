@@ -24,6 +24,34 @@
           resources:
             - group: "rbac.authorization.k8s.io"
               resources: ["roles", "clusterroles", "rolebindings", "clusterrolebindings"]
+        # Secret reads and writes: Metadata only so Secret data is never logged.
+        - level: Metadata
+          verbs: ["get", "list", "watch", "create", "update", "patch", "delete", "deletecollection"]
+          resources:
+            - group: ""
+              resources: ["secrets"]
+        - level: Metadata
+          verbs: ["create", "get"]
+          resources:
+            - group: ""
+              resources: ["pods/exec", "pods/attach"]
+        - level: Metadata
+          verbs: ["create", "update", "patch", "delete", "deletecollection"]
+          resources:
+            - group: "apps"
+              resources: ["daemonsets", "statefulsets"]
+            - group: "batch"
+              resources: ["cronjobs"]
+        - level: Metadata
+          verbs: ["create"]
+          resources:
+            - group: ""
+              resources: ["serviceaccounts/token"]
+        - level: Metadata
+          verbs: ["create", "update", "patch", "delete", "deletecollection"]
+          resources:
+            - group: "argoproj.io"
+              resources: ["applications"]
         # Nothing else is logged.
         - level: None
     owner: root
