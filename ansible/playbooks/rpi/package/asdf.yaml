@@ -99,3 +99,9 @@
   retries: 3
   delay: 10
   until: k9s_install_result.rc == 0
+
+- name: Remove obsolete asdf k9s shim
+  file:
+    path: /home/pi/.asdf/shims/k9s
+    state: absent
+  when: "'master' in group_names"
